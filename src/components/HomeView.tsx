@@ -173,7 +173,9 @@ export function HomeView({
                         </span>
                       )}
                       {tile.tagline && (
-                        <span className="tile-tag">{tile.tagline}</span>
+                        <span className="tile-tag" title={tile.tagline}>
+                          {tile.tagline}
+                        </span>
                       )}
                     </div>
                   </button>

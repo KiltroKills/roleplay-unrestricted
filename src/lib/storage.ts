@@ -1,7 +1,7 @@
 import type { AppState } from '../types';
 import { createInitialState } from '../data/seed';
 
-const STORAGE_KEY = 'any-character-ai-state-v3';
+const STORAGE_KEY = 'any-character-ai-state-v4';
 
 export function loadState(): AppState {
   try {
