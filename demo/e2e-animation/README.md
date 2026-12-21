@@ -4,11 +4,11 @@ A 105 second, 1080x1920 product walkthrough built from the home screen design:
 
 1. Create a scene: one upload slot; each uploaded photo opens a character card (name + personality) and a new slot
    appears for the next one (Nova, then Rafe). Describe the scene, then Create Scene (20 gems).
-2. Open the scene page and chat with the whole cast; each character replies in their own voice. Ask for a photo (10 gems).
-3. Start a second, separate chat in the same scene from a scenario sheet.
-4. Ask for a video (100 gems), hit "Not enough gems", buy 550 gems in the shop, get the video and play it.
+2. Open the scene page and chat with the whole cast; each character replies in their own voice. Type a request for a photo (10 gems).
+3. Tap New chat: a second, separate chat in the same scene opens directly.
+4. Type a request for a video (100 gems), hit "Not enough gems", buy 550 gems in the shop, get the video and play it.
 5. Create a one-character scene (Mila) and chat with her.
-6. Open the Chat tab: every scene's chats grouped in one inbox.
+6. Open the Chat tab: one row per scene or character, with its chat count.
 
 `index.html` is a pure function of time: `render(t)` sets every element from `t`, so the live page and the
 rendered video show the same frames.

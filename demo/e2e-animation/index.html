@@ -10,7 +10,7 @@
   --canvas:#000000; --surface:#1A1A21; --line:#2A2A33; --ink:#FFFFFF; --muted:#9C9FA9; --accent:#F03088;
   --r-sm:10px;   /* tiles, thumbnails, generated media */
   --r-lg:14px;   /* search, fields, bubbles, buttons, sheets */
-  --r-key:6px;   /* device chrome only: the system keyboard */
+  --r-xs:6px;    /* small: keyboard keys, mini character tiles */
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
   --font-d:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
 }
@@ -113,17 +113,17 @@ svg{display:block}
 .cedit{left:auto;right:14px}
 .cedit svg{width:16px;height:16px}
 .cname{position:absolute;left:18px;top:376px;font:italic 800 36px/1 var(--font-d);letter-spacing:-.8px}
-.cchips{position:absolute;left:18px;right:18px;top:424px;display:flex;gap:6px}
-.cchips span{height:26px;padding:0 11px;border-radius:9999px;background:var(--surface);font:500 13px/26px var(--font)}
-.cbio{position:absolute;left:18px;right:18px;top:460px;font:400 15px/1.4 var(--font);color:var(--muted)}
-.chead{position:absolute;left:18px;right:16px;top:522px;height:32px;display:flex;align-items:center;justify-content:space-between}
+.cchips{position:absolute;left:18px;right:18px;top:404px;display:flex;gap:6px}
+.cchips > span{height:26px;padding:0 11px;border-radius:9999px;background:var(--surface);font:500 13px/26px var(--font)}
+.cbio{position:absolute;left:18px;right:18px;top:442px;font:400 15px/1.4 var(--font);color:var(--muted)}
+.chead{position:absolute;left:18px;right:16px;top:500px;height:32px;display:flex;align-items:center;justify-content:space-between}
 .chead b{font:700 20px/1 var(--font-d);letter-spacing:-.3px}
 .pillbtn{height:32px;padding:0 13px 0 10px;border-radius:9999px;background:var(--ink);color:var(--canvas);display:flex;align-items:center;gap:5px;font:600 14px/1 var(--font)}
 .pillbtn svg{width:16px;height:16px;stroke-width:2.4}
-.empty{position:absolute;left:16px;right:16px;top:566px;border-radius:var(--r-lg);background:var(--surface);padding:18px 18px 16px}
+.empty{position:absolute;left:16px;right:16px;top:548px}
 .empty p{margin:0 0 14px;font:400 15px/1.4 var(--font);color:var(--muted)}
 .empty .btn{position:relative}
-.rows{position:absolute;left:0;right:0;top:566px}
+.rows{position:absolute;left:0;right:0;top:548px}
 .row{position:absolute;left:16px;right:16px;height:64px;display:flex;align-items:center;gap:12px}
 .row .th{width:48px;height:48px;border-radius:var(--r-sm);background:var(--surface) center/cover no-repeat;flex:none}
 .row .tx{flex:1;min-width:0}
@@ -136,7 +136,6 @@ svg{display:block}
 /* chat */
 .cnav{position:absolute;left:0;right:0;top:54px;height:50px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .cnav .ibtn{margin-left:2px}
-.cnav .av{width:34px;height:34px;border-radius:50%;background:var(--surface) center/cover no-repeat;margin-left:2px;flex:none}
 .cnav .who{margin-left:10px}
 .cnav .who b{display:block;font:600 16px/1.2 var(--font)}
 .cnav .who span{display:block;font:400 12.5px/1.2 var(--font);color:var(--muted)}
@@ -170,7 +169,7 @@ svg{display:block}
 .ibar{position:absolute;left:0;right:0;top:758px;height:44px}
 .ibar .pl{position:absolute;left:12px;top:4px;width:36px;height:36px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
 .ibar .pl svg{width:20px;height:20px;stroke-width:2.2}
-.ibar .inp{position:absolute;left:56px;right:56px;top:3px;height:38px;border-radius:9999px;background:var(--surface);padding:0 14px;display:flex;align-items:center;font:400 15.5px/1 var(--font);white-space:nowrap;overflow:hidden}
+.ibar .inp{position:absolute;left:12px;right:56px;top:3px;height:38px;border-radius:9999px;background:var(--surface);padding:0 14px;display:flex;align-items:center;font:400 15.5px/1 var(--font);white-space:nowrap;overflow:hidden}
 .ibar .inp .ph{color:var(--muted)}
 .ibar .snd{position:absolute;right:12px;top:4px;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--canvas);display:grid;place-items:center}
 .ibar .snd svg{width:18px;height:18px;stroke-width:2.6}
@@ -183,7 +182,7 @@ svg{display:block}
 
 /* keyboard (device chrome) */
 #kb{position:absolute;left:0;right:0;top:553px;height:291px;background:var(--surface);z-index:40;transform:translateY(291px)}
-.key{position:absolute;height:42px;border-radius:var(--r-key);background:rgba(255,255,255,.26);display:grid;place-items:center;font:400 22px/1 var(--font);color:var(--ink)}
+.key{position:absolute;height:42px;border-radius:var(--r-xs);background:rgba(255,255,255,.26);display:grid;place-items:center;font:400 22px/1 var(--font);color:var(--ink)}
 .key.fn{background:rgba(255,255,255,.12);font-size:15px}
 .key.hot{background:rgba(255,255,255,.62)}
 
@@ -229,7 +228,6 @@ svg{display:block}
 .ilist{position:absolute;left:0;right:0;top:150px;bottom:0}
 .grp{position:absolute;left:0;right:0;overflow:hidden}
 .gh{position:relative;height:62px;display:flex;align-items:center;gap:12px;padding:0 16px}
-.gh .av{width:44px;height:44px;border-radius:50%;background:var(--surface) center/cover no-repeat;flex:none}
 .gh .tx{flex:1;min-width:0}
 .gh .tx b{display:block;font:600 16px/1.25 var(--font)}
 .gh .tx span{display:block;font:400 13.5px/1.3 var(--font);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -258,7 +256,7 @@ svg{display:block}
 .hint{position:absolute;left:0;right:0;font:400 13.5px/1.3 var(--font);color:var(--muted)}
 .slots{position:absolute;left:0;right:0;height:139px}
 .slot{position:absolute;top:0;width:104px;height:139px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface);transform-origin:50% 50%}
-.slot .add{position:absolute;inset:0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1.5px var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font:500 13px/1 var(--font)}
+.slot .add{position:absolute;inset:0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1.5px var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink);font:600 16px/1 var(--font)}
 .slot .add svg{width:26px;height:26px;color:var(--ink);stroke-width:2}
 .slot .si{position:absolute;inset:0;background:center 22%/cover no-repeat;opacity:0}
 .slot .sring{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;opacity:0}
@@ -286,10 +284,8 @@ svg{display:block}
 .tile .split i{flex:1;background:center 20%/cover no-repeat}
 .hero .hh{position:absolute;top:0;bottom:0;background:center 20%/cover no-repeat}
 .hero .hh + .hh{box-shadow:-1px 0 0 var(--canvas)}
-.cchips span{display:flex;align-items:center;gap:6px;padding:0 11px 0 3px}
-.cchips i{width:20px;height:20px;border-radius:50%;background:center 20%/cover no-repeat}
+.cchips > span{display:flex;align-items:center;gap:6px;padding:0 11px 0 3px}
 .msg.g{justify-content:flex-start;align-items:flex-end;gap:8px}
-.gav{width:26px;height:26px;border-radius:50%;background:var(--surface) center 20%/cover no-repeat;flex:none}
 .gcol{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 .gname{font:600 12px/1 var(--font);color:var(--muted);margin-left:4px}
 .msg.g .bub{max-width:240px}
@@ -299,6 +295,18 @@ svg{display:block}
 .gh .avs{position:relative;width:44px;height:44px;flex:none}
 .gh .avs i{position:absolute;width:32px;height:32px;border-radius:50%;background:center 20%/cover no-repeat;box-shadow:0 0 0 2px var(--canvas)}
 .gh .avs i + i{left:12px;top:12px}
+
+
+/* mini character tiles: the home tile shape at avatar size */
+.mt{display:flex;gap:1px;overflow:hidden;flex:none;background:var(--canvas);border-radius:var(--r-xs)}
+.mt i{flex:1;background:center 22%/cover no-repeat}
+.mt.iav{width:42px;height:56px}
+.mt.iav i{background-size:150%;background-position:50% 22%}
+.mt.cav{width:30px;height:40px;margin-left:2px}
+.mt.gav{width:24px;height:32px}
+#toast .mt.tav{width:24px;height:32px;border-radius:var(--r-xs);background:var(--canvas)}
+.cchips .mt{width:18px;height:24px}
+.gh{height:70px}
 
 /* finger */
 #finger{position:absolute;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.32);box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 4px 14px rgba(0,0,0,.35);z-index:70;opacity:0;pointer-events:none}
@@ -407,28 +415,28 @@ var SBICONS='<svg width="18" height="12" viewBox="0 0 18 12" style="fill:var(--i
 /* ---------- timeline data (seconds) ---------- */
 var WHO={nova:{name:'Nova',img:IMG.nova},rafe:{name:'Rafe',img:IMG.rafe},mila:{name:'Mila',img:IMG.mila}};
 var ROLL=[IMG.road1,IMG.nova,IMG.dante,IMG.bonfire,IMG.rafe,IMG.elena,IMG.mila,IMG.lucas,IMG.kai];
-var INSERTS=[{t:22.35,key:'scene1',imgs:[IMG.nova,IMG.rafe],name:'Nova &amp; Rafe'},{t:82.8,key:'mila',imgs:[IMG.mila],name:'Mila'}];
-var TOASTS=[{a:22.9,b:24.6,img:IMG.nova,text:'Nova &amp; Rafe are ready to chat'},{a:83.3,b:84.8,img:IMG.mila,text:'Mila is ready to chat'}];
-var GEMEV=[[21.4,-20],[35.9,-10],[57.05,550],[58.5,-100],[81.85,-20]];
-var KBW=[[6.65,9.9],[13.65,16.4],[17.65,20.85],[29.65,32.05],[45.65,48.0],[75.8,78.3],[79.45,81.35],[88.25,90.15]];
+var INSERTS=[{t:22.35,key:'scene1',imgs:[IMG.nova,IMG.rafe],name:'Nova &amp; Rafe'},{t:83.85,key:'mila',imgs:[IMG.mila],name:'Mila'}];
+var TOASTS=[{a:22.9,b:24.6,imgs:[IMG.nova,IMG.rafe],text:'Nova &amp; Rafe are ready to chat'},{a:84.35,b:85.85,imgs:[IMG.mila],text:'Mila is ready to chat'}];
+var GEMEV=[[21.4,-20],[37.65,-10],[58.25,550],[59.7,-100],[82.9,-20]];
+var KBW=[[6.65,9.9],[13.65,16.4],[17.65,20.85],[29.65,32.05],[35.05,37.6],[45.4,47.75],[50.65,52.8],[76.85,79.35],[80.5,82.4],[89.3,91.2]];
 var KBT=[];
-/* durations over 300ms below are deliberate: full-screen container moves (push, sheet, zoom) */
+/* durations over 300ms below are deliberate: full-screen container moves (push, sheet) */
 var NAVS=[
  {t:3.15,from:'home',to:'cS1',k:'up',d:.45},
  {t:21.9,from:'cS1',to:'home',k:'down',d:.4},
- {t:25.15,from:'home',to:'sc1',k:'zoom',d:.5,tile:'scene1'},
+ {t:25.15,from:'home',to:'sc1',k:'push',d:.42},
  {t:27.15,from:'sc1',to:'chat1',k:'push',d:.42},
- {t:40.1,from:'chat1',to:'sc1',k:'pop',d:.42},
- {t:43.3,from:'sc1',to:'chat2',k:'push',d:.42},
- {t:69.85,from:'chat2',to:'sc1',k:'pop',d:.42},
- {t:72.05,from:'sc1',to:'home',k:'pop',d:.42},
- {t:72.9,from:'home',to:'cS2',k:'up',d:.45},
- {t:82.35,from:'cS2',to:'home',k:'down',d:.4},
- {t:85.35,from:'home',to:'sc2',k:'zoom',d:.5,tile:'mila'},
- {t:86.85,from:'sc2',to:'chatM',k:'push',d:.42},
- {t:92.6,from:'chatM',to:'sc2',k:'pop',d:.42},
- {t:93.7,from:'sc2',to:'home',k:'pop',d:.42},
- {t:94.6,from:'home',to:'inbox',k:'fade',d:.15}
+ {t:41.7,from:'chat1',to:'sc1',k:'pop',d:.42},
+ {t:43.05,from:'sc1',to:'chat2',k:'push',d:.42},
+ {t:70.9,from:'chat2',to:'sc1',k:'pop',d:.42},
+ {t:73.1,from:'sc1',to:'home',k:'pop',d:.42},
+ {t:73.95,from:'home',to:'cS2',k:'up',d:.45},
+ {t:83.4,from:'cS2',to:'home',k:'down',d:.4},
+ {t:86.4,from:'home',to:'sc2',k:'push',d:.42},
+ {t:87.9,from:'sc2',to:'chatM',k:'push',d:.42},
+ {t:93.65,from:'chatM',to:'sc2',k:'pop',d:.42},
+ {t:94.75,from:'sc2',to:'home',k:'pop',d:.42},
+ {t:95.65,from:'home',to:'inbox',k:'fade',d:.15}
 ];
 var CAPS=[
  [0,'Any Character AI','Create anyone. Chat about anything.',1],
@@ -438,17 +446,18 @@ var CAPS=[
  [17.3,'Set the scene','Describe it, then tap Create Scene for 20 gems.'],
  [22.2,'Your scene is ready','Its cast, story and chats live on one page.'],
  [27.4,'Chat with the whole cast','Each character replies in their own voice.'],
- [34.8,'Ask for a photo, mid-chat','Photos cost 10 gems.'],
- [40.2,'Start as many chats as you want','Same cast, a brand-new story.'],
- [51.6,'Need more gems? Top up in seconds','Gems pay for scenes, photos and videos.'],
- [58.3,'Turn any moment into a video','Videos cost 100 gems.'],
- [69.9,'Every chat stays separate','Nova and Rafe now have two stories going.'],
- [72.6,'One character works too','Upload a single photo for a one-on-one scene.'],
- [86.6,'New scene, new stories','Mila gets her own chats, just like Nova and Rafe.'],
- [94.4,'All your chats in one place','Every scene. Every story.'],
- [99.6,null]
+ [34.9,'Ask for a photo in your own words','Just type it. Photos cost 10 gems.'],
+ [41.8,'Start as many chats as you want','Same cast, a brand-new story.'],
+ [50.5,'Ask for a video the same way','Videos cost 100 gems.'],
+ [53.2,'Need more gems? Top up in seconds','Gems pay for scenes, photos and videos.'],
+ [59.6,'Your video, right in the chat','Made from what you typed.'],
+ [70.9,'Every chat stays separate','Nova and Rafe now have two stories going.'],
+ [73.6,'One character works too','Upload a single photo for a one-on-one scene.'],
+ [87.7,'New scene, new stories','Mila gets her own chats, just like Nova and Rafe.'],
+ [95.4,'All your chats in one place','Every scene. Every story.'],
+ [99.5,null]
 ];
-var END=99.6;
+var END=99.5;
 
 var SCENES={
  cS1:{cost:20,scene:'A beach bonfire after sunset. Rafe brought the food, Nova brought the playlist.',
@@ -459,17 +468,17 @@ var SCENES={
     {img:IMG.rafe,pick:4,name:'Rafe',pers:'Brooding chef, protective, dry humor',
      tm:{slot:11.2,pickT:12.0,upA:12.4,upB:13.0,sheetA:13.1,nameTap:13.6,nameA:13.95,nameB:14.35,persTap:14.6,persA:14.9,persB:16.2,save:16.7,sheetB:16.8}}]},
  cS2:{cost:20,scene:'A rooftop bar in Tokyo, 2am, rain on the glass.',
-   tm:{sceneTap:79.4,sceneA:79.75,sceneB:81.1,kbDown:81.35,create:81.75,nav:82.35},
+   tm:{sceneTap:80.45,sceneA:80.8,sceneB:82.15,kbDown:82.4,create:82.8,nav:83.4},
    uploads:[
     {img:IMG.mila,pick:6,name:'Mila',pers:'Night owl DJ, sharp tongue, soft heart',
-     tm:{slot:73.6,pickT:74.3,upA:74.7,upB:75.2,sheetA:75.3,nameTap:75.75,nameA:76.1,nameB:76.45,persTap:76.7,persA:77.0,persB:78.1,save:78.6,sheetB:78.7}}]}
+     tm:{slot:74.65,pickT:75.35,upA:75.75,upB:76.25,sheetA:76.35,nameTap:76.8,nameA:77.15,nameB:77.5,persTap:77.75,persA:78.05,persB:79.15,save:79.65,sheetB:79.75}}]}
 };
 var PAGES={
- sc1:{title:'Nova &amp; Rafe',cast:['nova','rafe'],scene:SCENES.cS1.scene,start:27.0,newChat:41.4,back:71.95,
-   rows:[{at:40.1,title:'Beach bonfire',prev:"*pulls the blanket tighter* Don't show anyone.",th:IMG.bonfire,labels:[[0,'now'],[69,'6m']]},
-         {at:69.85,title:'Road trip',prev:'Golden hour looks good on us.',th:IMG.road2,labels:[[0,'now']]}]},
- sc2:{title:'Mila',cast:['mila'],scene:SCENES.cS2.scene,start:86.7,newChat:null,back:93.6,
-   rows:[{at:92.6,title:'Rooftop bar',prev:'*smirks* First request is free. The second costs a dance.',th:null,labels:[[0,'now']]}]}
+ sc1:{cast:['nova','rafe'],scene:SCENES.cS1.scene,start:27.0,newChat:42.9,back:73.0,
+   rows:[{at:41.7,title:'Beach bonfire',prev:"*pulls the blanket tighter* Don't show anyone.",th:IMG.bonfire,labels:[[0,'now'],[70,'6m']]},
+         {at:70.9,title:'Road trip',prev:'Golden hour looks good on us.',th:IMG.road2,labels:[[0,'now']]}]},
+ sc2:{cast:['mila'],scene:SCENES.cS2.scene,start:87.75,newChat:null,back:94.65,
+   rows:[{at:93.65,title:'Rooftop bar',prev:'*smirks* First request is free. The second costs a dance.',th:null,labels:[[0,'now']]}]}
 };
 var CHATS={
  chat1:{name:'Nova &amp; Rafe',cast:['nova','rafe'],group:1,sub:'Beach bonfire',
@@ -479,41 +488,43 @@ var CHATS={
          {k:'typing',who:'rafe',at:32.3,end:33.2},
          {k:'ai',who:'rafe',at:33.2,text:"*flips a skewer* Something you'll ask me to make again."},
          {k:'ai',who:'nova',at:34.1,text:"*laughs* He's been practicing that line all week."},
-         {k:'req',at:35.9,icon:'image',text:'Nova, send me a photo by the fire',cost:10},
-         {k:'photo',who:'nova',at:36.05,genA:36.1,genB:38.0,src:IMG.bonfire,w:220,h:275},
-         {k:'ai',who:'nova',at:38.9,text:"*pulls the blanket tighter* Don't show anyone."}],
-   type:{tap:29.6,a:30.0,b:31.6,send:31.85,str:"Deal. What's on the grill, chef? \u{1F60F}"},
-   tray:{tap:35.0,open:35.05,pick:35.75,close:35.85,opt:0},back:40.0},
+         {k:'me',at:37.45,text:'Nova, send me a photo of you by the fire'},
+         {k:'photo',who:'nova',at:37.65,genA:37.7,genB:39.6,src:IMG.bonfire,w:220,h:275},
+         {k:'ai',who:'nova',at:40.5,text:"*pulls the blanket tighter* Don't show anyone."}],
+   types:[{tap:29.6,a:30.0,b:31.6,send:31.85,str:"Deal. What's on the grill, chef? \u{1F60F}"},
+          {tap:35.0,a:35.35,b:37.15,send:37.4,str:'Nova, send me a photo of you by the fire'}],
+   back:41.6},
  chat2:{name:'Nova &amp; Rafe',cast:['nova','rafe'],group:1,sub:'Road trip',
-   msgs:[{k:'ai',who:'nova',at:43.9,text:'*leans out the window, hair everywhere* Your turn on the playlist. Choose wisely.'},
-         {k:'ai',who:'rafe',at:44.8,text:"*eyes on the road* Choose badly and you're walking."},
-         {k:'me',at:47.85,text:'Sea shanties. All six hours of them.'},
-         {k:'typing',who:'nova',at:48.25,end:49.2},
-         {k:'ai',who:'nova',at:49.2,text:'*gasps* Rafe. Pull over.'},
-         {k:'ai',who:'rafe',at:50.0,text:'*sighs* ...Fine. ONE shanty.'},
-         {k:'req',at:58.5,icon:'video',text:'Make a video of our sunset drive',cost:100},
-         {k:'video',who:'nova',at:58.65,genA:58.7,genB:61.85,playA:62.75,playD:6,f1:IMG.road1,f2:IMG.road2,w:202,h:359},
-         {k:'ai',who:'nova',at:68.05,text:'Golden hour looks good on us.'}],
-   type:{tap:45.6,a:45.95,b:47.55,send:47.8,str:'Sea shanties. All six hours of them.'},
-   tray:{tap:50.9,open:50.95,pick:51.6,close:51.7,opt:1},play:62.65,back:69.75},
+   msgs:[{k:'ai',who:'nova',at:43.65,text:'*leans out the window, hair everywhere* Your turn on the playlist. Choose wisely.'},
+         {k:'ai',who:'rafe',at:44.55,text:"*eyes on the road* Choose badly and you're walking."},
+         {k:'me',at:47.6,text:'Sea shanties. All six hours of them.'},
+         {k:'typing',who:'nova',at:48.0,end:48.95},
+         {k:'ai',who:'nova',at:48.95,text:'*gasps* Rafe. Pull over.'},
+         {k:'ai',who:'rafe',at:49.75,text:'*sighs* ...Fine. ONE shanty.'},
+         {k:'me',at:52.65,text:'Make a video of our sunset drive'},
+         {k:'video',who:'nova',at:59.7,genA:59.75,genB:62.9,playA:63.8,playD:6,f1:IMG.road1,f2:IMG.road2,w:202,h:359},
+         {k:'ai',who:'nova',at:69.1,text:'Golden hour looks good on us.'}],
+   types:[{tap:45.35,a:45.7,b:47.3,send:47.55,str:'Sea shanties. All six hours of them.'},
+          {tap:50.6,a:50.95,b:52.35,send:52.6,str:'Make a video of our sunset drive'}],
+   play:63.7,back:70.8},
  chatM:{name:'Mila',cast:['mila'],group:0,sub:'Rooftop bar',
-   msgs:[{k:'ai',at:87.45,text:'*slides you a drink across the bar* You look like you need a better playlist.'},
-         {k:'me',at:90.0,text:"Only if you're the one playing it."},
-         {k:'typing',at:90.35,end:91.3},
-         {k:'ai',at:91.3,text:'*smirks* First request is free. The second costs a dance.'}],
-   type:{tap:88.2,a:88.55,b:89.75,send:89.95,str:"Only if you're the one playing it."},
-   tray:null,back:92.5}
+   msgs:[{k:'ai',at:88.5,text:'*slides you a drink across the bar* You look like you need a better playlist.'},
+         {k:'me',at:91.05,text:"Only if you're the one playing it."},
+         {k:'typing',at:91.4,end:92.35},
+         {k:'ai',at:92.35,text:'*smirks* First request is free. The second costs a dance.'}],
+   types:[{tap:89.25,a:89.6,b:90.8,send:91.0,str:"Only if you're the one playing it."}],
+   back:93.55}
 };
-var SHEETS={new:{a:41.5,b:43.2,chip:42.4,start:43.1},alert:{a:51.75,b:53.1,get:53.05},shop:{a:53.25,b:58.05,pick:54.85,confirm:55.0,pay:56.05,done:56.95}};
-var INBOX={tapGroup:96.6,openAt:96.65};
-var DOCKTAP=94.5;
+var SHEETS={alert:{a:52.95,b:54.3,get:54.25},shop:{a:54.45,b:59.25,pick:56.05,confirm:56.2,pay:57.25,done:58.15}};
+var DOCKTAP=95.55;
 Object.keys(SCENES).forEach(function(k){var c=SCENES[k];
   c.uploads.forEach(function(u){KBT.push([u.tm.nameA,u.tm.nameB,u.name],[u.tm.persA,u.tm.persB,u.pers]);});
   KBT.push([c.tm.sceneA,c.tm.sceneB,c.scene]);});
-Object.keys(CHATS).forEach(function(k){var y=CHATS[k].type;KBT.push([y.a,y.b,y.str]);});
+Object.keys(CHATS).forEach(function(k){CHATS[k].types.forEach(function(y){KBT.push([y.a,y.b,y.str]);});});
 
 function gems(t){var g=84;GEMEV.forEach(function(e){g+=e[1]*pr(t,e[0],.7,eOut);});return Math.round(g);}
 function kbVis(t){var v=0;KBW.forEach(function(w){v=Math.max(v,win(t,w[0],w[1],.3,.25));});return v;}
+function miniTile(imgs,cls){return '<span class="mt'+(cls?' '+cls:'')+'">'+imgs.map(function(u){return '<i style="background-image:url('+u+')"></i>';}).join('')+'</span>';}
 
 /* ---------- DOM ---------- */
 var stage,phone,screen,SCR={},TAPS=[],kbKeys={},kbEl,fingerEl,rippleEl,scrimEl,toastEl,gfloatEl,endEl,capEls=[];
@@ -530,10 +541,10 @@ function tileState(key,t){
   var after=orderAt(t),ia=after.indexOf(key);if(ia<0)return null;
   var last=null;INSERTS.forEach(function(ins){if(t>=ins.t)last=ins;});
   if(!last||t>last.t+.7)return {xy:slotXY(ia),o:1,s:1};
-  if(key===last.key){var q2=pr(t,last.t+.38,.32,eOut);return {xy:slotXY(ia),o:q2,s:lerp(.86,1,q2)};}
+  if(key===last.key){var q2=pr(t,last.t+.38,.32,eOut);return {xy:slotXY(ia),o:q2,s:1};}
   var before=orderAt(last.t-1e-3),ib=before.indexOf(key),p=pr(t,last.t,.5,eIO),a=slotXY(ib),b=slotXY(ia);
   if(Math.floor(ib/3)!==Math.floor(ia/3)){var p1=pr(t,last.t,.25,eIn),p2=pr(t,last.t+.25,.3,eOut);
-    return t<last.t+.25?{xy:[a[0]+40*p1,a[1]],o:1-p1,s:1-.06*p1}:{xy:[b[0]-40*(1-p2),b[1]],o:p2,s:.94+.06*p2};}
+    return t<last.t+.25?{xy:[a[0]+40*p1,a[1]],o:1-p1,s:1}:{xy:[b[0]-40*(1-p2),b[1]],o:p2,s:1};}
   return {xy:[lerp(a[0],b[0],p),lerp(a[1],b[1],p)],o:1,s:1};
 }
 function dockHTML(active){
@@ -563,15 +574,14 @@ function buildHome(){
     Object.keys(tiles).forEach(function(k){
       var st=tileState(k,t),d=tiles[k];
       if(!st){css(d,'opacity','0');return;}
-      var ps=pressAmt(d,t);
-      css(d,'transform','translate('+st.xy[0].toFixed(2)+'px,'+st.xy[1].toFixed(2)+'px) scale('+(st.s*ps).toFixed(4)+')');
+      css(d,'transform','translate('+st.xy[0].toFixed(2)+'px,'+st.xy[1].toFixed(2)+'px)');
       css(d,'opacity',String(st.o));
     });
   };
   tap(3.0,function(){return tiles.create;},{tile:1});
-  tap(72.75,function(){return tiles.create;},{tile:1});
+  tap(73.8,function(){return tiles.create;},{tile:1});
   tap(25.0,function(){return tiles.scene1;},{tile:1});
-  tap(85.2,function(){return tiles.mila;},{tile:1});
+  tap(86.25,function(){return tiles.mila;},{tile:1});
   tap(DOCKTAP,function(){return q(s,'[data-dk=Chat]');});
 }
 
@@ -579,11 +589,11 @@ function buildHome(){
 function buildCreateScene(id){
   var cfg=SCENES[id],tm=cfg.tm,U=cfg.uploads,n=U.length+1,s=scr(id),i;
   var h='<div class="nav"><div class="ibtn">'+ico('x')+'</div><div class="ttl">New scene</div>'+gemPill()+'</div><div class="form">'+
-   '<div class="lbl" style="top:0">Characters</div><div class="hint" style="top:20px">Upload a photo for each character in your scene.</div><div class="slots" style="top:48px">';
-  for(i=0;i<n;i++)h+='<div class="slot" style="left:'+(i*114)+'px"><div class="add">'+ico('plus')+'<span>Add photo</span></div>'+
+   '<div class="lbl" style="top:0">Characters</div><div class="slots" style="top:26px">';
+  for(i=0;i<n;i++)h+='<div class="slot" style="left:'+(i*114)+'px"><div class="add">Add</div>'+
     '<div class="si"'+(U[i]?' style="background-image:url('+U[i].img+')"':'')+'></div><div class="sring">'+ringSVG()+'</div><div class="shade"></div><div class="sn">'+(U[i]?U[i].name:'')+'</div></div>';
-  h+='</div><div class="lbl" style="top:211px">Scene</div><div class="fld scn" style="top:233px;height:110px"></div></div>'+
-   '<div class="btn mk" style="left:16px;right:16px;top:463px"></div><div class="lscrim"></div>'+
+  h+='</div><div class="lbl" style="top:189px">Scene</div><div class="fld scn" style="top:211px;height:110px"></div></div>'+
+   '<div class="btn mk" style="left:16px;right:16px;top:441px"></div><div class="lscrim"></div>'+
    '<div class="sheet psheet"><div class="grab"></div><div class="phd"><span>Cancel</span><b>Recents</b><span class="ghost">Cancel</span></div><div class="pgrid">'+
      ROLL.map(function(u){return '<div class="pimg" style="background-image:url('+u+')"><div class="ck">'+ico('check')+'</div></div>';}).join('')+'</div></div>'+
    '<div class="sheet csheet"><div class="grab"></div><div class="chd"><div class="cth"></div><div><h2>New character</h2><p class="sub">Tell us who this is.</p></div></div>'+
@@ -598,7 +608,7 @@ function buildCreateScene(id){
   SCR[id].update=function(t){
     slots.forEach(function(sl,i){
       var u=U[i],appear=i===0?1:pr(t,U[i-1].tm.sheetB+.3,.3,eOut);
-      css(sl,'opacity',String(appear));css(sl,'transform','scale('+lerp(.9,1,appear).toFixed(4)+')');
+      css(sl,'opacity',String(appear));
       var add=sl.children[0],si=sl.children[1],ring=sl.children[2],shade=sl.children[3],sn=sl.children[4];
       if(!u){css(add,'opacity','1');return;}
       var up=t>=u.tm.upA,g=pr(t,u.tm.upA,u.tm.upB-u.tm.upA),done=pr(t,u.tm.upB,.25,eOut);
@@ -642,15 +652,14 @@ function buildScenePage(id){
   var cfg=PAGES[id],s=scr(id),c=cfg.cast.map(function(k){return WHO[k];}),w=SW/c.length;
   var h='<div class="hero">'+c.map(function(x,i){return '<div class="hh" style="left:'+(i*w)+'px;width:'+w+'px;background-image:url('+x.img+')"></div>';}).join('')+'</div><div class="cbody">'+
    '<div class="cback">'+ico('back')+'</div><div class="cback cedit">'+ico('pencil')+'</div>'+
-   '<div class="cname">'+cfg.title+'</div><div class="cchips">'+c.map(function(x){return '<span><i style="background-image:url('+x.img+')"></i>'+x.name+'</span>';}).join('')+'</div>'+
+   '<div class="cchips">'+c.map(function(x){return '<span>'+miniTile([x.img])+x.name+'</span>';}).join('')+'</div>'+
    '<div class="cbio">'+cfg.scene+'</div><div class="chead"><b>Chats</b><div class="pillbtn">'+ico('plus')+'New chat</div></div>'+
-   '<div class="empty"><p>Start your first chat in this scene.</p><div class="btn">'+ico('chat')+'Start chat</div></div><div class="rows">';
+   '<div class="empty"><div class="btn">'+ico('chat')+'Start chat</div></div><div class="rows">';
   cfg.rows.forEach(function(r){h+='<div class="row"><div class="th" style="'+(r.th?'background-image:url('+r.th+')':'')+'"></div><div class="tx"><div class="t1"><span>'+r.title+'</span><i></i></div><div class="t2">'+act(r.prev)+'</div></div></div>';});
   h+='</div></div>';
   s.innerHTML=h;finishScr(id);
   qa(s,'.row .th').forEach(function(th,i){if(!cfg.rows[i].th){th.style.display='grid';th.style.placeItems='center';th.style.color='var(--muted)';th.innerHTML=ico('chat');th.firstChild.style.width='20px';}});
-  var hero=q(s,'.hero'),body=q(s,'.cbody'),rows=qa(s,'.row'),empty=q(s,'.empty'),pill=q(s,'.pillbtn');
-  SCR[id].hero=hero;SCR[id].body=body;
+  var rows=qa(s,'.row'),empty=q(s,'.empty'),pill=q(s,'.pillbtn');
   SCR[id].update=function(t){
     var shown=0;
     cfg.rows.forEach(function(r,i){
@@ -672,9 +681,8 @@ function msgHTML(m){
   if(m.k==='ai')return '<div class="bub">'+act(m.text)+'</div>';
   if(m.k==='me')return '<div class="bub">'+esc(m.text)+'</div>';
   if(m.k==='typing')return '<div class="bub"><div class="dots"><i></i><i></i><i></i></div></div>';
-  if(m.k==='req')return '<div class="req"><div class="bub">'+ico(m.icon)+'<span>'+esc(m.text)+'</span></div><div class="cost">−'+m.cost+' '+gem()+'</div></div>';
-  if(m.k==='photo')return '<div class="media" style="width:'+m.w+'px;height:'+m.h+'px"><div class="shim"></div><div class="gen"><div class="ring">'+ringSVG()+'</div><span>Generating photo</span><b class="pct">0%</b></div><div class="im" style="background-image:url('+m.src+')"></div></div>';
-  if(m.k==='video')return '<div class="media" style="width:'+m.w+'px;height:'+m.h+'px"><div class="shim"></div><div class="gen"><div class="ring">'+ringSVG()+'</div><span>Generating video</span><b class="pct">0%</b></div>'+
+  if(m.k==='photo')return '<div class="media" style="width:'+m.w+'px;height:'+m.h+'px"><div class="shim"></div><div class="gen"><div class="ring">'+ringSVG()+'</div></div><div class="im" style="background-image:url('+m.src+')"></div></div>';
+  if(m.k==='video')return '<div class="media" style="width:'+m.w+'px;height:'+m.h+'px"><div class="shim"></div><div class="gen"><div class="ring">'+ringSVG()+'</div></div>'+
     '<div class="im f1" style="background-image:url('+m.f1+')"></div><div class="im f2" style="background-image:url('+m.f2+');opacity:0"></div>'+
     '<div class="vtag">'+ico('video')+'<span>0:06</span></div><div class="vplay">'+ico('play')+'</div><div class="vtime">0:00</div><div class="vbar"><i></i></div></div>';
   return '';
@@ -682,19 +690,16 @@ function msgHTML(m){
 function whoWrap(m,inner,group){
   if(!group||!m.who)return inner;
   var w=WHO[m.who];
-  return '<div class="gav" style="background-image:url('+w.img+')"></div><div class="gcol">'+(m.k==='typing'?'':'<span class="gname">'+w.name+'</span>')+inner+'</div>';
+  return miniTile([w.img],'gav')+'<div class="gcol">'+(m.k==='typing'?'':'<span class="gname">'+w.name+'</span>')+inner+'</div>';
 }
 function buildChat(id){
   var cfg=CHATS[id],s=scr(id),cast=cfg.cast.map(function(k){return WHO[k];});
-  var avs=cast.length>1?'<div class="avs">'+cast.map(function(c){return '<div class="av" style="background-image:url('+c.img+');background-position:center 22%"></div>';}).join('')+'</div>':
-    '<div class="av" style="background-image:url('+cast[0].img+');background-position:center 22%"></div>';
-  var h='<div class="cnav"><div class="ibtn back">'+ico('back')+'</div>'+avs+'<div class="who"><b>'+cfg.name+'</b><span>'+cfg.sub+'</span></div>'+gemPill()+'</div>'+
-    '<div class="tv"><div class="col"></div></div>';
-  if(cfg.tray)h+='<div class="tray"><div class="opt">'+ico('image')+'<span>Photo</span><span class="cost">10 '+gem()+'</span></div><div class="sep"></div><div class="opt">'+ico('video')+'<span>Video</span><span class="cost">100 '+gem()+'</span></div></div>';
-  h+='<div class="ibar"><div class="pl">'+ico('plus')+'</div><div class="inp"><span class="it"></span></div><div class="snd">'+ico('up')+'</div></div>';
+  var h='<div class="cnav"><div class="ibtn back">'+ico('back')+'</div>'+miniTile(cast.map(function(c){return c.img;}),'cav')+'<div class="who"><b>'+cfg.name+'</b><span>'+cfg.sub+'</span></div>'+gemPill()+'</div>'+
+    '<div class="tv"><div class="col"></div></div>'+
+    '<div class="ibar"><div class="inp"><span class="it"></span></div><div class="snd">'+ico('up')+'</div></div>';
   s.innerHTML=h;finishScr(id);
-  var col=q(s,'.col'),tv=q(s,'.tv'),ibar=q(s,'.ibar'),it=q(s,'.it'),inp=q(s,'.inp'),tray=q(s,'.tray');
-  var M=cfg.msgs.map(function(m){var g=cfg.group&&m.who;var d=el('div','msg'+((m.k==='me'||m.k==='req')?' me':'')+(g?' g':''),whoWrap(m,msgHTML(m),cfg.group));col.appendChild(d);return {m:m,el:d,h:0};});
+  var col=q(s,'.col'),tv=q(s,'.tv'),ibar=q(s,'.ibar'),it=q(s,'.it'),inp=q(s,'.inp');
+  var M=cfg.msgs.map(function(m){var g=cfg.group&&m.who;var d=el('div','msg'+(m.k==='me'?' me':'')+(g?' g':''),whoWrap(m,msgHTML(m),cfg.group));col.appendChild(d);return {m:m,el:d,h:0};});
   SCR[id].measure=function(){M.forEach(function(x){x.h=x.el.offsetHeight;});};
   SCR[id].update=function(t){
     var kb=kbVis(t)*257;
@@ -715,7 +720,7 @@ function buildChat(id){
       if(m.k==='photo'||m.k==='video'){
         var g=pr(t,m.genA,m.genB-m.genA,function(p){return 1-Math.pow(1-p,1.5);}),rv=pr(t,m.genB,.5,eOut);
         var gen=q(x.el,'.gen'),shim=q(x.el,'.shim');
-        setT(q(x.el,'.pct'),Math.floor(g*100)+'%');q(x.el,'.rp').setAttribute('stroke-dashoffset',(150.8*(1-g)).toFixed(2));
+        q(x.el,'.rp').setAttribute('stroke-dashoffset',(150.8*(1-g)).toFixed(2));
         css(gen,'opacity',String(1-rv));css(shim,'opacity',String(1-rv));
         css(shim,'backgroundPosition',(100-(((t-m.genA)/1.3)%1)*100).toFixed(1)+'% 0');
         if(m.k==='photo'){var im=q(x.el,'.im');css(im,'opacity',String(rv));css(im,'filter','blur('+((1-rv)*14).toFixed(2)+'px)');}
@@ -733,53 +738,36 @@ function buildChat(id){
         }
       }
     });
-    var ty=cfg.type,foc=t>=ty.tap&&t<ty.send+.05,str=(t<ty.send+.05)?typed(t,ty.a,ty.b,ty.str):'';
-    var car=(foc&&((t>=ty.a&&t<=ty.b)||blink(t)))?'<span class="caret"></span>':'';
+    var ty=null;cfg.types.forEach(function(y){if(t>=y.tap&&t<y.send+.05)ty=y;});
+    var str=ty?typed(t,ty.a,ty.b,ty.str):'';
+    var car=(ty&&((t>=ty.a&&t<=ty.b)||blink(t)))?'<span class="caret"></span>':'';
     setH(it,str?esc(str)+car:car+'<span class="ph">Message '+cfg.name+'...</span>');
     var over=it.scrollWidth-(inp.clientWidth-28);css(it,'transform','translateX('+(over>0?-over:0)+'px)');
-    if(tray){var tv2=win(t,cfg.tray.open,cfg.tray.close,.2,.12);css(tray,'opacity',String(tv2));
-      css(tray,'top',(758-8-tray.offsetHeight)+'px');css(tray,'transform','scale('+lerp(.94,1,tv2).toFixed(4)+')');
-      qa(tray,'.opt').forEach(function(o,i){css(o,'background',(i===cfg.tray.opt&&t>=cfg.tray.pick)?'rgba(255,255,255,.08)':'transparent');});}
   };
-  tap(cfg.type.tap,function(){return inp;});
-  tap(cfg.type.send,function(){return q(s,'.snd');});
-  if(cfg.tray){tap(cfg.tray.tap,function(){return q(s,'.pl');});tap(cfg.tray.pick,function(){return qa(tray,'.opt')[cfg.tray.opt];});}
+  cfg.types.forEach(function(y){tap(y.tap,function(){return inp;});tap(y.send,function(){return q(s,'.snd');});});
   if(cfg.play)tap(cfg.play,function(){return q(s,'.vplay');});
   tap(cfg.back,function(){return q(s,'.back');});
 }
 
-/* chats inbox */
+/* chats inbox: one row per scene or character */
 var GROUPS=[
- {name:'Mila',avs:[IMG.mila],open:1,time:'now',chats:[{title:'Rooftop bar',prev:'*smirks* First request is free. The second costs a dance.',time:'now',dot:1}]},
- {name:'Nova &amp; Rafe',avs:[IMG.nova,IMG.rafe],open:1,time:'2m',chats:[{title:'Road trip',prev:'Golden hour looks good on us.',time:'2m',th:IMG.road2},{title:'Beach bonfire',prev:"*pulls the blanket tighter* Don't show anyone.",time:'9m',th:IMG.bonfire}]},
- {name:'Sienna',av:IMG.sienna,pos:'50% 12%',size:'210%',openAt:INBOX.openAt,time:'1h',chats:[{title:'Rooftop party',prev:"You're late. Again.",time:'1h',dot:1},{title:'Lake house weekend',prev:'*tosses you a towel* Last one in cooks dinner.',time:'Sat'},{title:'Study date',prev:'Focus. Or at least pretend to.',time:'Thu'}]},
- {name:'Elena',av:IMG.elena,pos:'46% 16%',size:'220%',time:'Yesterday',chats:[{title:'Rome, 1962',prev:'*adjusts her sunglasses* Ciao. You must be the new driver.'},{title:'Vineyard',prev:'Try this one. No, the other one.'}]},
- {name:'Marco',av:IMG.marco,pos:'50% 22%',size:'210%',time:'Mon',chats:[{title:'Gym rivals',prev:'Spot me or step aside.'}]},
- {name:'Scarlett',av:IMG.scarlett,pos:'44% 22%',size:'220%',time:'Sun',chats:[{title:'Masquerade',prev:'*lowers her mask* Took you long enough to find me.'}]}
+ {name:'Mila',avs:[IMG.mila],time:'now',n:1,dot:1,prev:'*smirks* First request is free. The second costs a dance.'},
+ {name:'Nova &amp; Rafe',avs:[IMG.nova,IMG.rafe],time:'2m',n:2,prev:'Golden hour looks good on us.'},
+ {name:'Sienna',avs:[IMG.sienna],time:'1h',n:3,dot:1,prev:"You're late. Again."},
+ {name:'Elena',avs:[IMG.elena],time:'Yesterday',n:2,prev:'*adjusts her sunglasses* Ciao. You must be the new driver.'},
+ {name:'Marco',avs:[IMG.marco],time:'Mon',n:1,prev:'Spot me or step aside.'},
+ {name:'Scarlett',avs:[IMG.scarlett],time:'Sun',n:1,prev:'*lowers her mask* Took you long enough to find me.'},
+ {name:'Dante',avs:[IMG.dante],time:'Sat',n:2,prev:'*leans on the doorframe* You came back.'}
 ];
 function buildInbox(){
   var s=scr('inbox');
-  var h='<div class="hhead"><div class="brand">Chats</div>'+gemPill()+'</div><div class="search">'+ico('search')+'<span>Search chats</span></div><div class="ilist">';
-  GROUPS.forEach(function(g){
-    var last=g.chats[0];
-    var av=g.avs?(g.avs.length>1?'<div class="avs">'+g.avs.map(function(u){return '<i style="background-image:url('+u+')"></i>';}).join('')+'</div>':'<div class="av" style="background-image:url('+g.avs[0]+');background-position:center 22%"></div>'):
-      '<div class="av" style="background-image:url('+g.av+');background-position:'+g.pos+';background-size:'+g.size+'"></div>';
-    h+='<div class="grp"><div class="gh">'+av+'<div class="tx"><b>'+g.name+'</b><span>'+act(last.prev)+'</span></div>'+
-      '<div class="meta"><span>'+g.time+'</span><span class="cnt">'+g.chats.length+'</span></div></div>';
-    if(g.open||g.openAt)g.chats.forEach(function(c){h+='<div class="ch">'+(c.dot?'<span class="dot"></span>':'')+'<div class="th" style="'+(c.th?'background-image:url('+c.th+')':'')+'">'+(c.th?'':ico('chat'))+'</div><div class="tx"><div class="t1"><span>'+c.title+'</span><i>'+c.time+'</i></div><div class="t2">'+act(c.prev)+'</div></div></div>';});
-    h+='</div>';
+  var h='<div class="hhead"><div class="brand">Chat</div>'+gemPill()+'</div><div class="search">'+ico('search')+'<span>Search chats</span></div><div class="ilist">';
+  GROUPS.forEach(function(g,i){
+    h+='<div class="grp" style="transform:translateY('+(i*70)+'px);height:70px"><div class="gh">'+miniTile(g.avs,'iav')+'<div class="tx"><b>'+g.name+'</b><span>'+act(g.prev)+'</span></div>'+
+      '<div class="meta"><span>'+g.time+'</span><span class="cnt">'+g.n+'</span></div></div></div>';
   });
   h+='</div>'+dockHTML('Chat');
   s.innerHTML=h;finishScr('inbox');
-  var grps=qa(s,'.grp');
-  SCR.inbox.update=function(t){
-    var y=0;
-    GROUPS.forEach(function(g,i){
-      var n=g.chats.length,open=g.open?1:(g.openAt?pr(t,g.openAt,.35,eOut):0),hh=62+(g.open||g.openAt?n*56*open:0);
-      css(grps[i],'transform','translateY('+y.toFixed(2)+'px)');css(grps[i],'height',hh.toFixed(2)+'px');y+=hh;
-    });
-  };
-  tap(INBOX.tapGroup,function(){return q(grps[2],'.gh');});
 }
 
 /* keyboard */
@@ -807,8 +795,6 @@ function updateKB(t){
 var SHT={};
 function buildSheets(){
   scrimEl=el('div','');scrimEl.id='scrim';screen.appendChild(scrimEl);
-  var n=el('div','sheet','<div class="grab"></div><h2>New chat in this scene</h2><p class="sub">Same cast. Pick where the story starts.</p>'+
-    '<div class="chips" style="position:relative;margin:18px 0 22px">'+['Road trip','Rainy night in','Coffee shop','Stargazing','Write your own'].map(function(c){return '<span class="chip">'+c+'</span>';}).join('')+'</div><div class="btn">Start chat</div>');
   var a=el('div','sheet','<div class="grab"></div><h2>Not enough gems</h2><p class="sub">A video costs 100 gems. You have <span class="gn">74</span>.</p><div style="height:22px"></div>'+
     '<div class="btn">'+gem()+'Get gems</div><div class="txtbtn">Not now</div>');
   var sh=el('div','sheet','<div class="grab"></div><h2>Get gems</h2><div class="bal">Balance '+gem()+'<b class="gn">74</b></div>'+
@@ -818,53 +804,39 @@ function buildSheets(){
     '<div class="pack">'+gem()+'<div class="amt">1,200<small>Plenty of videos</small></div><div class="price">$19.99</div></div>'+
     '<div class="pack" style="border-bottom:none">'+gem()+'<div class="amt">3,000<small>Best value</small></div><div class="price">$49.99</div></div>'+
     '<div class="confirm"><div class="cr">'+gem()+'<div><b>550 gems</b><span>One-time purchase, added instantly</span></div></div><div class="btn pay"><span class="pl2">Pay $9.99</span><div class="done">'+ico('check')+'<span>Gems added</span></div></div></div>');
-  [n,a,sh].forEach(function(x){screen.appendChild(x);});
-  SHT.new=n;SHT.alert=a;SHT.shop=sh;
-  var chips=qa(n,'.chip');
-  tap(SHEETS.new.chip,function(){return chips[0];});
-  tap(SHEETS.new.start,function(){return q(n,'.btn');});
+  [a,sh].forEach(function(x){screen.appendChild(x);});
+  SHT.alert=a;SHT.shop=sh;
   tap(SHEETS.alert.get,function(){return q(a,'.btn');});
   tap(SHEETS.shop.pick,function(){return q(sh,'.pack.hot .price');});
   tap(SHEETS.shop.pay,function(){return q(sh,'.pay');});
 }
 function updateSheets(t){
   var mx=0;
-  [['new',SHT.new],['alert',SHT.alert],['shop',SHT.shop]].forEach(function(p){
+  [['alert',SHT.alert],['shop',SHT.shop]].forEach(function(p){
     var c=SHEETS[p[0]],e=p[1],v=win(t,c.a,c.b,.35,.28);mx=Math.max(mx,v);
     css(e,'transform','translateY('+((1-v)*(e.offsetHeight+30)).toFixed(2)+'px)');css(e,'visibility',v>0?'visible':'hidden');
   });
   css(scrimEl,'opacity',(mx*.55).toFixed(3));
-  qa(SHT.new,'.chip').forEach(function(c,i){c.classList.toggle('on',i===0&&t>=SHEETS.new.chip);});
   var S=SHEETS.shop,sh=SHT.shop,cf=q(sh,'.confirm'),cv=pr(t,S.confirm,.3,eOut);
   css(cf,'opacity',String(cv));css(cf,'transform','translateY('+((1-cv)*24).toFixed(2)+'px)');
   var paying=t>=S.pay+.05&&t<S.done,done=pr(t,S.done,.25,eOut),pl=q(sh,'.pl2'),dn=q(sh,'.done');
   setH(pl,paying?'<div class="spin"></div>':'Pay $9.99');css(pl,'opacity',String(1-done));css(dn,'opacity',String(done));
 }
 
-/* toast, gem float */
+/* toast */
 function buildMisc(){
   toastEl=el('div','');toastEl.id='toast';screen.appendChild(toastEl);
-  gfloatEl=el('div','');gfloatEl.id='gfloat';screen.appendChild(gfloatEl);
-  rippleEl=el('div','');rippleEl.id='ripple';screen.appendChild(rippleEl);
   fingerEl=el('div','');fingerEl.id='finger';screen.appendChild(fingerEl);
 }
 function updateMisc(t){
   var tv=0,tt=null;TOASTS.forEach(function(x){var v=win(t,x.a,x.b,.3,.25);if(v>tv){tv=v;tt=x;}});
   css(toastEl,'opacity',String(tv));
-  if(tt){setH(toastEl,'<span class="tav" style="background-image:url('+tt.img+')"></span><span>'+tt.text+'</span>');
+  if(tt){setH(toastEl,miniTile(tt.imgs,'tav')+'<span>'+tt.text+'</span>');
     css(toastEl,'transform','translate(-50%,'+((1-tv)*10).toFixed(2)+'px)');}
-  var gv=0,ge=null;GEMEV.forEach(function(e){var v=win(t,e[0],e[0]+1.3,.2,.4);if(v>gv){gv=v;ge=e;}});
-  css(gfloatEl,'opacity',String(gv));
-  if(ge){setH(gfloatEl,(ge[1]>0?'+':'−')+fmt(Math.abs(ge[1]))+gem());css(gfloatEl,'transform','translateY('+(pr(t,ge[0],1.3,eOut)*10).toFixed(2)+'px)');
-    css(gfloatEl,'color',ge[1]>0?'var(--ink)':'var(--muted)');}
   var g=fmt(gems(t));if(!updateMisc.gn)updateMisc.gn=qa(stage,'.gn');updateMisc.gn.forEach(function(e){setT(e,g);});
 }
 
-/* press feedback on tapped elements */
-function pressAmt(e,t){var s=1;TAPS.forEach(function(tp){if(tp.el===e){var d=t-tp.t;if(d>=-.02&&d<.28)s=Math.min(s,1-.05*Math.sin(Math.PI*clamp(d/.28,0,1)));}});return s;}
-function updatePress(t){TAPS.forEach(function(tp){if(!tp.el||tp.opt.tile)return;var d=t-tp.t;if(d>-.5&&d<.8)css(tp.el,'scale',pressAmt(tp.el,t).toFixed(4));});}
-
-/* finger */
+/* touch marker: a dot that glides to each tap; no press scaling */
 function fingerAt(t){
   var prev=null,next=null;
   for(var i=0;i<TAPS.length;i++){if(TAPS[i].t<=t)prev=TAPS[i];else{next=TAPS[i];break;}}
@@ -874,16 +846,11 @@ function fingerAt(t){
     if(next&&t>=next.t-.6){var a=pr(t,next.t-.6,.52,eOut);best={o:a,x:next.x+lerp(34,0,a),y:next.y+lerp(64,0,a)};}
     if(prev&&t-prev.t<.7){var o=1-pr(t,prev.t+.3,.35,eIn);if(o>best.o)best={o:o,x:prev.x+pr(t,prev.t+.3,.35,eIn)*24,y:prev.y+pr(t,prev.t+.3,.35,eIn)*44};}
   }
-  var s=1,rp=null;
-  if(prev){var d=t-prev.t;if(d<.26)s=1-.2*Math.sin(Math.PI*d/.26);if(d<.5)rp={x:prev.x,y:prev.y,p:d/.5};}
-  if(next&&next.t-t<.02&&next.t-t>=0)s=.98;
-  return {f:best,s:s,rp:rp};
+  return best;
 }
 function updateFinger(t){
-  var r=fingerAt(t),f=r.f;
-  css(fingerEl,'opacity',f.o.toFixed(3));css(fingerEl,'transform','translate('+f.x.toFixed(2)+'px,'+f.y.toFixed(2)+'px) scale('+r.s.toFixed(3)+')');
-  if(r.rp){css(rippleEl,'opacity',((1-r.rp.p)*.8).toFixed(3));css(rippleEl,'transform','translate('+r.rp.x.toFixed(2)+'px,'+r.rp.y.toFixed(2)+'px) scale('+lerp(1,2.3,eOut(r.rp.p)).toFixed(3)+')');}
-  else css(rippleEl,'opacity','0');
+  var f=fingerAt(t);
+  css(fingerEl,'opacity',f.o.toFixed(3));css(fingerEl,'transform','translate('+f.x.toFixed(2)+'px,'+f.y.toFixed(2)+'px)');
 }
 
 /* navigation between screens */
@@ -946,7 +913,7 @@ function render(t){
     applyZoom(S,s.zoom);
     S.update(t);
   });
-  updateKB(t);updateSheets(t);updateMisc(t);updatePress(t);updateFinger(t);updateCaps(t);
+  updateKB(t);updateSheets(t);updateMisc(t);updateFinger(t);updateCaps(t);
 }
 
 function fit(){
