@@ -2,7 +2,7 @@
 
 @font-face {
   font-family: "Albert Sans";
-  src: url("/assets/albert-sans.woff2") format("woff2");
+  src: url("../assets/albert-sans.woff2") format("woff2");
   font-weight: 400 600;
   font-style: normal;
   font-display: swap;

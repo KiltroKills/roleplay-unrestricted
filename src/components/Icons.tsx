@@ -1,8 +1,9 @@
 import type { SilhouetteId } from '../types';
+import { ASSETS } from '../data/assets';
 import { cn } from '../lib/cn';
 
 // Exact SVG symbol sprite (icons, gem heart, and traced character silhouettes) from Any Character AI.
-const SPRITE_MARKUP = `  <symbol id="i-gem" viewBox="0 0 57 52"><image href="/assets/gem-heart-4x.png" width="57" height="52" preserveAspectRatio="none" /></symbol>
+const SPRITE_MARKUP = `  <symbol id="i-gem" viewBox="0 0 57 52"><image href="${ASSETS.gem}" width="57" height="52" preserveAspectRatio="none" /></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.6-4.6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.2 8h13.6l-.9 12.1a1 1 0 0 1-1 .9H7.1a1 1 0 0 1-1-.9Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></symbol>
