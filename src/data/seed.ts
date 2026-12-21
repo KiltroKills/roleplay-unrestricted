@@ -65,11 +65,11 @@ export const ALL_PRESET_CHARACTERS: Record<string, Character> = {
 };
 
 const HOME_GROUPS: { ids: string[]; tileId: string; chatId: string }[] = [
-  { ids: ['luca'], tileId: 'tl-Luca', chatId: 'chat-luca' },
+  { ids: ['sofia'], tileId: 'tl-Sofia', chatId: 'chat-sofia' },
   { ids: ['sienna', 'rafael'], tileId: 'tl-g1', chatId: 'chat-sienna-rafael' },
   { ids: ['kai', 'chloe', 'luca'], tileId: 'tl-g5', chatId: 'chat-kai-group' },
   { ids: ['valentina', 'dominic', 'julian', 'isabela'], tileId: 'tl-g3', chatId: 'chat-valentina-group' },
-  { ids: ['sofia'], tileId: 'tl-Sofia', chatId: 'chat-sofia' },
+  { ids: ['luca'], tileId: 'tl-Luca', chatId: 'chat-luca' },
   { ids: ['yuna'], tileId: 'tl-Yuna', chatId: 'chat-yuna' },
   { ids: ['mateo'], tileId: 'tl-Mateo', chatId: 'chat-mateo' },
   { ids: ['hana'], tileId: 'tl-Hana', chatId: 'chat-hana' },
@@ -94,6 +94,36 @@ const HOME_GROUPS: { ids: string[]; tileId: string; chatId: string }[] = [
   { ids: ['julian'], tileId: 'tl-Julian', chatId: 'chat-julian' },
 ];
 
+const TILE_TAGLINES: Record<string, string> = {
+  'tl-Sofia': "She is soo bored.. all the time",
+  'tl-Luca': "Fixes boats, never texts back",
+  'tl-g1': "Missed the last ferry.. on purpose?",
+  'tl-g5': "Heads we go home, tails we stay",
+  'tl-g3': "Stuck in a cabin. Who brought cards?",
+  'tl-Yuna': "Took your picture. No, you can't see it",
+  'tl-Mateo': "Up way too late again..",
+  'tl-Hana': "Made you a latte, drink it while it's warm",
+  'tl-Nico': "Can't sleep. Call him?",
+  'tl-Emma': "Asks your opinion, ignores it anyway",
+  'tl-Scarlett': "Bring the red one",
+  'tl-Amara': "Road trip? She already packed snacks",
+  'tl-g6': "He swears he booked a table",
+  'tl-Ren': "Knows every shortcut in the city",
+  'tl-Ivy': "Already two drinks ahead of you",
+  'tl-Rafael': "Saved you the window seat",
+  'tl-Priya': "Running late, looking great",
+  'tl-Omar': "Has a book for every mood",
+  'tl-g7': "Girls trip. Nobody agrees on the music",
+  'tl-Theo': "Got lost on purpose again",
+  'tl-Isabela': "Wait till you hear what happened",
+  'tl-Maddie': "Brunch or nap, can't decide",
+  'tl-Marcus': "One more set, then smoothies",
+  'tl-Lyra': "Lost, traveler? She might help.. maybe",
+  'tl-Dominic': "Thought he recognized you",
+  'tl-Chloe': "Dares you to stay out till sunrise",
+  'tl-Julian': "Sketching you on a napkin rn",
+};
+
 function buildInitialTiles(): HomeTile[] {
   return HOME_GROUPS.map(({ ids, tileId, chatId }) => {
     const members = ids.map((id) => ROSTER_BY_ID[id]);
@@ -108,6 +138,7 @@ function buildInitialTiles(): HomeTile[] {
       isGroup,
       groupCount: isGroup ? members.length : undefined,
       searchNames: names.join(' '),
+      tagline: TILE_TAGLINES[tileId],
     };
   });
 }

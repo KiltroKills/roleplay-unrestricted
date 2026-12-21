@@ -172,6 +172,9 @@ export function HomeView({
                           {tile.groupCount}
                         </span>
                       )}
+                      {tile.tagline && (
+                        <span className="tile-tag">{tile.tagline}</span>
+                      )}
                     </div>
                   </button>
 

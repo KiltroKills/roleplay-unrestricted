@@ -61,6 +61,7 @@ export interface HomeTile {
   isGroup: boolean;
   groupCount?: number;
   searchNames: string;
+  tagline?: string;
   pinned?: boolean;
 }
 
