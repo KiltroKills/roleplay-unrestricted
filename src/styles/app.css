@@ -2789,7 +2789,7 @@ svg.gem {
   font-weight: 600;
 }
 
-.pk span {
+.pk > span {
   font-size: 13px;
   color: var(--muted);
 }
@@ -3129,6 +3129,10 @@ svg.gem {
 /* ==================== Desktop Layout (>= 840px wide & >= 520px tall) ==================== */
 
 @media (min-width: 840px) and (min-height: 520px) {
+  :root {
+    --sidebar-w: clamp(248px, 15vw, 276px);
+  }
+
   .app-shell {
     display: flex;
   }
@@ -3284,7 +3288,15 @@ svg.gem {
   }
 
   .home-scroll {
-    padding: 20px 28px 40px;
+    padding: 20px clamp(24px, 2.5vw, 40px) 48px;
+  }
+
+  .home-search-wrap,
+  .home-grid,
+  .home-scroll > .empty-state {
+    max-width: 1680px;
+    margin-left: auto;
+    margin-right: auto;
   }
 
   .home-search-wrap {
@@ -3292,8 +3304,8 @@ svg.gem {
   }
 
   .home-search-wrap .search {
-    flex: 0 1 520px;
-    height: 38px;
+    flex: 0 1 clamp(460px, 42vw, 680px);
+    height: 40px;
   }
 
   .home-grid {
@@ -3305,6 +3317,16 @@ svg.gem {
     aspect-ratio: 152 / 203;
   }
 
+  .tile-name {
+    font-size: clamp(14px, 0.95vw, 16px);
+    line-height: 1.25;
+  }
+
+  .tile-name.grp {
+    font-size: clamp(13.5px, 0.9vw, 15px);
+    line-height: 1.25;
+  }
+
   .dock,
   .dock-fade,
   .mobile-menu-btn,
@@ -3313,16 +3335,195 @@ svg.gem {
   }
 
   .tab-layer {
-    padding: 24px 40px 48px;
+    padding: 24px clamp(28px, 3vw, 48px) 64px;
   }
 
   .tab-inner {
-    max-width: 760px;
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  [data-slot="tab-profile"] .tab-inner {
+    max-width: 1680px;
+  }
+
+  .tab-head {
+    height: 60px;
+    margin-bottom: 12px;
+  }
+
+  .tab-head h2 {
+    font-size: 32px;
+    letter-spacing: -0.6px;
+  }
+
+  [data-slot="tab-chat"] .dr-search {
+    height: 44px;
+    font-size: 15px;
+    padding: 0 14px;
+    margin-bottom: 10px;
+  }
+
+  [data-slot="tab-chat"] .dr-search svg.i {
+    width: 18px;
+    height: 18px;
+  }
+
+  [data-slot="tab-chat"] .cl-row {
+    padding: 14px 12px;
+    gap: 14px;
+  }
+
+  [data-slot="tab-chat"] .cl-av,
+  [data-slot="tab-chat"] .cl-av img {
+    width: 54px;
+    height: 54px;
+  }
+
+  [data-slot="tab-chat"] .cl-av.two img {
+    width: 38px;
+    height: 38px;
+  }
+
+  [data-slot="tab-chat"] .cl-tt {
+    font-size: 16.5px;
+  }
+
+  [data-slot="tab-chat"] .cl-pv {
+    font-size: 14.5px;
+    margin-top: 3px;
+  }
+
+  [data-slot="tab-chat"] .cl-ts {
+    font-size: 13px;
+  }
+
+  [data-slot="tab-chat"] .cl-badge {
+    min-width: 22px;
+    height: 22px;
+    font-size: 12.5px;
+  }
+
+  [data-slot="tab-profile"] .pf-email {
+    margin-top: 4px;
+    font-size: 17px;
+  }
+
+  [data-slot="tab-profile"] .pf-email .pv {
+    font-size: 15px;
+  }
+
+  [data-slot="tab-profile"] .pf-stats {
+    gap: 56px;
+    margin: 20px 0 24px;
+  }
+
+  [data-slot="tab-profile"] .pf-stat b {
+    font-size: 22px;
+  }
+
+  [data-slot="tab-profile"] .pf-stat span {
+    font-size: 13.5px;
+  }
+
+  [data-slot="tab-profile"] .seg {
+    max-width: 520px;
+    margin: 0 auto 24px;
+    height: 42px;
+  }
+
+  [data-slot="tab-profile"] .seg-btn {
+    font-size: 15px;
   }
 
   .pf-pane {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .pf-cell .nm {
+    font-size: clamp(14px, 0.95vw, 16px);
+    padding: 24px 10px 8px;
+  }
+
+  .pf-cell.addf.sm .pen {
+    width: 34px;
+    height: 34px;
+    margin-left: -17px;
+    bottom: -13px;
+  }
+
+  .pf-cell.addf.sm .pen svg.i {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pf-cell .dur {
+    left: 10px;
+    bottom: 10px;
+    font-size: 13px;
+  }
+
+  [data-slot="tab-shop"] .tab-label {
+    font-size: 14px;
+    margin: 4px 0 12px;
+  }
+
+  [data-slot="tab-shop"] .pack {
+    min-height: 86px;
+    padding: 14px 20px;
+    gap: 16px;
+  }
+
+  [data-slot="tab-shop"] .pack svg.gem {
+    width: 32px;
+    height: 30px;
+  }
+
+  [data-slot="tab-shop"] .pk b {
+    font-size: 17.5px;
+  }
+
+  [data-slot="tab-shop"] .pk > span {
+    display: block;
+    font-size: 14px;
+    margin-top: 2px;
+  }
+
+  [data-slot="tab-shop"] .price {
+    height: 40px;
+    min-width: 96px;
+    justify-content: center;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+
+  [data-slot="tab-shop"] .tag {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 12px;
+    margin-left: 8px;
+  }
+
+  [data-slot="tab-settings"] .set-group {
+    margin-bottom: 18px;
+  }
+
+  [data-slot="tab-settings"] .set-row {
+    min-height: 56px;
+    padding: 0 20px;
+    gap: 14px;
+    font-size: 16px;
+  }
+
+  [data-slot="tab-settings"] .set-row > svg.i {
+    width: 21px;
+    height: 21px;
+  }
+
+  [data-slot="tab-settings"] .set-row .v {
+    font-size: 15px;
   }
 
   .chat-layer {
@@ -3342,32 +3543,35 @@ svg.gem {
   }
 
   .chat-head {
-    height: 56px;
-    padding: 0 20px;
+    height: 58px;
+    padding: 0 clamp(20px, 2.5vw, 36px);
   }
 
   .msgs-in {
-    max-width: 760px;
+    max-width: clamp(760px, 56vw, 960px);
+    width: 100%;
     margin: 0 auto;
-    padding: 20px 24px 20px;
+    padding: 24px 28px 24px;
   }
 
   .m .col,
   .m.me .bubble {
-    max-width: 540px;
+    max-width: min(640px, 76%);
   }
 
   .media {
-    width: 240px;
-    height: 320px;
+    width: clamp(240px, 20vw, 320px);
+    height: auto;
+    aspect-ratio: 3 / 4;
   }
 
   .composer-wrap {
-    padding: 10px 24px 24px;
+    padding: 10px 28px 24px;
   }
 
   .composer {
-    max-width: 760px;
+    max-width: clamp(760px, 56vw, 960px);
+    width: 100%;
     margin: 0 auto;
   }
 
@@ -3378,7 +3582,7 @@ svg.gem {
     right: auto;
     top: 50%;
     bottom: auto;
-    width: 480px;
+    width: clamp(480px, 34vw, 560px);
     max-width: calc(100vw - 48px);
     max-height: calc(100dvh - 48px);
     margin-left: 0;
@@ -3397,7 +3601,7 @@ svg.gem {
   .sheet.page {
     top: 50%;
     bottom: auto;
-    height: min(640px, calc(100dvh - 48px));
+    height: min(680px, calc(100dvh - 56px));
   }
 
   .sheet.behind {
@@ -3427,14 +3631,23 @@ svg.gem {
 }
 
 @media (min-width: 1000px) and (min-height: 520px) {
-  .home-grid {
+  .home-grid,
+  .pf-pane {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1180px) and (min-height: 520px) {
-  .home-grid {
+  .home-grid,
+  .pf-pane {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1500px) and (min-height: 520px) {
+  .home-grid,
+  .pf-pane {
+    gap: 14px;
   }
 }
 
