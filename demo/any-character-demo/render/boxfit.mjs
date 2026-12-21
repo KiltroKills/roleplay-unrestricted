@@ -1,8 +1,9 @@
 
 import { chromium } from 'playwright';
+const DESK = process.env.VIEW === 'desktop';
 const [,, page, probe] = process.argv;
-const b = await chromium.launch({ channel: 'chrome' }); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
-await p.goto('file://' + page + '?render=1'); await p.waitForFunction(() => window.__demo && window.__demo.ready);
+const b = await chromium.launch({ channel: 'chrome' }); const p = await b.newPage({ viewport: { width: DESK ? 1280 : 390, height: DESK ? 720 : 844 } });
+await p.goto('file://' + page + '?render=1' + (DESK ? '&desktop=1' : '')); await p.waitForFunction(() => window.__demo && window.__demo.ready);
 const dur = await p.evaluate(() => window.__demo.duration);
 const worst = {};
 for (let t = 0; t <= dur; t += 250) {

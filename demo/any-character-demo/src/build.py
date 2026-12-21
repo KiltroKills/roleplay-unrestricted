@@ -16,3 +16,8 @@ html = src.replace(marker, json.dumps(out))
 dst = os.path.join(root, 'any-character-demo.html')
 open(dst, 'w', encoding='utf-8').write('<!-- height: 980 -->\n' + html)
 print(dst, len(html))
+# Desktop (16:9) page: the same source with the desktop layout switched on.
+desk = html.replace('<body>', '<body>\n<script>window.__DESKTOP = 1</script>', 1)
+dst2 = os.path.join(root, 'any-character-demo-desktop.html')
+open(dst2, 'w', encoding='utf-8').write('<!-- height: 760; width: 1320 -->\n' + desk)
+print(dst2, len(desk))

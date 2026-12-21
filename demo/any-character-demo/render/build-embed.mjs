@@ -14,7 +14,8 @@ const pick = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i 
 const [cs, ce] = pick('<style>', '</style>');
 const [ss, se] = pick('<script>', '</script>');
 const css = src.slice(cs + 7, ce);
-let js = src.slice(ss + 8, se);
+// The chat-sized page is the phone layout only: drop the desktop-only script block.
+let js = src.slice(ss + 8, se).replace(/\/\*DESK\*\/[\s\S]*?\/\*\/DESK\*\//g, '');
 const marker = '/*ASSETS*/{}/*END*/';
 if (!js.includes(marker)) throw new Error('assets marker missing');
 js = js.replace(marker, () => JSON.stringify(assets));

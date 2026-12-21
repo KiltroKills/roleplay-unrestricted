@@ -456,6 +456,77 @@ svg.gem{flex:none;display:block}
   .ripple{display:none}
 }
 </style>
+<style id="desk-css">
+/* Desktop 16:9: a fixed sidebar on the left, the main area beside it, sheets as centred dialogs, a mouse pointer. */
+body.desk .device{width:1300px;height:740px;padding:10px;border-radius:0}
+body.desk .screen{width:1280px;height:720px;border-radius:0}
+body.desk .controls{width:1300px}
+body.render.desk .device{width:1280px;height:720px;padding:0}
+body.desk .status,body.desk .homebar,body.desk .dock,body.desk .dock-fade,body.desk #menuBtn,body.desk #drNew,body.desk .grabber{display:none}
+body.desk #home.behind{transform:none;border-radius:0}
+body.desk #home.pushed{transform:none}
+body.desk #home.pushed>.dim{opacity:0}
+body.desk #drawer{width:248px;transform:none;visibility:visible;padding:16px 12px 0;background:#0b0c0e;border-right:1px solid var(--line);z-index:7;overflow:hidden}
+body.desk #drawer::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;background:linear-gradient(rgba(11,12,14,0),#0b0c0e);pointer-events:none}
+body.desk .sb-top{display:flex;flex-direction:column;gap:14px;margin-bottom:12px}
+body.desk .sb-top .wordmark{position:static;font-size:20px;line-height:24px;padding:4px 6px 0}
+body.desk .fab{position:static;width:auto;height:40px;border-radius:0;gap:8px;justify-content:flex-start;padding:0 14px;font-size:15px;font-weight:600}
+body.desk .fab svg.i{width:20px;height:20px}
+body.desk .sb-nav{display:flex;flex-direction:column;margin-bottom:10px}
+body.desk .sb-nav .dr-row,body.desk .sb-nav .dk{position:static;margin:0;width:auto;height:36px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 10px;font-size:15px;color:rgba(255,255,255,.86)}
+body.desk .sb-nav .dk span{font-size:15px;color:inherit}
+body.desk .sb-nav svg.i{width:19px;height:19px}
+body.desk .sb-nav .on,body.desk .sb-nav .dk.on span{background:var(--surface);color:#fff}
+body.desk .sb-nav .dk.on span{background:none}
+body.desk .dr-search{height:36px;font-size:14px;margin-bottom:2px}
+body.desk #drawer .dr-row{height:36px;font-size:15px}
+body.desk #drawer .dr-row img{width:24px;height:24px}
+body.desk .dr-label{margin:12px 10px 4px;font-size:12px}
+body.desk .later{display:none}
+body.desk .dr-label.today:has(+ #drChats:empty){display:none}
+body.desk .dr-chat{padding:7px 10px}
+body.desk .dr-chat .avs img{width:26px;height:26px}
+body.desk .dr-chat .tt{font-size:14px}
+body.desk .dr-chat .tt.nm{font-family:var(--name-font);font-weight:500}
+body.desk .dr-chat .pv{font-size:12.5px}
+body.desk:not(.inchat) .dr-chat.active{background:none}
+body.desk .search{left:276px;right:auto;width:520px;top:20px}
+body.desk #homeGems{right:28px;top:26px}
+body.desk .tile{width:152px;height:203px}
+body.desk .tab{left:248px;padding:24px 40px 0}
+body.desk .tab>*{max-width:760px}
+body.desk .pf-pane{grid-template-columns:repeat(6,1fr);gap:6px}
+body.desk #chat{left:248px;transform:translateX(24px);opacity:0;transition:transform 300ms var(--ease-emphasized-decelerate),opacity 200ms var(--ease-standard),visibility 0s linear 300ms}
+body.desk #chat.show{transform:none;opacity:1;transition-delay:0s,0s,0s}
+body.desk .chat-head{top:0;height:56px;padding:0 20px}
+body.desk .msgs{top:56px}
+body.desk .msgs-in{padding:20px max(24px,calc(50% - 380px)) 12px}
+body.desk .m .col,body.desk .m.me .bubble{max-width:540px}
+body.desk .media{width:240px;height:320px}
+body.desk .composer{left:50%;right:auto;width:760px;margin-left:-380px;bottom:24px}
+body.desk .sheet{left:50%;right:auto;top:50%;bottom:auto;width:480px;margin-left:-240px;transform:translateY(-50%) translateY(18px);opacity:0;transition:transform 280ms var(--ease-emphasized-decelerate),opacity 200ms var(--ease-standard),visibility 0s linear 280ms;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+body.desk .sheet.open{transform:translateY(-50%);opacity:1;transition-delay:0s,0s,0s}
+body.desk .sheet.page{height:640px}
+body.desk #pickerSheet{top:50%}
+body.desk #createSheet.open.behind,body.desk #charPop.open.behind{transform:translateY(-50%)}
+body.desk #charPop,body.desk #quickSheet,body.desk #srcSheet,body.desk #tileMenu,body.desk #shop,body.desk #pay{bottom:auto;padding:8px 20px 20px}
+body.desk .sheet-foot{bottom:20px}
+body.desk .panel{width:480px;height:640px}
+body.desk .picker-track{width:960px}
+body.desk .picker-track.step2{transform:translateX(-480px)}
+body.desk .photos{grid-template-columns:repeat(4,1fr)}
+body.desk .char-preview{width:150px;height:200px}
+body.desk #touch .dot{display:none}
+#touch .cur{position:absolute;left:-2px;top:-2px;width:20px;height:27px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));transition:transform 120ms var(--ease-standard)}
+#touch.down .cur{transform:scale(.88)}
+body.desk .ripple i{left:-14px;top:-14px;width:28px;height:28px}
+@media (prefers-reduced-motion: reduce){
+  body.desk #chat{transition-property:opacity,visibility}
+  body.desk .sheet{transition-property:opacity,visibility}
+  body.desk .picker-track{transition-property:opacity}
+  #touch .cur{transition:none}
+}
+</style>
 </head>
 <body>
 
@@ -720,6 +791,9 @@ svg.gem{flex:none;display:block}
 "use strict";
 const A = /*ASSETS*/{}/*END*/;
 const RENDER = new URLSearchParams(location.search).has('render');
+const DESK = !!window.__DESKTOP || new URLSearchParams(location.search).has('desktop');
+if (DESK) document.body.classList.add('desk');
+const SW = DESK ? 1280 : 390;
 if (RENDER) document.body.classList.add('render');
 const $ = (s, r) => (r || document).querySelector(s);
 const screenEl = $('#screen');
@@ -784,14 +858,15 @@ function reflow(el) { void el.offsetWidth; }
 function enter(el) { reflow(el); el.classList.remove('enter'); }
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function center(el) {
-  const r = el.getBoundingClientRect(), s = screenEl.getBoundingClientRect(), k = s.width / 390;
+  const r = el.getBoundingClientRect(), s = screenEl.getBoundingClientRect(), k = s.width / SW;
   return { x: (r.left - s.left + r.width / 2) / k, y: (r.top - s.top + r.height / 2) / k };
 }
-function chapter(text) { step(() => { S.chapter = text; }); }
+// Captions name the gesture for the device: a tap on a phone, a click on desktop.
+function chapter(text) { if (DESK) text = text.replace(/^Tap\b/, 'Click'); step(() => { S.chapter = text; }); }
 
 // ---------- touch indicator ----------
 const touchEl = $('#touch');
-let tp = { x: 300, y: 640 };
+let tp = DESK ? { x: 900, y: 500 } : { x: 300, y: 640 };
 function setTouch(x, y) { tp = { x, y }; touchEl.style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
 setTouch(tp.x, tp.y);
 function touchShow() { step(() => touchEl.classList.add('on')); }
@@ -861,18 +936,18 @@ const SCENE = 'Summer party at a cliffside villa in Positano. Mila and Dante mee
 // ---------- build static DOM ----------
 document.querySelectorAll('img[data-src]').forEach(i => { i.src = A[i.dataset.src]; });
 document.getElementById('gemImg').setAttribute('href', A.gem);
-const TW = 119.3, TH = 160, GX = 10, GY = 146, GAP = 6;
+const TW = DESK ? 152 : 119.3, TH = DESK ? 203 : 160, GX = DESK ? 276 : 10, GY = DESK ? 78 : 146, GAP = DESK ? 12 : 6, COLS = DESK ? 6 : 3, GRID_END = DESK ? 720 : 745;
 const grid = $('#grid');
 const ACT = '<span class="tile-act">' + ic('pencil', 'i ed') + ic('pin', 'i pn') + '</span>';
 R.tiles = [];
 function mkTile(inner, cls, id) { return frag('<div class="tile ' + (cls || '') + '"' + (id ? ' id="' + id + '"' : '') + '><div class="tile-in">' + inner + '</div></div>'); }
-function tilePos(i) { const c = i % 3, r = Math.floor(i / 3); return 'translate(' + (GX + c * (TW + GAP)) + 'px,' + (GY + r * (TH + GAP)) + 'px)'; }
+function tilePos(i) { const c = i % COLS, r = Math.floor(i / COLS); return 'translate(' + (GX + c * (TW + GAP)) + 'px,' + (GY + r * (TH + GAP)) + 'px)'; }
 function layoutGrid() {
   let i = 0;
   R.tiles.forEach(t => {
     if (t.classList.contains('gone')) return;
-    // The dock is solid black from y 745 down; a row that starts there cannot be seen.
-    t.classList.toggle('below', GY + Math.floor(i / 3) * (TH + GAP) >= 745);
+    // A row that starts under the solid dock (or past the desktop screen) cannot be seen.
+    t.classList.toggle('below', GY + Math.floor(i / COLS) * (TH + GAP) >= GRID_END);
     t.style.transform = tilePos(i++);
   });
 }
@@ -992,7 +1067,7 @@ S.followers.push(dt => {
   const k = dt > 0 ? 1 - Math.exp(-dt / 70) : 1;
   compH += (tg - compH) * k; if (Math.abs(tg - compH) < 0.3) compH = tg;
   cboxEl.style.height = compH + 'px';
-  document.querySelectorAll('.msgs').forEach(m => { m.style.bottom = (compH + 50) + 'px'; });
+  document.querySelectorAll('.msgs').forEach(m => { m.style.bottom = (compH + (DESK ? 34 : 50)) + 'px'; });
 });
 
 // ---------- scrolling text frames ----------
@@ -1210,6 +1285,40 @@ function buyPack() {
   step(() => { ['#scrim1', '#scrim2'].forEach(s => $(s).classList.remove('on')); $('#pay').classList.remove('open'); $('#shop').classList.remove('open'); }); wait(450);
 }
 
+/*DESK*/
+if (DESK) {
+  // Desktop: one sidebar holds the logo, Create, the tabs, search, characters and the chat list.
+  const dr = $('#drawer'), home = $('#home');
+  home.appendChild(dr);
+  const top = frag('<div class="sb-top"></div>');
+  top.appendChild(home.querySelector('.wordmark'));
+  const fab = $('#fab'); fab.insertAdjacentHTML('beforeend', '<span>Create</span>'); top.appendChild(fab);
+  const nav = frag('<nav class="sb-nav" aria-label="Main"></nav>');
+  nav.appendChild($('#drHome'));
+  ['chat', 'profile', 'shop', 'settings'].forEach(n => nav.appendChild($('#dk-' + n)));
+  dr.prepend(nav); dr.prepend(top);
+  const labels = dr.querySelectorAll('.dr-label');
+  [labels[0], $('#drMila'), $('#drDante')].forEach(e => e.classList.add('later'));
+  labels[1].textContent = 'Today'; labels[1].classList.add('today');
+  dr.appendChild(frag('<div class="dr-label">Earlier</div>'));
+  CL.slice(2, 5).forEach(c => dr.appendChild(frag('<div class="dr-chat"><div class="avs">' + c.avs.map(k => img(k)).join('') + '</div><div class="tx"><div class="tt' + (c.nm ? ' nm' : '') + '">' + esc(c.t) + '</div><div class="pv">' + pvHTML(c.pv) + '</div></div><span class="ts">' + c.ts + '</span></div>')));
+  $('#srcLibrary .src-tx span').textContent = 'Upload a new photo from your computer';
+  // A mouse pointer instead of a fingertip.
+  touchEl.insertAdjacentHTML('beforeend', '<svg class="cur" viewBox="0 0 22 30" aria-hidden="true"><path d="M1.5 1.5v22.5l6-5.4 4.2 9.3 3.5-1.6-4.1-9.1h8.2Z" fill="#ffffff" stroke="#000000" stroke-width="1.4" stroke-linejoin="round"/></svg>');
+  // Characters appear in the sidebar once they are made.
+  const addCC = addCharCard;
+  addCharCard = (k, name) => { addCC(k, name); [$('#dr' + name), $('#drawer .dr-label')].forEach(e => e && e.classList.remove('later')); };
+  S.followers.push(() => {
+    const inChat = $('#chat').classList.contains('show');
+    document.body.classList.toggle('inchat', inChat);
+    $('#drHome').classList.toggle('on', !inChat && !document.querySelector('.tab.on'));
+  });
+}
+/*/DESK*/
+
+// On a phone the chat list sits behind the menu button; on desktop the sidebar is always open.
+function openSide(w) { if (DESK) { wait(300); return; } tap('#menuBtn', { move: 650 }); step(openDrawer); wait(w); }
+
 // ---------- the storyboard ----------
 function script() {
   T = 0;
@@ -1257,7 +1366,7 @@ function script() {
   charSay('mila', '*She takes a glass without looking at him.*\n\n"Ask him." *A small sip.* "He\'s the one who left."', { pause: 900 });
 
   chapter('Open the sidebar and start another chat with Mila');
-  tap('#menuBtn', { move: 650 }); step(openDrawer); wait(1100);
+  openSide(1100);
   tap('#drMila', { move: 600 }); step(() => { closeDrawer(); openQuick('mila'); }); wait(1000);
 
   chapter('Pick who is in the chat, and keep the scene or set a new one');
@@ -1286,7 +1395,7 @@ function script() {
   wait(500);
 
   chapter('Both chats are saved in the sidebar');
-  tap('#menuBtn', { move: 650 }); step(openDrawer); wait(1900);
+  if (DESK) { moveTo('#dr-c1', 650); wait(1500); } else openSide(1900);
 
   chapter('Back home, Mila is on your home screen');
   tap('#drHome', { move: 600 }); step(goHome); wait(750);
@@ -1326,7 +1435,7 @@ function script() {
   mediaGen('video', 2600); wait(6400);
 
   chapter('Every chat lives in the Chat tab');
-  tap('#menuBtn', { move: 650 }); step(openDrawer); wait(900);
+  openSide(900);
   tap('#drHome', { move: 600 }); step(goHome); wait(800);
   tap('#dk-chat', { move: 650 }); step(() => showTab('chat')); wait(2600);
 
@@ -1376,7 +1485,7 @@ function loop(ts) {
 }
 function fit() {
   if (RENDER) return;
-  const k = Math.min(1, (innerHeight - 20) / 950, (innerWidth - 20) / 420);
+  const k = Math.min(1, (innerHeight - 20) / (DESK ? 830 : 950), (innerWidth - 20) / (DESK ? 1320 : 420));
   $('.stage').style.transform = 'translate(-50%,-50%) scale(' + k + ')';
 }
 

@@ -1,8 +1,9 @@
 
 import { chromium } from 'playwright';
+const DESK = process.env.VIEW === 'desktop';
 const [,, page, probe] = process.argv;
-const b = await chromium.launch({ channel: 'chrome' }); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
-await p.goto('file://' + page + '?render=1'); await p.waitForFunction(() => window.__demo && window.__demo.ready);
+const b = await chromium.launch({ channel: 'chrome' }); const p = await b.newPage({ viewport: { width: DESK ? 1280 : 390, height: DESK ? 720 : 844 } });
+await p.goto('file://' + page + '?render=1' + (DESK ? '&desktop=1' : '')); await p.waitForFunction(() => window.__demo && window.__demo.ready);
 if (probe) await p.evaluate(() => { const d = document.createElement('div'); d.className = 'probe-box'; d.style.cssText = 'position:absolute;left:10px;top:400px;width:120px;height:44px;border-radius:14px;background:#333'; document.querySelector('#screen').appendChild(d); });
 // Every element on screen that paints a box: a rounded corner is allowed only when it draws a circle or a full pill on a small round control.
 const r = await p.evaluate(() => {
