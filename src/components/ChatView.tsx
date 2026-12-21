@@ -340,34 +340,42 @@ export function ChatView({
               <button
                 type="button"
                 className="ch-act-btn"
+                aria-label="Rename Chat"
+                title="Rename Chat"
                 onClick={() => onRenameChat(chat.id)}
               >
                 <Icon name="pencil" />
-                <span>Rename Chat</span>
+                <span className="ch-act-label">Rename Chat</span>
               </button>
               <button
                 type="button"
                 className="ch-act-btn"
+                aria-label="Restart Chat"
+                title="Restart Chat"
                 onClick={() => onRestartChat(chat.id)}
               >
                 <Icon name="replay" />
-                <span>Restart Chat</span>
+                <span className="ch-act-label">Restart Chat</span>
               </button>
               <button
                 type="button"
                 className="ch-act-btn"
+                aria-label="Duplicate Chat"
+                title="Duplicate Chat"
                 onClick={() => onDuplicateChat(chat.id)}
               >
                 <Icon name="copy" />
-                <span>Duplicate Chat</span>
+                <span className="ch-act-label">Duplicate Chat</span>
               </button>
               <button
                 type="button"
                 className="ch-act-btn red"
+                aria-label="Remove Chat"
+                title="Remove Chat"
                 onClick={() => onRemoveChat(chat.id)}
               >
                 <Icon name="trash" />
-                <span>Remove Chat</span>
+                <span className="ch-act-label">Remove Chat</span>
               </button>
             </div>
           )}

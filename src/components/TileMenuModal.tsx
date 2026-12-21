@@ -9,6 +9,8 @@ interface TileMenuModalProps {
   tile: HomeTile | null;
   confirmDelete: boolean;
   removeChat: ChatThread | null;
+  restartChat: ChatThread | null;
+  duplicateChat: ChatThread | null;
   renameChat: ChatThread | null;
   renameOpen: boolean;
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
@@ -24,6 +26,10 @@ interface TileMenuModalProps {
   onConfirmDelete: (tileId: string) => void;
   onCloseRemoveChat: () => void;
   onConfirmRemoveChat: (chatId: string) => void;
+  onCloseRestartChat: () => void;
+  onConfirmRestartChat: (chatId: string) => void;
+  onCloseDuplicateChat: () => void;
+  onConfirmDuplicateChat: (chatId: string) => void;
   onDuplicateTile: (tileId: string) => void;
   onCloseSettingsModal: () => void;
   onSelectLanguage: (lang: string) => void;
@@ -36,6 +42,8 @@ export function TileMenuModal({
   tile,
   confirmDelete,
   removeChat,
+  restartChat,
+  duplicateChat,
   renameChat,
   renameOpen,
   settingsModal,
@@ -51,6 +59,10 @@ export function TileMenuModal({
   onConfirmDelete,
   onCloseRemoveChat,
   onConfirmRemoveChat,
+  onCloseRestartChat,
+  onConfirmRestartChat,
+  onCloseDuplicateChat,
+  onConfirmDuplicateChat,
   onDuplicateTile,
   onCloseSettingsModal,
   onSelectLanguage,
@@ -206,6 +218,76 @@ export function TileMenuModal({
             onClick={() => removeChat && onConfirmRemoveChat(removeChat.id)}
           >
             Remove
+          </button>
+        </div>
+      </div>
+
+      {/* Restart Chat Confirmation Alert */}
+      <div
+        className={cn('scrim', !!restartChat && 'on')}
+        style={{ zIndex: 50 }}
+        aria-hidden="true"
+        onClick={onCloseRestartChat}
+      />
+      <div
+        className={cn('alert-dialog', !!restartChat && 'on')}
+        style={{ zIndex: 51 }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="rs-chat-alert-title"
+        aria-hidden={!restartChat}
+        inert={!restartChat}
+        data-slot="restart-chat-alert"
+      >
+        <h3 id="rs-chat-alert-title">
+          {restartChat ? `Restart ${restartChat.title}?` : 'Restart chat?'}
+        </h3>
+        <p>This will clear the conversation and start over from the opening message.</p>
+        <div className="al-btns">
+          <button type="button" onClick={onCloseRestartChat}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="strong"
+            onClick={() => restartChat && onConfirmRestartChat(restartChat.id)}
+          >
+            Restart
+          </button>
+        </div>
+      </div>
+
+      {/* Duplicate Chat Confirmation Alert */}
+      <div
+        className={cn('scrim', !!duplicateChat && 'on')}
+        style={{ zIndex: 50 }}
+        aria-hidden="true"
+        onClick={onCloseDuplicateChat}
+      />
+      <div
+        className={cn('alert-dialog', !!duplicateChat && 'on')}
+        style={{ zIndex: 51 }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="dup-chat-alert-title"
+        aria-hidden={!duplicateChat}
+        inert={!duplicateChat}
+        data-slot="duplicate-chat-alert"
+      >
+        <h3 id="dup-chat-alert-title">
+          {duplicateChat ? `Duplicate ${duplicateChat.title}?` : 'Duplicate chat?'}
+        </h3>
+        <p>A copy of this chat and its messages will be created.</p>
+        <div className="al-btns">
+          <button type="button" onClick={onCloseDuplicateChat}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="strong"
+            onClick={() => duplicateChat && onConfirmDuplicateChat(duplicateChat.id)}
+          >
+            Duplicate
           </button>
         </div>
       </div>

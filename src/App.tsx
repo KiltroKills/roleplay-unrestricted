@@ -78,6 +78,8 @@ export function App() {
   const [menuTileId, setMenuTileId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [removeChatId, setRemoveChatId] = useState<string | null>(null);
+  const [restartChatId, setRestartChatId] = useState<string | null>(null);
+  const [duplicateChatId, setDuplicateChatId] = useState<string | null>(null);
   const [renameChatId, setRenameChatId] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [settingsModal, setSettingsModal] = useState<
@@ -158,6 +160,16 @@ export function App() {
   const removeChat = useMemo(
     () => (removeChatId ? state.chats.find((c) => c.id === removeChatId) ?? null : null),
     [removeChatId, state.chats],
+  );
+
+  const restartChat = useMemo(
+    () => (restartChatId ? state.chats.find((c) => c.id === restartChatId) ?? null : null),
+    [restartChatId, state.chats],
+  );
+
+  const duplicateChat = useMemo(
+    () => (duplicateChatId ? state.chats.find((c) => c.id === duplicateChatId) ?? null : null),
+    [duplicateChatId, state.chats],
   );
 
   const renameChat = useMemo(
@@ -787,6 +799,7 @@ export function App() {
             : c,
         ),
       }));
+      setRestartChatId(null);
       showBanner('Chat restarted.');
     },
     [charactersById, showBanner],
@@ -843,6 +856,7 @@ export function App() {
         };
       });
       setActiveChatId(newChatId);
+      setDuplicateChatId(null);
       showBanner('Chat duplicated.');
     },
     [showBanner],
@@ -875,6 +889,10 @@ export function App() {
         setLightboxItem(null);
       } else if (removeChatId) {
         setRemoveChatId(null);
+      } else if (restartChatId) {
+        setRestartChatId(null);
+      } else if (duplicateChatId) {
+        setDuplicateChatId(null);
       } else if (confirmDelete) {
         setConfirmDelete(false);
       } else if (renameOpen) {
@@ -908,8 +926,10 @@ export function App() {
     lightboxItem,
     menuTileId,
     quickChatCharId,
+    duplicateChatId,
     removeChatId,
     renameOpen,
+    restartChatId,
     selectedPack,
     settingsModal,
     shopOpen,
@@ -1015,8 +1035,8 @@ export function App() {
             setRenameChatId(id);
             setRenameOpen(true);
           }}
-          onRestartChat={handleRestartChat}
-          onDuplicateChat={handleDuplicateChat}
+          onRestartChat={(id) => setRestartChatId(id)}
+          onDuplicateChat={(id) => setDuplicateChatId(id)}
           onRemoveChat={(id) => setRemoveChatId(id)}
         />
 
@@ -1095,6 +1115,8 @@ export function App() {
         tile={menuTile}
         confirmDelete={confirmDelete}
         removeChat={removeChat}
+        restartChat={restartChat}
+        duplicateChat={duplicateChat}
         renameChat={renameChat}
         renameOpen={renameOpen}
         settingsModal={settingsModal}
@@ -1117,6 +1139,10 @@ export function App() {
         onConfirmDelete={handleConfirmDelete}
         onCloseRemoveChat={() => setRemoveChatId(null)}
         onConfirmRemoveChat={handleConfirmRemoveChat}
+        onCloseRestartChat={() => setRestartChatId(null)}
+        onConfirmRestartChat={handleRestartChat}
+        onCloseDuplicateChat={() => setDuplicateChatId(null)}
+        onConfirmDuplicateChat={handleDuplicateChat}
         onDuplicateTile={handleDuplicateTile}
         onCloseSettingsModal={() => setSettingsModal(null)}
         onSelectLanguage={(lang) => {
