@@ -172,7 +172,7 @@ function buildInitialChats(): ChatThread[] {
     },
     {
       id: 'chat-valentina-group',
-      title: '"Valentina", "Dominic" +2',
+      title: '"Valentina", "Dominic", "Julian", "Isabela"',
       isNameTitle: true,
       characterIds: ['valentina', 'dominic', 'julian', 'isabela'],
       avatars: [ASSETS.t03, ASSETS.t08],
@@ -203,7 +203,7 @@ function buildInitialChats(): ChatThread[] {
     },
     {
       id: 'chat-kai-group',
-      title: '"Kai", "Chloe" +1',
+      title: '"Kai", "Chloe", "Luca"',
       isNameTitle: true,
       characterIds: ['kai', 'chloe', 'luca'],
       avatars: [ASSETS.t06, ASSETS.t09],
