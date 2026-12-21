@@ -375,10 +375,23 @@ svg.gem {
 .tile {
   position: relative;
   aspect-ratio: 119.3 / 160;
-  border-radius: var(--r-card);
+  border-radius: var(--r-tile);
   overflow: hidden;
   background: var(--surface);
   min-width: 0;
+  container-type: inline-size;
+  --tile-row: clamp(20px, 10.5cqi, 34px);
+  --tile-text: clamp(12.5px, 6.8cqi, 20px);
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--tile-edge);
+  pointer-events: none;
 }
 
 .tile-open {
@@ -389,7 +402,11 @@ svg.gem {
   display: block;
   text-align: left;
   overflow: hidden;
-  border-radius: var(--r-card);
+  border-radius: inherit;
+}
+
+.tile-open:focus-visible {
+  outline-offset: -3px;
 }
 
 .tile-open:active {
@@ -443,12 +460,12 @@ svg.gem {
   position: absolute;
   inset: 0;
   display: grid;
-  gap: 1.5px;
+  gap: 2px;
   background: var(--bg);
 }
 
 .tile-col.n2 {
-  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
 }
 
 .tile-col.n3,
@@ -458,7 +475,7 @@ svg.gem {
 }
 
 .tile-col.n3 img:first-child {
-  grid-row: span 2;
+  grid-column: 1 / -1;
 }
 
 .tile-col img {
@@ -471,27 +488,25 @@ svg.gem {
 }
 
 .tile-count {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 1;
-  height: 20px;
-  padding: 0 7px 0 5px;
-  border-radius: var(--r-card);
-  background: rgba(0, 0, 0, 0.6);
+  flex: none;
+  height: var(--tile-row);
+  padding: 0 clamp(6px, 3.2cqi, 11px);
+  border-radius: var(--r-badge);
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 12px;
+  gap: clamp(3px, 1.8cqi, 7px);
+  font-size: var(--tile-text);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: #ffffff;
-  pointer-events: none;
 }
 
 .tile-count svg.i {
-  width: 12px;
-  height: 12px;
-  stroke-width: 2.2;
+  width: clamp(12px, 6.4cqi, 21px);
+  height: clamp(12px, 6.4cqi, 21px);
+  stroke-width: 1.9;
 }
 
 .tile-act {
@@ -500,27 +515,18 @@ svg.gem {
   right: 0;
   display: flex;
   z-index: 2;
+  padding-right: clamp(2px, 6.5cqi, 22px);
 }
 
 .tile-act-btn {
-  width: 24px;
-  height: 24px;
+  width: clamp(24px, 12.5cqi, 42px);
+  height: clamp(24px, 14cqi, 46px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 5px;
+  padding-top: clamp(5px, 4.2cqi, 14px);
   color: #ffffff;
   transition: opacity 120ms var(--ease-standard);
-}
-
-.tile-act-btn.ed {
-  justify-content: flex-end;
-  padding-right: 2px;
-}
-
-.tile-act-btn.pn {
-  justify-content: flex-start;
-  padding-left: 2px;
 }
 
 @media (pointer: coarse) {
@@ -534,40 +540,41 @@ svg.gem {
 }
 
 .tile-act-btn svg.i {
-  width: 11px;
-  height: 11px;
-  stroke-width: 2.2;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+  width: clamp(13px, 7.6cqi, 26px);
+  height: clamp(13px, 7.6cqi, 26px);
+  stroke-width: 1.8;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
 
 .tile.pinned .tile-act-btn.pn svg.i {
   fill: #ffffff;
 }
 
-.tile-name {
+.tile-foot {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 26px 9px 8px;
-  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.72));
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-family: var(--name-font);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 18px;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  gap: clamp(6px, 3cqi, 12px);
+  padding: clamp(18px, 12cqi, 44px) clamp(6px, 3.6cqi, 14px) clamp(6px, 3.6cqi, 14px) clamp(8px, 5.4cqi, 20px);
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.72));
   pointer-events: none;
 }
 
-.tile-name.grp {
-  font-size: 14px;
-  line-height: 17px;
-  flex-wrap: wrap;
-  gap: 0;
+.tile-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--name-font);
+  font-size: var(--tile-text);
+  font-weight: 500;
+  line-height: var(--tile-row);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .empty-state {
@@ -3317,15 +3324,6 @@ svg.gem {
     aspect-ratio: 152 / 203;
   }
 
-  .tile-name {
-    font-size: clamp(14px, 0.95vw, 16px);
-    line-height: 1.25;
-  }
-
-  .tile-name.grp {
-    font-size: clamp(13.5px, 0.9vw, 15px);
-    line-height: 1.25;
-  }
 
   .dock,
   .dock-fade,
@@ -3648,6 +3646,12 @@ svg.gem {
   .home-grid,
   .pf-pane {
     gap: 14px;
+  }
+}
+
+@media (min-width: 840px) and (min-height: 520px) {
+  .home-grid {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   }
 }
 

@@ -162,15 +162,16 @@ export function HomeView({
                       })()
                     )}
 
-                    {tile.isGroup && (tile.groupCount ?? 0) > 0 && (
-                      <span className="tile-count" aria-hidden="true">
-                        <Icon name="users" />
-                        {tile.groupCount}
+                    <div className="tile-foot">
+                      <span className="tile-name" title={tile.label}>
+                        {tile.label}
                       </span>
-                    )}
-
-                    <div className={cn('tile-name', tile.isGroup && 'grp')}>
-                      {tile.label}
+                      {tile.isGroup && (tile.groupCount ?? 0) > 0 && (
+                        <span className="tile-count" aria-hidden="true">
+                          <Icon name="users" />
+                          {tile.groupCount}
+                        </span>
+                      )}
                     </div>
                   </button>
 

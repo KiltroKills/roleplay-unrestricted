@@ -39,8 +39,7 @@ export function splitPreviewSpeaker(preview: string): { speaker: string | null; 
 
 export function formatTileLabel(names: string[]): string {
   const quoted = names.map((n) => `"${n}"`);
-  if (quoted.length <= 2) return quoted.join(' & ');
-  return `${quoted.slice(0, 2).join(', ')} +${quoted.length - 2}`;
+  return quoted.length === 2 ? quoted.join(' & ') : quoted.join(', ');
 }
 
 export function formatComposerPlaceholder(names: string[]): string {

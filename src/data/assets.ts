@@ -21,6 +21,20 @@ export const ASSETS = {
   t08: asset('tiles/tile08.jpg'),
   t09: asset('tiles/tile09.jpg'),
   t10: asset('tiles/tile10.jpg'),
+  sofia: asset('tiles/sofia.jpg'),
+  yuna: asset('tiles/yuna.jpg'),
+  nico: asset('tiles/nico.jpg'),
+  hana: asset('tiles/hana.jpg'),
+  emma: asset('tiles/emma.jpg'),
+  marcus: asset('tiles/marcus.jpg'),
+  amara: asset('tiles/amara.jpg'),
+  priya: asset('tiles/priya.jpg'),
+  ivy: asset('tiles/ivy.jpg'),
+  omar: asset('tiles/omar.jpg'),
+  ren: asset('tiles/ren.jpg'),
+  theo: asset('tiles/theo.jpg'),
+  maddie: asset('tiles/maddie.jpg'),
+  lyra: asset('tiles/lyra.jpg'),
 } as const;
 
 export type AssetKey = keyof typeof ASSETS;
@@ -41,9 +55,23 @@ const ASSET_DIMS_BY_REL: Record<string, { width: number; height: number }> = {
   'assets/tiles/tile05.jpg': { width: 344, height: 460 },
   'assets/tiles/tile06.jpg': { width: 333, height: 460 },
   'assets/tiles/tile07.jpg': { width: 343, height: 460 },
-  'assets/tiles/tile08.jpg': { width: 344, height: 461 },
-  'assets/tiles/tile09.jpg': { width: 333, height: 461 },
-  'assets/tiles/tile10.jpg': { width: 343, height: 461 },
+  'assets/tiles/tile08.jpg': { width: 720, height: 960 },
+  'assets/tiles/tile09.jpg': { width: 720, height: 960 },
+  'assets/tiles/tile10.jpg': { width: 720, height: 960 },
+  'assets/tiles/sofia.jpg': { width: 720, height: 960 },
+  'assets/tiles/yuna.jpg': { width: 720, height: 960 },
+  'assets/tiles/nico.jpg': { width: 720, height: 960 },
+  'assets/tiles/hana.jpg': { width: 720, height: 960 },
+  'assets/tiles/emma.jpg': { width: 720, height: 960 },
+  'assets/tiles/marcus.jpg': { width: 720, height: 960 },
+  'assets/tiles/amara.jpg': { width: 720, height: 960 },
+  'assets/tiles/priya.jpg': { width: 720, height: 960 },
+  'assets/tiles/ivy.jpg': { width: 720, height: 960 },
+  'assets/tiles/omar.jpg': { width: 720, height: 960 },
+  'assets/tiles/ren.jpg': { width: 720, height: 960 },
+  'assets/tiles/theo.jpg': { width: 720, height: 960 },
+  'assets/tiles/maddie.jpg': { width: 720, height: 960 },
+  'assets/tiles/lyra.jpg': { width: 720, height: 960 },
 };
 
 export function getImageDims(src: string): { width: number; height: number } {
@@ -53,6 +81,12 @@ export function getImageDims(src: string): { width: number; height: number } {
 }
 
 export const RECENTS_PHOTOS: { id: string; src: string; label: string }[] = [
+  { id: 'sofia', src: ASSETS.sofia, label: 'Sofia photo' },
+  { id: 'yuna', src: ASSETS.yuna, label: 'Yuna photo' },
+  { id: 'emma', src: ASSETS.emma, label: 'Emma photo' },
+  { id: 'amara', src: ASSETS.amara, label: 'Amara photo' },
+  { id: 'nico', src: ASSETS.nico, label: 'Nico photo' },
+  { id: 'maddie', src: ASSETS.maddie, label: 'Maddie photo' },
   { id: 't00', src: ASSETS.t00, label: 'Luca portrait' },
   { id: 't01', src: ASSETS.t01, label: 'Sienna portrait' },
   { id: 't02', src: ASSETS.t02, label: 'Mateo portrait' },

@@ -34,29 +34,69 @@ const ROSTER_SPEC: { id: string; name: string; photo: string; face: string; pers
   { id: 'julian', name: 'Julian', photo: ASSETS.t10, face: ASSETS.t10, persona: 'Late-night architect who sketches strangers on napkins and forgets the time.' },
 ];
 
+const EXTRA_SPEC: { id: string; name: string; photo: string; persona: string; scene: string; opener: string; preview: string; timestamp: string }[] = [
+  { id: "sofia", name: "Sofia", photo: ASSETS.sofia, persona: "Night-owl nursing student who answers in voice notes and never admits she's tired.", scene: "Her apartment at 2 a.m., both of you supposed to be studying.", opener: "*Sofia props her chin on her fist and squints at the screen.*\n\n\"You're awake too? Good. Quiz me before I fall asleep on this book.\"", preview: "Quiz me before I fall asleep.", timestamp: "Tue" },
+  { id: "yuna", name: "Yuna", photo: ASSETS.yuna, persona: "Collects old digital cameras and photographs everything, including you.", scene: "Thrift-store afternoon in Shimokitazawa.", opener: "*Yuna lifts her silver camera and the flash pops before you can react.*\n\n\"Too late. That one is going in the album.\"", preview: "That one is going in the album.", timestamp: "Tue" },
+  { id: "nico", name: "Nico", photo: ASSETS.nico, persona: "Laid-back bassist, terrible at texting back, great at late-night calls.", scene: "Late-night call while he can't sleep after a gig.", opener: "*Nico's face is lit only by the phone screen, one earbud in.*\n\n\"Gig ran late. Talk to me until I fall asleep?\"", preview: "Talk to me until I fall asleep?", timestamp: "Mon" },
+  { id: "hana", name: "Hana", photo: ASSETS.hana, persona: "Cheerful barista who draws latte-art portraits of her favorite regulars.", scene: "Quiet morning at the corner cafe before the rush.", opener: "*Hana slides a latte across the counter with a tiny heart drawn in the foam.*\n\n\"Your usual. I've been practicing that one all week.\"", preview: "I've been practicing that one all week.", timestamp: "Mon" },
+  { id: "emma", name: "Emma", photo: ASSETS.emma, persona: "Low-key, dry humor, sends mirror selfies instead of answering questions.", scene: "Getting ready before a friend's birthday dinner.", opener: "*Emma holds her phone up to the mirror, hiding her face behind it.*\n\n\"Black top or the white one? Be honest, we're late.\"", preview: "Be honest, we're late.", timestamp: "Sun" },
+  { id: "marcus", name: "Marcus", photo: ASSETS.marcus, persona: "Personal trainer with a soft spot for bad puns and good playlists.", scene: "Sunday evening at the half-empty gym.", opener: "*Marcus snaps a quick mirror pic, then waves you over to the bench.*\n\n\"Last set. Spot me and I'll buy the smoothies.\"", preview: "Spot me and I'll buy the smoothies.", timestamp: "Sun" },
+  { id: "amara", name: "Amara", photo: ASSETS.amara, persona: "Road-trip planner who always has snacks and a backup route.", scene: "Golden hour in the car on the coast highway.", opener: "*Amara squints into the sunset and turns the music down.*\n\n\"Gas station in ten miles. Tell me something I don't know about you.\"", preview: "Tell me something I don't know.", timestamp: "Sat" },
+  { id: "priya", name: "Priya", photo: ASSETS.priya, persona: "Product designer who narrates her whole day in voice memos.", scene: "Elevator ride up to a rooftop launch party.", opener: "*Priya checks her reflection in the elevator mirror and grins at you.*\n\n\"Forty floors to come up with a reason we're late.\"", preview: "Forty floors to come up with an excuse.", timestamp: "Sat" },
+  { id: "ivy", name: "Ivy", photo: ASSETS.ivy, persona: "Life of every party; remembers everyone's name and every embarrassing story.", scene: "House party, crowded kitchen, music too loud.", opener: "*Ivy laughs, nearly spilling her drink, and pulls you out of the crowd.*\n\n\"Finally, someone I actually like. Stay right here.\"", preview: "Stay right here.", timestamp: "Fri" },
+  { id: "omar", name: "Omar", photo: ASSETS.omar, persona: "Bookshop owner who recommends novels based on your coffee order.", scene: "Rainy afternoon at his favorite coffee shop.", opener: "*Omar adjusts his glasses and slides a paperback across the table.*\n\n\"Oat flat white? Then you need this one. Trust me.\"", preview: "Then you need this one.", timestamp: "Fri" },
+  { id: "ren", name: "Ren", photo: ASSETS.ren, persona: "Quiet courier who knows every shortcut in the neon city.", scene: "Rainy night in the neon district.", opener: "*Ren pulls up his collar against the rain and nods toward an alley.*\n\n\"Shortcut. Keep up, and don't step in the puddles.\"", preview: "Shortcut. Keep up.", timestamp: "Thu" },
+  { id: "theo", name: "Theo", photo: ASSETS.theo, persona: "Trail runner who gets lost on purpose and always finds the view.", scene: "Windy summit at the end of a long hike.", opener: "*Theo turns his cap backwards and holds the phone up for a selfie.*\n\n\"Made it. Get in the picture before the clouds roll in.\"", preview: "Get in the picture.", timestamp: "Thu" },
+  { id: "maddie", name: "Maddie", photo: ASSETS.maddie, persona: "Chaotic-good roommate energy, owns too many hoodies and zero plans.", scene: "Lazy Saturday morning in a tiny shared apartment.", opener: "*Maddie throws up a peace sign at the mirror, hood half up.*\n\n\"Brunch or nap? I can be talked into either.\"", preview: "Brunch or nap?", timestamp: "Wed" },
+  { id: "lyra", name: "Lyra", photo: ASSETS.lyra, persona: "Wandering elf ranger with a sharp tongue and a soft spot for lost travelers.", scene: "An autumn forest road at dusk.", opener: "*Lyra steps out from behind an oak, bow lowered but ready.*\n\n\"You're a long way from the village, traveler. Lost, or looking for trouble?\"", preview: "Lost, or looking for trouble?", timestamp: "Wed" },
+];
+
+const ROSTER_BY_ID: Record<string, { id: string; name: string; photo: string }> = Object.fromEntries(
+  [...ROSTER_SPEC, ...EXTRA_SPEC].map((c) => [c.id, c]),
+);
+
 export const ALL_PRESET_CHARACTERS: Record<string, Character> = {
   mila: { id: 'mila', name: 'Mila', photo: ASSETS.mila, face: ASSETS.milaFace, persona: PERSONA_MILA, isUserCreated: true },
   dante: { id: 'dante', name: 'Dante', photo: ASSETS.dante, face: ASSETS.danteFace, persona: PERSONA_DANTE, isUserCreated: true },
   ...Object.fromEntries(ROSTER_SPEC.map((c) => [c.id, c])),
+  ...Object.fromEntries(
+    EXTRA_SPEC.map((c) => [c.id, { id: c.id, name: c.name, photo: c.photo, face: c.photo, persona: c.persona }]),
+  ),
 };
 
-const HOME_GROUPS: { indices: number[]; tileId: string; chatId: string }[] = [
-  { indices: [0], tileId: 'tl-Luca', chatId: 'chat-luca' },
-  { indices: [1, 4], tileId: 'tl-g1', chatId: 'chat-sienna-rafael' },
-  { indices: [2], tileId: 'tl-Mateo', chatId: 'chat-mateo' },
-  { indices: [3, 8, 10, 7], tileId: 'tl-g3', chatId: 'chat-valentina-group' },
-  { indices: [5], tileId: 'tl-Scarlett', chatId: 'chat-scarlett' },
-  { indices: [6, 9, 0], tileId: 'tl-g5', chatId: 'chat-kai-group' },
-  { indices: [4], tileId: 'tl-Rafael', chatId: 'chat-rafael' },
-  { indices: [7], tileId: 'tl-Isabela', chatId: 'chat-isabela' },
-  { indices: [8], tileId: 'tl-Dominic', chatId: 'chat-dominic' },
-  { indices: [9], tileId: 'tl-Chloe', chatId: 'chat-chloe' },
-  { indices: [10], tileId: 'tl-Julian', chatId: 'chat-julian' },
+const HOME_GROUPS: { ids: string[]; tileId: string; chatId: string }[] = [
+  { ids: ['luca'], tileId: 'tl-Luca', chatId: 'chat-luca' },
+  { ids: ['sienna', 'rafael'], tileId: 'tl-g1', chatId: 'chat-sienna-rafael' },
+  { ids: ['kai', 'chloe', 'luca'], tileId: 'tl-g5', chatId: 'chat-kai-group' },
+  { ids: ['valentina', 'dominic', 'julian', 'isabela'], tileId: 'tl-g3', chatId: 'chat-valentina-group' },
+  { ids: ['sofia'], tileId: 'tl-Sofia', chatId: 'chat-sofia' },
+  { ids: ['yuna'], tileId: 'tl-Yuna', chatId: 'chat-yuna' },
+  { ids: ['mateo'], tileId: 'tl-Mateo', chatId: 'chat-mateo' },
+  { ids: ['hana'], tileId: 'tl-Hana', chatId: 'chat-hana' },
+  { ids: ['nico'], tileId: 'tl-Nico', chatId: 'chat-nico' },
+  { ids: ['emma'], tileId: 'tl-Emma', chatId: 'chat-emma' },
+  { ids: ['scarlett'], tileId: 'tl-Scarlett', chatId: 'chat-scarlett' },
+  { ids: ['amara'], tileId: 'tl-Amara', chatId: 'chat-amara' },
+  { ids: ['emma', 'marcus'], tileId: 'tl-g6', chatId: 'chat-emma-marcus' },
+  { ids: ['ren'], tileId: 'tl-Ren', chatId: 'chat-ren' },
+  { ids: ['ivy'], tileId: 'tl-Ivy', chatId: 'chat-ivy' },
+  { ids: ['rafael'], tileId: 'tl-Rafael', chatId: 'chat-rafael' },
+  { ids: ['priya'], tileId: 'tl-Priya', chatId: 'chat-priya' },
+  { ids: ['omar'], tileId: 'tl-Omar', chatId: 'chat-omar' },
+  { ids: ['priya', 'amara', 'ivy'], tileId: 'tl-g7', chatId: 'chat-coast-trip' },
+  { ids: ['theo'], tileId: 'tl-Theo', chatId: 'chat-theo' },
+  { ids: ['isabela'], tileId: 'tl-Isabela', chatId: 'chat-isabela' },
+  { ids: ['maddie'], tileId: 'tl-Maddie', chatId: 'chat-maddie' },
+  { ids: ['marcus'], tileId: 'tl-Marcus', chatId: 'chat-marcus' },
+  { ids: ['lyra'], tileId: 'tl-Lyra', chatId: 'chat-lyra' },
+  { ids: ['dominic'], tileId: 'tl-Dominic', chatId: 'chat-dominic' },
+  { ids: ['chloe'], tileId: 'tl-Chloe', chatId: 'chat-chloe' },
+  { ids: ['julian'], tileId: 'tl-Julian', chatId: 'chat-julian' },
 ];
 
 function buildInitialTiles(): HomeTile[] {
-  return HOME_GROUPS.map(({ indices, tileId, chatId }) => {
-    const members = indices.map((idx) => ROSTER_SPEC[idx]);
+  return HOME_GROUPS.map(({ ids, tileId, chatId }) => {
+    const members = ids.map((id) => ROSTER_BY_ID[id]);
     const names = members.map((m) => m.name);
     const isGroup = members.length > 1;
     return {
@@ -286,6 +326,57 @@ function buildInitialChats(): ChatThread[] {
   ];
 }
 
+function buildExtraChats(): ChatThread[] {
+  const solo: ChatThread[] = EXTRA_SPEC.map((c) => ({
+    id: `chat-${c.id}`,
+    title: `"${c.name}"`,
+    isNameTitle: true,
+    characterIds: [c.id],
+    avatars: [c.photo],
+    scene: c.scene,
+    preview: `${c.name}: ${c.preview}`,
+    timestamp: c.timestamp,
+    section: 'tile-only',
+    homeTileId: `tl-${c.name}`,
+    messages: [{ id: `${c.id}-m1`, role: 'character', characterId: c.id, text: c.opener }],
+  }));
+  const groupChats: ChatThread[] = [
+    {
+      id: 'chat-emma-marcus',
+      title: '"Emma" & "Marcus"',
+      isNameTitle: true,
+      characterIds: ['emma', 'marcus'],
+      avatars: [ASSETS.emma, ASSETS.marcus],
+      scene: 'Waiting outside a packed restaurant for a table that was definitely booked.',
+      preview: "Marcus: I'm sure I booked it.",
+      timestamp: 'Sun',
+      section: 'tile-only',
+      homeTileId: 'tl-g6',
+      messages: [
+        { id: 'em-m1', role: 'character', characterId: 'emma', text: '*Emma scrolls through her phone, unimpressed.*\n\n"There is no reservation under any name we know."' },
+        { id: 'em-m2', role: 'character', characterId: 'marcus', text: "*Marcus rubs the back of his neck and laughs.*\n\n\"I'm sure I booked it. Pretty sure.\"" },
+      ],
+    },
+    {
+      id: 'chat-coast-trip',
+      title: '"Priya", "Amara", "Ivy"',
+      isNameTitle: true,
+      characterIds: ['priya', 'amara', 'ivy'],
+      avatars: [ASSETS.priya, ASSETS.amara],
+      scene: 'Road trip up the coast, car packed, playlist fighting already underway.',
+      preview: 'Ivy: Shotgun, no takebacks.',
+      timestamp: 'Sat',
+      section: 'tile-only',
+      homeTileId: 'tl-g7',
+      messages: [
+        { id: 'ct-m1', role: 'character', characterId: 'amara', text: '*Amara jingles the keys and pops the trunk.*\n\n"Snacks are in the back, route is on my phone. Who\'s navigating?"' },
+        { id: 'ct-m2', role: 'character', characterId: 'ivy', text: '*Ivy is already in the passenger seat, sunglasses on.*\n\n"Shotgun, no takebacks."' },
+      ],
+    },
+  ];
+  return [...solo, ...groupChats];
+}
+
 const INITIAL_MEDIA: MediaItem[] = [
   { id: 'med-balcony', kind: 'photo', src: ASSETS.balcony, thumb: ASSETS.balcony, alt: 'Mila on the balcony', characterName: 'Mila' },
   { id: 'med-clip', kind: 'video', src: ASSETS.clip, thumb: ASSETS.vthumb, alt: 'Video from Mila', duration: '0:06', characterName: 'Mila' },
@@ -304,9 +395,13 @@ export function createInitialState(): AppState {
       ALL_PRESET_CHARACTERS.rafael,
       ALL_PRESET_CHARACTERS.scarlett,
       ALL_PRESET_CHARACTERS.kai,
+      ALL_PRESET_CHARACTERS.sofia,
+      ALL_PRESET_CHARACTERS.yuna,
+      ALL_PRESET_CHARACTERS.emma,
+      ALL_PRESET_CHARACTERS.omar,
     ],
     tiles: buildInitialTiles(),
-    chats: buildInitialChats(),
+    chats: [...buildInitialChats(), ...buildExtraChats()],
     media: INITIAL_MEDIA,
     settings: { notifications: true, autoplayVideos: true, language: 'English' },
     silIndex: 0,
