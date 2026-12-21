@@ -115,15 +115,15 @@ svg{display:block}
 .cname{position:absolute;left:18px;top:376px;font:italic 800 36px/1 var(--font-d);letter-spacing:-.8px}
 .cchips{position:absolute;left:18px;right:18px;top:424px;display:flex;gap:6px}
 .cchips span{height:26px;padding:0 11px;border-radius:9999px;background:var(--surface);font:500 13px/26px var(--font)}
-.cbio{position:absolute;left:18px;right:18px;top:462px;font:400 15px/1.4 var(--font);color:var(--muted)}
-.chead{position:absolute;left:18px;right:16px;top:508px;height:32px;display:flex;align-items:center;justify-content:space-between}
+.cbio{position:absolute;left:18px;right:18px;top:460px;font:400 15px/1.4 var(--font);color:var(--muted)}
+.chead{position:absolute;left:18px;right:16px;top:522px;height:32px;display:flex;align-items:center;justify-content:space-between}
 .chead b{font:700 20px/1 var(--font-d);letter-spacing:-.3px}
 .pillbtn{height:32px;padding:0 13px 0 10px;border-radius:9999px;background:var(--ink);color:var(--canvas);display:flex;align-items:center;gap:5px;font:600 14px/1 var(--font)}
 .pillbtn svg{width:16px;height:16px;stroke-width:2.4}
-.empty{position:absolute;left:16px;right:16px;top:552px;border-radius:var(--r-lg);background:var(--surface);padding:18px 18px 16px}
+.empty{position:absolute;left:16px;right:16px;top:566px;border-radius:var(--r-lg);background:var(--surface);padding:18px 18px 16px}
 .empty p{margin:0 0 14px;font:400 15px/1.4 var(--font);color:var(--muted)}
 .empty .btn{position:relative}
-.rows{position:absolute;left:0;right:0;top:552px}
+.rows{position:absolute;left:0;right:0;top:566px}
 .row{position:absolute;left:16px;right:16px;height:64px;display:flex;align-items:center;gap:12px}
 .row .th{width:48px;height:48px;border-radius:var(--r-sm);background:var(--surface) center/cover no-repeat;flex:none}
 .row .tx{flex:1;min-width:0}
@@ -246,6 +246,60 @@ svg{display:block}
 .ch .t2 em{font-style:italic}
 .ch .dot{position:absolute;left:58px;width:7px;height:7px;border-radius:50%;background:var(--ink)}
 
+
+
+.sheet .chip{background:rgba(255,255,255,.08)}
+.sheet .chip.on{background:var(--ink);color:var(--canvas)}
+.costs div{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;height:58px;padding:0 12px;min-width:0}
+.costs div svg.ic{width:17px;height:17px}
+.costs .cost{margin-left:0;font-size:13.5px}
+.costs .ct{display:flex;align-items:center;gap:7px}
+/* create scene */
+.hint{position:absolute;left:0;right:0;font:400 13.5px/1.3 var(--font);color:var(--muted)}
+.slots{position:absolute;left:0;right:0;height:139px}
+.slot{position:absolute;top:0;width:104px;height:139px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface);transform-origin:50% 50%}
+.slot .add{position:absolute;inset:0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1.5px var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font:500 13px/1 var(--font)}
+.slot .add svg{width:26px;height:26px;color:var(--ink);stroke-width:2}
+.slot .si{position:absolute;inset:0;background:center 22%/cover no-repeat;opacity:0}
+.slot .sring{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;opacity:0}
+.slot .sring svg{width:44px;height:44px}
+.slot .shade{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0));opacity:0}
+.slot .sn{position:absolute;left:8px;bottom:9px;font:italic 700 14px/1 var(--font-d);opacity:0}
+.bcost{position:absolute;right:14px;display:flex;align-items:center;gap:4px;font:600 14.5px/1 var(--font)}
+.bcost .gem{width:17px;height:17px}
+.lscrim{position:absolute;inset:0;background:var(--canvas);opacity:0;z-index:41;pointer-events:none}
+.psheet .phd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font:400 16px/1 var(--font);color:var(--muted)}
+.psheet .phd b{font:600 17px/1 var(--font);color:var(--ink)}
+.psheet .ghost{visibility:hidden}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 -20px}
+.pimg{position:relative;aspect-ratio:1/1;background:center 25%/cover no-repeat}
+.pimg .ck{position:absolute;right:7px;bottom:7px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--canvas);display:grid;place-items:center;opacity:0;box-shadow:0 0 0 2px var(--canvas)}
+.pimg .ck svg{width:14px;height:14px;stroke-width:2.8}
+.csheet .chd{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.csheet .cth{width:56px;height:56px;border-radius:var(--r-sm);background:center 22%/cover no-repeat;flex:none}
+.flbl{font:600 13px/16px var(--font);color:var(--muted);margin:0 0 6px}
+.sfld{position:relative;height:44px;margin-bottom:14px;border-radius:var(--r-lg);background:rgba(255,255,255,.07);padding:12px 14px;font:400 15px/1.35 var(--font);overflow:hidden}
+.sfld.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.sfld .ph{color:var(--muted)}
+/* scene tiles, scene page, group chat */
+.tile .split{position:absolute;inset:0;display:flex;gap:1px;background:var(--canvas)}
+.tile .split i{flex:1;background:center 20%/cover no-repeat}
+.hero .hh{position:absolute;top:0;bottom:0;background:center 20%/cover no-repeat}
+.hero .hh + .hh{box-shadow:-1px 0 0 var(--canvas)}
+.cchips span{display:flex;align-items:center;gap:6px;padding:0 11px 0 3px}
+.cchips i{width:20px;height:20px;border-radius:50%;background:center 20%/cover no-repeat}
+.msg.g{justify-content:flex-start;align-items:flex-end;gap:8px}
+.gav{width:26px;height:26px;border-radius:50%;background:var(--surface) center 20%/cover no-repeat;flex:none}
+.gcol{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.gname{font:600 12px/1 var(--font);color:var(--muted);margin-left:4px}
+.msg.g .bub{max-width:240px}
+.cnav .avs{display:flex;margin-left:2px}
+.cnav .avs .av{margin-left:0;box-shadow:0 0 0 2px var(--canvas)}
+.cnav .avs .av + .av{margin-left:-10px}
+.gh .avs{position:relative;width:44px;height:44px;flex:none}
+.gh .avs i{position:absolute;width:32px;height:32px;border-radius:50%;background:center 20%/cover no-repeat;box-shadow:0 0 0 2px var(--canvas)}
+.gh .avs i + i{left:12px;top:12px}
+
 /* finger */
 #finger{position:absolute;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.32);box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 4px 14px rgba(0,0,0,.35);z-index:70;opacity:0;pointer-events:none}
 #ripple{position:absolute;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.8);z-index:69;opacity:0;pointer-events:none}
@@ -284,14 +338,14 @@ body.render #player{display:none}
 <script>
 (function(){
 'use strict';
-var SW=390, SH=844, FPS=30, DUR=96;
+var SW=390, SH=844, FPS=30, DUR=105;
 var IMG={
   dante:'assets/tile-dante.jpg', sienna:'assets/tile-sienna.jpg', marco:'assets/tile-marco.jpg', elena:'assets/tile-elena.jpg',
   lucas:'assets/tile-lucas.jpg', scarlett:'assets/tile-scarlett.jpg', kai:'assets/tile-kai.jpg', mara:'assets/tile-mara.jpg',
   r4a:'assets/tile-r4a.jpg', r4b:'assets/tile-r4b.jpg', r4c:'assets/tile-r4c.jpg',
-  nova:'assets/nova-cand-2.jpg', novaC:['assets/nova-cand-1.jpg','assets/nova-cand-2.jpg','assets/nova-cand-3.jpg','assets/nova-cand-4.jpg'],
-  rafe:'assets/rafe-cand-3.jpg', rafeC:['assets/rafe-cand-1.jpg','assets/rafe-cand-2.jpg','assets/rafe-cand-3.jpg','assets/rafe-cand-4.jpg'],
-  bonfire:'assets/nova-bonfire.jpg', road1:'assets/nova-road-1.jpg', road2:'assets/nova-road-2.jpg'
+  nova:'assets/nova-cand-2.jpg',
+  rafe:'assets/rafe-cand-3.jpg',
+  mila:'assets/mila.jpg', bonfire:'assets/nova-bonfire.jpg', road1:'assets/nova-road-1.jpg', road2:'assets/nova-road-2.jpg'
 };
 
 /* ---------- helpers ---------- */
@@ -351,101 +405,112 @@ var SBICONS='<svg width="18" height="12" viewBox="0 0 18 12" style="fill:var(--i
  '<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" style="stroke:var(--ink)" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.4" style="fill:var(--ink)"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2Z" style="fill:var(--ink)" fill-opacity=".4"/></svg>';
 
 /* ---------- timeline data (seconds) ---------- */
-var INSERTS=[{t:15.95,key:'nova',name:'Nova',img:IMG.nova},{t:73.9,key:'rafe',name:'Rafe',img:IMG.rafe}];
-var TOASTS=[{a:16.5,b:18.2,name:'Nova',img:IMG.nova},{a:74.3,b:75.7,name:'Rafe',img:IMG.rafe}];
-var GEMEV=[[28.85,-10],[48.6,550],[50.05,-100]];
-var KBW=[[4.05,7.5],[11.0,12.2],[22.15,25.45],[37.75,40.2],[65.25,67.35],[69.8,70.75],[79.25,81.15]];
+var WHO={nova:{name:'Nova',img:IMG.nova},rafe:{name:'Rafe',img:IMG.rafe},mila:{name:'Mila',img:IMG.mila}};
+var ROLL=[IMG.road1,IMG.nova,IMG.dante,IMG.bonfire,IMG.rafe,IMG.elena,IMG.mila,IMG.lucas,IMG.kai];
+var INSERTS=[{t:22.35,key:'scene1',imgs:[IMG.nova,IMG.rafe],name:'Nova &amp; Rafe'},{t:82.8,key:'mila',imgs:[IMG.mila],name:'Mila'}];
+var TOASTS=[{a:22.9,b:24.6,img:IMG.nova,text:'Nova &amp; Rafe are ready to chat'},{a:83.3,b:84.8,img:IMG.mila,text:'Mila is ready to chat'}];
+var GEMEV=[[21.4,-20],[35.9,-10],[57.05,550],[58.5,-100],[81.85,-20]];
+var KBW=[[6.65,9.9],[13.65,16.4],[17.65,20.85],[29.65,32.05],[45.65,48.0],[75.8,78.3],[79.45,81.35],[88.25,90.15]];
 var KBT=[];
 /* durations over 300ms below are deliberate: full-screen container moves (push, sheet, zoom) */
 var NAVS=[
- {t:3.15,from:'home',to:'cNova',k:'up',d:.45},
- {t:15.5,from:'cNova',to:'home',k:'down',d:.4},
- {t:18.7,from:'home',to:'chNova',k:'zoom',d:.5,tile:'nova'},
- {t:20.75,from:'chNova',to:'chat1',k:'push',d:.42},
- {t:33.1,from:'chat1',to:'chNova',k:'pop',d:.42},
- {t:36.3,from:'chNova',to:'chat2',k:'push',d:.42},
- {t:61.4,from:'chat2',to:'chNova',k:'pop',d:.42},
- {t:63.6,from:'chNova',to:'home',k:'pop',d:.42},
- {t:64.45,from:'home',to:'cRafe',k:'up',d:.45},
- {t:73.45,from:'cRafe',to:'home',k:'down',d:.4},
- {t:76.25,from:'home',to:'chRafe',k:'zoom',d:.5,tile:'rafe'},
- {t:77.85,from:'chRafe',to:'chatR',k:'push',d:.42},
- {t:83.6,from:'chatR',to:'chRafe',k:'pop',d:.42},
- {t:84.7,from:'chRafe',to:'home',k:'pop',d:.42},
- {t:85.6,from:'home',to:'inbox',k:'fade',d:.15}
+ {t:3.15,from:'home',to:'cS1',k:'up',d:.45},
+ {t:21.9,from:'cS1',to:'home',k:'down',d:.4},
+ {t:25.15,from:'home',to:'sc1',k:'zoom',d:.5,tile:'scene1'},
+ {t:27.15,from:'sc1',to:'chat1',k:'push',d:.42},
+ {t:40.1,from:'chat1',to:'sc1',k:'pop',d:.42},
+ {t:43.3,from:'sc1',to:'chat2',k:'push',d:.42},
+ {t:69.85,from:'chat2',to:'sc1',k:'pop',d:.42},
+ {t:72.05,from:'sc1',to:'home',k:'pop',d:.42},
+ {t:72.9,from:'home',to:'cS2',k:'up',d:.45},
+ {t:82.35,from:'cS2',to:'home',k:'down',d:.4},
+ {t:85.35,from:'home',to:'sc2',k:'zoom',d:.5,tile:'mila'},
+ {t:86.85,from:'sc2',to:'chatM',k:'push',d:.42},
+ {t:92.6,from:'chatM',to:'sc2',k:'pop',d:.42},
+ {t:93.7,from:'sc2',to:'home',k:'pop',d:.42},
+ {t:94.6,from:'home',to:'inbox',k:'fade',d:.15}
 ];
 var CAPS=[
  [0,'Any Character AI','Create anyone. Chat about anything.',1],
- [3.3,'Create a character in seconds','Describe a look, pick a vibe, give them a name.'],
- [15.9,'Your character is ready','Their look, personality and chats live on one page.'],
- [21.0,'Chat about anything','Roleplay any scenario, in your own words.'],
- [27.7,'Ask for a photo, mid-chat','Photos cost 10 gems.'],
- [33.3,'Start as many chats as you want','Same character, a brand-new story.'],
- [43.2,'Need more gems? Top up in seconds','Gems pay for photos and videos.'],
- [49.9,'Turn any moment into a video','Videos cost 100 gems.'],
- [61.4,'Every chat stays separate','Nova now has two stories going.'],
- [63.9,'Make as many characters as you want','Anyone you can imagine, in a few taps.'],
- [77.7,'New character, new stories','Rafe gets his own chats, just like Nova.'],
- [85.5,'All your chats in one place','Every character. Every story.'],
- [90.6,null]
+ [3.3,'Upload anyone','Add a photo for each character in your scene.'],
+ [6.2,'Name them, give them a personality','Every upload gets its own character card.'],
+ [11.0,'Add as many characters as you want','A new slot appears after every upload.'],
+ [17.3,'Set the scene','Describe it, then tap Create Scene for 20 gems.'],
+ [22.2,'Your scene is ready','Its cast, story and chats live on one page.'],
+ [27.4,'Chat with the whole cast','Each character replies in their own voice.'],
+ [34.8,'Ask for a photo, mid-chat','Photos cost 10 gems.'],
+ [40.2,'Start as many chats as you want','Same cast, a brand-new story.'],
+ [51.6,'Need more gems? Top up in seconds','Gems pay for scenes, photos and videos.'],
+ [58.3,'Turn any moment into a video','Videos cost 100 gems.'],
+ [69.9,'Every chat stays separate','Nova and Rafe now have two stories going.'],
+ [72.6,'One character works too','Upload a single photo for a one-on-one scene.'],
+ [86.6,'New scene, new stories','Mila gets her own chats, just like Nova and Rafe.'],
+ [94.4,'All your chats in one place','Every scene. Every story.'],
+ [99.6,null]
 ];
-var END=90.6;
+var END=99.6;
 
-var CREATES={
- cNova:{name:'Nova',desc:'Sun-kissed surfer, freckles, wavy honey hair, golden hour',cands:IMG.novaC,pick:1,
-   traits:['Playful','Flirty','Adventurous','Shy','Sarcastic','Caring'],picks:[0,1,2],
-   scene:'A beach bonfire after sunset. She saved you a seat.',
-   tm:{focus:4.0,typeA:4.45,typeB:7.25,kbDown:7.5,gen:7.95,cands:9.4,pick:10.3,nameTap:10.95,nameA:11.4,nameB:11.9,kbDown2:12.2,chips:[12.55,12.9,13.25],sceneA:13.55,sceneB:14.5,create:14.95,nav:15.5}},
- cRafe:{name:'Rafe',desc:'Brooding chef, dark curls, tattooed forearms',cands:IMG.rafeC,pick:2,
-   traits:['Brooding','Protective','Witty','Gentle','Bossy','Loyal'],picks:[0,1,2],
-   scene:'His kitchen, after close. One light still on.',
-   tm:{focus:65.2,typeA:65.55,typeB:67.15,kbDown:67.35,gen:67.75,cands:68.75,pick:69.3,nameTap:69.75,nameA:70.1,nameB:70.5,kbDown2:70.75,chips:[71.05,71.35,71.65],sceneA:71.9,sceneB:72.6,create:73.0,nav:73.45}}
+var SCENES={
+ cS1:{cost:20,scene:'A beach bonfire after sunset. Rafe brought the food, Nova brought the playlist.',
+   tm:{sceneTap:17.6,sceneA:17.95,sceneB:20.6,kbDown:20.85,create:21.3,nav:21.9},
+   uploads:[
+    {img:IMG.nova,pick:1,name:'Nova',pers:'Playful surfer, flirty, never says goodbye first',
+     tm:{slot:3.9,pickT:4.9,upA:5.3,upB:5.9,sheetA:6.0,nameTap:6.6,nameA:7.0,nameB:7.4,persTap:7.7,persA:8.0,persB:9.7,save:10.2,sheetB:10.3}},
+    {img:IMG.rafe,pick:4,name:'Rafe',pers:'Brooding chef, protective, dry humor',
+     tm:{slot:11.2,pickT:12.0,upA:12.4,upB:13.0,sheetA:13.1,nameTap:13.6,nameA:13.95,nameB:14.35,persTap:14.6,persA:14.9,persB:16.2,save:16.7,sheetB:16.8}}]},
+ cS2:{cost:20,scene:'A rooftop bar in Tokyo, 2am, rain on the glass.',
+   tm:{sceneTap:79.4,sceneA:79.75,sceneB:81.1,kbDown:81.35,create:81.75,nav:82.35},
+   uploads:[
+    {img:IMG.mila,pick:6,name:'Mila',pers:'Night owl DJ, sharp tongue, soft heart',
+     tm:{slot:73.6,pickT:74.3,upA:74.7,upB:75.2,sheetA:75.3,nameTap:75.75,nameA:76.1,nameB:76.45,persTap:76.7,persA:77.0,persB:78.1,save:78.6,sheetB:78.7}}]}
 };
-var CHARS={
- chNova:{name:'Nova',img:IMG.nova,traits:['Playful','Flirty','Adventurous'],bio:'Surfer, bonfire regular, terrible at goodbyes.',
-   start:20.6,newChat:34.4,back:63.5,
-   rows:[{at:33.1,title:'Beach bonfire',prev:"*pulls the blanket tighter* Don't show anyone.",th:IMG.bonfire,labels:[[0,'now'],[61,'6m']]},
-         {at:61.4,title:'Road trip',prev:'Golden hour looks good on us.',th:IMG.road2,labels:[[0,'now']]}]},
- chRafe:{name:'Rafe',img:IMG.rafe,traits:['Brooding','Protective','Witty'],bio:'Runs a kitchen that never really closes.',
-   start:77.7,newChat:null,back:84.6,
-   rows:[{at:83.6,title:'Kitchen after close',prev:"*slides a plate across* Whatever you're brave enough to try.",th:null,labels:[[0,'now']]}]}
+var PAGES={
+ sc1:{title:'Nova &amp; Rafe',cast:['nova','rafe'],scene:SCENES.cS1.scene,start:27.0,newChat:41.4,back:71.95,
+   rows:[{at:40.1,title:'Beach bonfire',prev:"*pulls the blanket tighter* Don't show anyone.",th:IMG.bonfire,labels:[[0,'now'],[69,'6m']]},
+         {at:69.85,title:'Road trip',prev:'Golden hour looks good on us.',th:IMG.road2,labels:[[0,'now']]}]},
+ sc2:{title:'Mila',cast:['mila'],scene:SCENES.cS2.scene,start:86.7,newChat:null,back:93.6,
+   rows:[{at:92.6,title:'Rooftop bar',prev:'*smirks* First request is free. The second costs a dance.',th:null,labels:[[0,'now']]}]}
 };
 var CHATS={
- chat1:{name:'Nova',av:IMG.nova,sub:'Beach bonfire',
-   msgs:[{k:'ai',at:21.35,text:'*tosses another log on the fire* You actually came. I saved you the warm spot.'},
-         {k:'me',at:25.3,text:'Only if you tell me why you were staring at the waves all night \u{1F60F}'},
-         {k:'typing',at:25.75,end:27.0},
-         {k:'ai',at:27.0,text:'*smirks* Waiting for someone worth turning around for. Took you long enough.'},
-         {k:'req',at:28.85,icon:'image',text:'Send me a photo by the fire',cost:10},
-         {k:'photo',at:29.0,genA:29.05,genB:31.0,src:IMG.bonfire,w:220,h:275},
-         {k:'ai',at:31.9,text:"*pulls the blanket tighter* Don't show anyone."}],
-   type:{tap:22.1,a:22.5,b:25.0,send:25.25,str:'Only if you tell me why you were staring at the waves all night \u{1F60F}'},
-   tray:{tap:27.95,open:28.0,pick:28.7,close:28.8,opt:0},back:33.0},
- chat2:{name:'Nova',av:IMG.nova,sub:'Road trip',
-   msgs:[{k:'ai',at:36.9,text:'*leans out the window, hair everywhere* Your turn on the playlist. Choose wisely.'},
-         {k:'me',at:40.05,text:'Sea shanties. All six hours of them.'},
-         {k:'typing',at:40.45,end:41.5},
-         {k:'ai',at:41.5,text:"*gasps* I'm pulling over. ...Fine. ONE shanty."},
-         {k:'req',at:50.05,icon:'video',text:'Make a video of our sunset drive',cost:100},
-         {k:'video',at:50.2,genA:50.25,genB:53.4,playA:54.3,playD:6,f1:IMG.road1,f2:IMG.road2,w:202,h:359},
-         {k:'ai',at:59.6,text:'Golden hour looks good on us.'}],
-   type:{tap:37.7,a:38.05,b:39.75,send:40.0,str:'Sea shanties. All six hours of them.'},
-   tray:{tap:42.45,open:42.5,pick:43.15,close:43.25,opt:1},play:54.2,back:61.3},
- chatR:{name:'Rafe',av:IMG.rafe,sub:'Kitchen after close',
-   msgs:[{k:'ai',at:78.45,text:"*wipes down the counter* Kitchen's closed. ...But I could make an exception for you."},
-         {k:'me',at:81.0,text:"What's on the secret menu?"},
-         {k:'typing',at:81.35,end:82.3},
-         {k:'ai',at:82.3,text:"*slides a plate across* Whatever you're brave enough to try."}],
-   type:{tap:79.2,a:79.55,b:80.75,send:80.95,str:"What's on the secret menu?"},
-   tray:null,back:83.5}
+ chat1:{name:'Nova &amp; Rafe',cast:['nova','rafe'],group:1,sub:'Beach bonfire',
+   msgs:[{k:'ai',who:'nova',at:27.75,text:'*tosses another log on the fire* You actually came. I saved you the warm spot.'},
+         {k:'ai',who:'rafe',at:28.75,text:"*hands you a plate* Eat first. She'll keep you up all night talking."},
+         {k:'me',at:31.9,text:"Deal. What's on the grill, chef? \u{1F60F}"},
+         {k:'typing',who:'rafe',at:32.3,end:33.2},
+         {k:'ai',who:'rafe',at:33.2,text:"*flips a skewer* Something you'll ask me to make again."},
+         {k:'ai',who:'nova',at:34.1,text:"*laughs* He's been practicing that line all week."},
+         {k:'req',at:35.9,icon:'image',text:'Nova, send me a photo by the fire',cost:10},
+         {k:'photo',who:'nova',at:36.05,genA:36.1,genB:38.0,src:IMG.bonfire,w:220,h:275},
+         {k:'ai',who:'nova',at:38.9,text:"*pulls the blanket tighter* Don't show anyone."}],
+   type:{tap:29.6,a:30.0,b:31.6,send:31.85,str:"Deal. What's on the grill, chef? \u{1F60F}"},
+   tray:{tap:35.0,open:35.05,pick:35.75,close:35.85,opt:0},back:40.0},
+ chat2:{name:'Nova &amp; Rafe',cast:['nova','rafe'],group:1,sub:'Road trip',
+   msgs:[{k:'ai',who:'nova',at:43.9,text:'*leans out the window, hair everywhere* Your turn on the playlist. Choose wisely.'},
+         {k:'ai',who:'rafe',at:44.8,text:"*eyes on the road* Choose badly and you're walking."},
+         {k:'me',at:47.85,text:'Sea shanties. All six hours of them.'},
+         {k:'typing',who:'nova',at:48.25,end:49.2},
+         {k:'ai',who:'nova',at:49.2,text:'*gasps* Rafe. Pull over.'},
+         {k:'ai',who:'rafe',at:50.0,text:'*sighs* ...Fine. ONE shanty.'},
+         {k:'req',at:58.5,icon:'video',text:'Make a video of our sunset drive',cost:100},
+         {k:'video',who:'nova',at:58.65,genA:58.7,genB:61.85,playA:62.75,playD:6,f1:IMG.road1,f2:IMG.road2,w:202,h:359},
+         {k:'ai',who:'nova',at:68.05,text:'Golden hour looks good on us.'}],
+   type:{tap:45.6,a:45.95,b:47.55,send:47.8,str:'Sea shanties. All six hours of them.'},
+   tray:{tap:50.9,open:50.95,pick:51.6,close:51.7,opt:1},play:62.65,back:69.75},
+ chatM:{name:'Mila',cast:['mila'],group:0,sub:'Rooftop bar',
+   msgs:[{k:'ai',at:87.45,text:'*slides you a drink across the bar* You look like you need a better playlist.'},
+         {k:'me',at:90.0,text:"Only if you're the one playing it."},
+         {k:'typing',at:90.35,end:91.3},
+         {k:'ai',at:91.3,text:'*smirks* First request is free. The second costs a dance.'}],
+   type:{tap:88.2,a:88.55,b:89.75,send:89.95,str:"Only if you're the one playing it."},
+   tray:null,back:92.5}
 };
-var SHEETS={new:{a:34.5,b:36.2,chip:35.4,start:36.1},alert:{a:43.3,b:44.65,get:44.6},shop:{a:44.8,b:49.6,pick:46.4,confirm:46.55,pay:47.6,done:48.5}};
-var INBOX={tapGroup:87.6,openAt:87.65};
-var DOCKTAP=85.5;
-KBT.push([CREATES.cNova.tm.typeA,CREATES.cNova.tm.typeB,CREATES.cNova.desc],[CREATES.cNova.tm.nameA,CREATES.cNova.tm.nameB,'Nova'],
-  [CHATS.chat1.type.a,CHATS.chat1.type.b,CHATS.chat1.type.str],[CHATS.chat2.type.a,CHATS.chat2.type.b,CHATS.chat2.type.str],
-  [CREATES.cRafe.tm.typeA,CREATES.cRafe.tm.typeB,CREATES.cRafe.desc],[CREATES.cRafe.tm.nameA,CREATES.cRafe.tm.nameB,'Rafe'],
-  [CHATS.chatR.type.a,CHATS.chatR.type.b,CHATS.chatR.type.str]);
+var SHEETS={new:{a:41.5,b:43.2,chip:42.4,start:43.1},alert:{a:51.75,b:53.1,get:53.05},shop:{a:53.25,b:58.05,pick:54.85,confirm:55.0,pay:56.05,done:56.95}};
+var INBOX={tapGroup:96.6,openAt:96.65};
+var DOCKTAP=94.5;
+Object.keys(SCENES).forEach(function(k){var c=SCENES[k];
+  c.uploads.forEach(function(u){KBT.push([u.tm.nameA,u.tm.nameB,u.name],[u.tm.persA,u.tm.persB,u.pers]);});
+  KBT.push([c.tm.sceneA,c.tm.sceneB,c.scene]);});
+Object.keys(CHATS).forEach(function(k){var y=CHATS[k].type;KBT.push([y.a,y.b,y.str]);});
 
 function gems(t){var g=84;GEMEV.forEach(function(e){g+=e[1]*pr(t,e[0],.7,eOut);});return Math.round(g);}
 function kbVis(t){var v=0;KBW.forEach(function(w){v=Math.max(v,win(t,w[0],w[1],.3,.25));});return v;}
@@ -489,7 +554,7 @@ function buildHome(){
     if(k==='create'){d.className='tile create';d.innerHTML=ico('plus')+'<span>Create</span>';}
     else if(IMG[k]&&/^r4/.test(k)){d.style.background='linear-gradient(to bottom,rgba(0,0,0,0) 40%,var(--canvas) 56%),url('+IMG[k]+') center top/100% auto no-repeat,var(--canvas)';}
     else if(IMG[k]&&!INSERTS.some(function(i){return i.key===k;})){d.style.backgroundImage='url('+IMG[k]+')';d.style.backgroundSize='cover';}
-    else {var ins=INSERTS.filter(function(i){return i.key===k;})[0];d.style.backgroundImage='url('+ins.img+')';d.style.backgroundPosition='center 20%';d.innerHTML='<div class="shade"></div><div class="tn">'+ins.name+'</div>'+tileIcons();}
+    else {var ins=INSERTS.filter(function(i){return i.key===k;})[0];d.innerHTML='<div class="split">'+ins.imgs.map(function(u){return '<i style="background-image:url('+u+')"></i>';}).join('')+'</div><div class="shade"></div><div class="tn">'+ins.name+'</div>'+tileIcons();}
     grid.appendChild(d);tiles[k]=d;
   });
   finishScr('home');
@@ -504,71 +569,83 @@ function buildHome(){
     });
   };
   tap(3.0,function(){return tiles.create;},{tile:1});
-  tap(64.3,function(){return tiles.create;},{tile:1});
-  tap(18.55,function(){return tiles.nova;},{tile:1});
-  tap(76.1,function(){return tiles.rafe;},{tile:1});
+  tap(72.75,function(){return tiles.create;},{tile:1});
+  tap(25.0,function(){return tiles.scene1;},{tile:1});
+  tap(85.2,function(){return tiles.mila;},{tile:1});
   tap(DOCKTAP,function(){return q(s,'[data-dk=Chat]');});
 }
 
-/* create character */
-function buildCreate(id){
-  var cfg=CREATES[id],tm=cfg.tm,s=scr(id),i;
-  var h='<div class="nav"><div class="ibtn">'+ico('x')+'</div><div class="ttl">New character</div>'+gemPill()+'</div><div class="form">'+
-   '<div class="lbl" style="top:0">Look</div><div class="fld desc" style="top:22px;height:76px"></div>'+
-   '<div class="chips" style="top:110px">'+['Realistic','Anime','Cinematic','3D'].map(function(c,i){return '<span class="chip'+(i===0?' on':'')+'">'+c+'</span>';}).join('')+'</div>'+
-   '<div class="btn gen" style="top:154px"><span class="gi">'+ico('spark')+'</span><span class="gl">Generate look</span><span class="free">Free</span></div>'+
-   '<div class="cands" style="top:212px">';
-  for(i=0;i<4;i++)h+='<div class="cand" style="left:'+(i*91)+'px"><div class="emp">'+ico('image')+'</div><div class="shim"></div><div class="ci" style="background-image:url('+cfg.cands[i]+')"></div><div class="ring"></div><div class="ck">'+ico('check')+'</div></div>';
-  h+='</div><div class="lbl" style="top:341px">Name</div><div class="fld name" style="top:363px;height:44px"></div>'+
-   '<div class="lbl" style="top:423px">Personality</div><div class="chips pers" style="top:445px">'+cfg.traits.map(function(c){return '<span class="chip">'+c+'</span>';}).join('')+'</div>'+
-   '<div class="lbl" style="top:533px">Opening scene<span class="sug"></span></div><div class="fld scene" style="top:555px;height:66px"></div>'+
-   '<div class="btn mk" style="top:637px"></div></div>';
+/* create scene: one upload slot that grows, a character card per upload, then the scene */
+function buildCreateScene(id){
+  var cfg=SCENES[id],tm=cfg.tm,U=cfg.uploads,n=U.length+1,s=scr(id),i;
+  var h='<div class="nav"><div class="ibtn">'+ico('x')+'</div><div class="ttl">New scene</div>'+gemPill()+'</div><div class="form">'+
+   '<div class="lbl" style="top:0">Characters</div><div class="hint" style="top:20px">Upload a photo for each character in your scene.</div><div class="slots" style="top:48px">';
+  for(i=0;i<n;i++)h+='<div class="slot" style="left:'+(i*114)+'px"><div class="add">'+ico('plus')+'<span>Add photo</span></div>'+
+    '<div class="si"'+(U[i]?' style="background-image:url('+U[i].img+')"':'')+'></div><div class="sring">'+ringSVG()+'</div><div class="shade"></div><div class="sn">'+(U[i]?U[i].name:'')+'</div></div>';
+  h+='</div><div class="lbl" style="top:211px">Scene</div><div class="fld scn" style="top:233px;height:110px"></div></div>'+
+   '<div class="btn mk" style="left:16px;right:16px;top:463px"></div><div class="lscrim"></div>'+
+   '<div class="sheet psheet"><div class="grab"></div><div class="phd"><span>Cancel</span><b>Recents</b><span class="ghost">Cancel</span></div><div class="pgrid">'+
+     ROLL.map(function(u){return '<div class="pimg" style="background-image:url('+u+')"><div class="ck">'+ico('check')+'</div></div>';}).join('')+'</div></div>'+
+   '<div class="sheet csheet"><div class="grab"></div><div class="chd"><div class="cth"></div><div><h2>New character</h2><p class="sub">Tell us who this is.</p></div></div>'+
+   '<div class="flbl">Name</div><div class="sfld nm"></div><div class="flbl">Personality</div><div class="sfld ps" style="height:72px"></div><div class="btn sv">Save character</div></div>';
   s.innerHTML=h;finishScr(id);
-  var desc=q(s,'.desc'),name=q(s,'.name'),scene=q(s,'.scene'),sug=q(s,'.sug'),gen=q(s,'.gen'),gl=q(s,'.gl'),gi=q(s,'.gi'),mk=q(s,'.mk');
-  var cands=qa(s,'.cand'),pers=qa(s,'.pers .chip');
+  var slots=qa(s,'.slot'),scn=q(s,'.scn'),mk=q(s,'.mk'),lscrim=q(s,'.lscrim'),ps=q(s,'.psheet'),cs=q(s,'.csheet');
+  var pimgs=qa(ps,'.pimg'),cth=q(cs,'.cth'),nm=q(cs,'.nm'),pf=q(cs,'.ps'),sv=q(cs,'.sv');
+  function field(e,t,tapT,a,b,str,endT,ph){
+    var foc=t>=tapT&&t<endT,v=typed(t,a,b,str),car=(foc&&((t>=a&&t<=b)||blink(t)))?'<span class="caret"></span>':'';
+    setH(e,v?esc(v)+car:car+'<span class="ph">'+ph+'</span>');e.classList.toggle('on',foc);
+  }
   SCR[id].update=function(t){
-    var foc=t>=tm.focus&&t<tm.kbDown, d=typed(t,tm.typeA,tm.typeB,cfg.desc), typing=t>=tm.typeA&&t<=tm.typeB;
-    var car=(foc&&(typing||blink(t)))?'<span class="caret"></span>':'';
-    setH(desc,d?esc(d)+car:car+'<span class="ph">Describe their look...</span>');desc.classList.toggle('on',foc);
-    var genning=t>=tm.gen+.05&&t<tm.cands;
-    setH(gi,genning?'<div class="spin"></div>':ico('spark'));setT(gl,genning?'Generating...':(t>=tm.cands?'Regenerate':'Generate look'));
-    cands.forEach(function(c,i){
-      var shim=c.children[1],img=c.children[2],ring=c.children[3],ck=c.children[4],emp=c.children[0];
-      css(emp,'opacity',t<tm.gen?'1':'0');
-      var sv=win(t,tm.gen,tm.cands+.5,.15,.3);css(shim,'opacity',String(sv));
-      if(sv>0)css(shim,'backgroundPosition',(100-(((t-tm.gen)/1.1)%1)*100).toFixed(1)+'% 0');
-      css(img,'opacity',String(pr(t,tm.cands+i*.09,.3,eOut)));
-      var sel=pr(t,tm.pick,.2,eOut);
-      if(i===cfg.pick){css(ring,'opacity',String(sel));css(ck,'opacity',String(sel));css(c,'opacity','1');}
-      else{css(ring,'opacity','0');css(ck,'opacity','0');css(c,'opacity',String(1-.55*sel));}
+    slots.forEach(function(sl,i){
+      var u=U[i],appear=i===0?1:pr(t,U[i-1].tm.sheetB+.3,.3,eOut);
+      css(sl,'opacity',String(appear));css(sl,'transform','scale('+lerp(.9,1,appear).toFixed(4)+')');
+      var add=sl.children[0],si=sl.children[1],ring=sl.children[2],shade=sl.children[3],sn=sl.children[4];
+      if(!u){css(add,'opacity','1');return;}
+      var up=t>=u.tm.upA,g=pr(t,u.tm.upA,u.tm.upB-u.tm.upA),done=pr(t,u.tm.upB,.25,eOut);
+      css(add,'opacity',up?'0':'1');
+      css(si,'opacity',up?String(lerp(.4,1,done)):'0');
+      css(ring,'opacity',String(up?1-done:0));q(ring,'.rp').setAttribute('stroke-dashoffset',(150.8*(1-g)).toFixed(2));
+      var named=pr(t,u.tm.save+.1,.25,eOut);css(shade,'opacity',String(named));css(sn,'opacity',String(named));
     });
-    var nf=t>=tm.nameTap&&t<tm.kbDown2, n=typed(t,tm.nameA,tm.nameB,cfg.name), ntyp=t>=tm.nameA&&t<=tm.nameB;
-    var ncar=(nf&&(ntyp||blink(t)))?'<span class="caret"></span>':'';
-    setH(name,n?esc(n)+ncar:ncar+'<span class="ph">Give them a name</span>');name.classList.toggle('on',nf);
-    pers.forEach(function(c,i){var k=cfg.picks.indexOf(i);c.classList.toggle('on',k>=0&&t>=tm.chips[k]);});
-    var sc=typed(t,tm.sceneA,tm.sceneB,cfg.scene);
-    setH(scene,sc?esc(sc):'<span class="ph">Where does your story start?</span>');
-    css(sug,'opacity',String(pr(t,tm.sceneA,.2)));setT(sug,'Suggested');
+    field(scn,t,tm.sceneTap,tm.sceneA,tm.sceneB,cfg.scene,tm.kbDown,'Describe the scene: where you are, what is happening...');
     var making=t>=tm.create+.08;
-    setH(mk,making?'<div class="spin"></div><span>Creating '+cfg.name+'...</span>':'<span>Create character</span>');
+    setH(mk,making?'<div class="spin"></div><span>Creating scene...</span>':'<span>Create Scene</span><span class="bcost">'+cfg.cost+' '+gem()+'</span>');
+    css(mk,'opacity',t>=tm.sceneB?'1':'.35');
+    var pv=0,cv=0,cu=null,kb=kbVis(t)*257;
+    U.forEach(function(u){
+      var a=win(t,u.tm.slot+.1,u.tm.pickT+.4,.35,.28);if(a>pv)pv=a;
+      if(a>0)pimgs.forEach(function(p,j){css(p.children[0],'opacity',(j===u.pick&&t>=u.tm.pickT)?'1':'0');});
+      var b=win(t,u.tm.sheetA,u.tm.sheetB+.3,.35,.28);if(b>cv){cv=b;cu=u;}
+    });
+    css(ps,'transform','translateY('+((1-pv)*(ps.offsetHeight+30)).toFixed(2)+'px)');css(ps,'visibility',pv>0?'visible':'hidden');
+    css(cs,'transform','translateY('+((1-cv)*(cs.offsetHeight+30)-(cv>0?kb:0)).toFixed(2)+'px)');css(cs,'visibility',cv>0?'visible':'hidden');
+    css(lscrim,'opacity',(Math.max(pv,cv)*.55).toFixed(3));
+    if(cu){
+      css(cth,'backgroundImage','url('+cu.img+')');
+      field(nm,t,cu.tm.nameTap,cu.tm.nameA,cu.tm.nameB,cu.name,cu.tm.persTap,'Give them a name');
+      field(pf,t,cu.tm.persTap,cu.tm.persA,cu.tm.persB,cu.pers,cu.tm.save,'How do they talk, act, flirt, argue?');
+    }
   };
-  tap(tm.focus,function(){return desc;});
-  tap(tm.gen,function(){return gen;});
-  tap(tm.pick,function(){return cands[cfg.pick];});
-  tap(tm.nameTap,function(){return name;});
-  cfg.picks.forEach(function(pi,k){tap(tm.chips[k],function(){return pers[pi];});});
+  U.forEach(function(u,i){
+    tap(u.tm.slot,function(){return slots[i];});
+    tap(u.tm.pickT,function(){return pimgs[u.pick];});
+    tap(u.tm.nameTap,function(){return nm;});
+    tap(u.tm.persTap,function(){return pf;});
+    tap(u.tm.save,function(){return sv;});
+  });
+  tap(tm.sceneTap,function(){return scn;});
   tap(tm.create,function(){return mk;});
 }
 
-/* character page */
-function buildChar(id){
-  var cfg=CHARS[id],s=scr(id);
-  var h='<div class="hero" style="background-image:url('+cfg.img+')"></div><div class="cbody">'+
+/* scene page */
+function buildScenePage(id){
+  var cfg=PAGES[id],s=scr(id),c=cfg.cast.map(function(k){return WHO[k];}),w=SW/c.length;
+  var h='<div class="hero">'+c.map(function(x,i){return '<div class="hh" style="left:'+(i*w)+'px;width:'+w+'px;background-image:url('+x.img+')"></div>';}).join('')+'</div><div class="cbody">'+
    '<div class="cback">'+ico('back')+'</div><div class="cback cedit">'+ico('pencil')+'</div>'+
-   '<div class="cname">'+cfg.name+'</div><div class="cchips">'+cfg.traits.map(function(c){return '<span>'+c+'</span>';}).join('')+'</div>'+
-   '<div class="cbio">'+cfg.bio+'</div><div class="chead"><b>Chats</b><div class="pillbtn">'+ico('plus')+'New chat</div></div>'+
-   '<div class="empty"><p>Start your first story with '+cfg.name+'.</p><div class="btn">'+ico('chat')+'Start chat</div></div><div class="rows">';
-  cfg.rows.forEach(function(r){h+='<div class="row"><div class="th" style="'+(r.th?'background-image:url('+r.th+')':'')+'">'+(r.th?'':'')+'</div><div class="tx"><div class="t1"><span>'+r.title+'</span><i></i></div><div class="t2">'+act(r.prev)+'</div></div></div>';});
+   '<div class="cname">'+cfg.title+'</div><div class="cchips">'+c.map(function(x){return '<span><i style="background-image:url('+x.img+')"></i>'+x.name+'</span>';}).join('')+'</div>'+
+   '<div class="cbio">'+cfg.scene+'</div><div class="chead"><b>Chats</b><div class="pillbtn">'+ico('plus')+'New chat</div></div>'+
+   '<div class="empty"><p>Start your first chat in this scene.</p><div class="btn">'+ico('chat')+'Start chat</div></div><div class="rows">';
+  cfg.rows.forEach(function(r){h+='<div class="row"><div class="th" style="'+(r.th?'background-image:url('+r.th+')':'')+'"></div><div class="tx"><div class="t1"><span>'+r.title+'</span><i></i></div><div class="t2">'+act(r.prev)+'</div></div></div>';});
   h+='</div></div>';
   s.innerHTML=h;finishScr(id);
   qa(s,'.row .th').forEach(function(th,i){if(!cfg.rows[i].th){th.style.display='grid';th.style.placeItems='center';th.style.color='var(--muted)';th.innerHTML=ico('chat');th.firstChild.style.width='20px';}});
@@ -602,15 +679,22 @@ function msgHTML(m){
     '<div class="vtag">'+ico('video')+'<span>0:06</span></div><div class="vplay">'+ico('play')+'</div><div class="vtime">0:00</div><div class="vbar"><i></i></div></div>';
   return '';
 }
+function whoWrap(m,inner,group){
+  if(!group||!m.who)return inner;
+  var w=WHO[m.who];
+  return '<div class="gav" style="background-image:url('+w.img+')"></div><div class="gcol">'+(m.k==='typing'?'':'<span class="gname">'+w.name+'</span>')+inner+'</div>';
+}
 function buildChat(id){
-  var cfg=CHATS[id],s=scr(id);
-  var h='<div class="cnav"><div class="ibtn back">'+ico('back')+'</div><div class="av" style="background-image:url('+cfg.av+');background-position:center 22%"></div><div class="who"><b>'+cfg.name+'</b><span>'+cfg.sub+'</span></div>'+gemPill()+'</div>'+
+  var cfg=CHATS[id],s=scr(id),cast=cfg.cast.map(function(k){return WHO[k];});
+  var avs=cast.length>1?'<div class="avs">'+cast.map(function(c){return '<div class="av" style="background-image:url('+c.img+');background-position:center 22%"></div>';}).join('')+'</div>':
+    '<div class="av" style="background-image:url('+cast[0].img+');background-position:center 22%"></div>';
+  var h='<div class="cnav"><div class="ibtn back">'+ico('back')+'</div>'+avs+'<div class="who"><b>'+cfg.name+'</b><span>'+cfg.sub+'</span></div>'+gemPill()+'</div>'+
     '<div class="tv"><div class="col"></div></div>';
   if(cfg.tray)h+='<div class="tray"><div class="opt">'+ico('image')+'<span>Photo</span><span class="cost">10 '+gem()+'</span></div><div class="sep"></div><div class="opt">'+ico('video')+'<span>Video</span><span class="cost">100 '+gem()+'</span></div></div>';
   h+='<div class="ibar"><div class="pl">'+ico('plus')+'</div><div class="inp"><span class="it"></span></div><div class="snd">'+ico('up')+'</div></div>';
   s.innerHTML=h;finishScr(id);
   var col=q(s,'.col'),tv=q(s,'.tv'),ibar=q(s,'.ibar'),it=q(s,'.it'),inp=q(s,'.inp'),tray=q(s,'.tray');
-  var M=cfg.msgs.map(function(m){var d=el('div','msg'+((m.k==='me'||m.k==='req')?' me':''),msgHTML(m));col.appendChild(d);return {m:m,el:d,h:0};});
+  var M=cfg.msgs.map(function(m){var g=cfg.group&&m.who;var d=el('div','msg'+((m.k==='me'||m.k==='req')?' me':'')+(g?' g':''),whoWrap(m,msgHTML(m),cfg.group));col.appendChild(d);return {m:m,el:d,h:0};});
   SCR[id].measure=function(){M.forEach(function(x){x.h=x.el.offsetHeight;});};
   SCR[id].update=function(t){
     var kb=kbVis(t)*257;
@@ -637,7 +721,7 @@ function buildChat(id){
         if(m.k==='photo'){var im=q(x.el,'.im');css(im,'opacity',String(rv));css(im,'filter','blur('+((1-rv)*14).toFixed(2)+'px)');}
         else{
           var f1=q(x.el,'.f1'),f2=q(x.el,'.f2'),pl=q(x.el,'.vplay'),bar=q(x.el,'.vbar i'),tm=q(x.el,'.vtime'),tag=q(x.el,'.vtag');
-          var el1=clamp(t-m.playA,0,m.playD),playing=t>=m.playA&&t<m.playA+m.playD;
+          var el1=clamp(t-m.playA,0,m.playD);
           css(f1,'opacity',String(rv*(1-pr(t,m.playA+3,.5,eIO))));css(f1,'filter','blur('+((1-rv)*14).toFixed(2)+'px)');
           css(f1,'transform','scale('+lerp(1.06,1.2,pr(t,m.playA,3.5,eIO)).toFixed(4)+') translateY('+lerp(0,-10,pr(t,m.playA,3.5,eIO)).toFixed(2)+'px)');
           css(f2,'opacity',String(pr(t,m.playA+3,.5,eIO)));
@@ -666,10 +750,10 @@ function buildChat(id){
 
 /* chats inbox */
 var GROUPS=[
- {name:'Rafe',av:IMG.rafe,pos:'center 18%',size:'cover',open:1,time:'now',chats:[{title:'Kitchen after close',prev:"*slides a plate across* Whatever you're brave enough to try.",time:'now',dot:1}]},
- {name:'Nova',av:IMG.nova,pos:'center 22%',size:'cover',open:1,time:'2m',chats:[{title:'Road trip',prev:'Golden hour looks good on us.',time:'2m',th:IMG.road2},{title:'Beach bonfire',prev:"*pulls the blanket tighter* Don't show anyone.",time:'9m',th:IMG.bonfire}]},
+ {name:'Mila',avs:[IMG.mila],open:1,time:'now',chats:[{title:'Rooftop bar',prev:'*smirks* First request is free. The second costs a dance.',time:'now',dot:1}]},
+ {name:'Nova &amp; Rafe',avs:[IMG.nova,IMG.rafe],open:1,time:'2m',chats:[{title:'Road trip',prev:'Golden hour looks good on us.',time:'2m',th:IMG.road2},{title:'Beach bonfire',prev:"*pulls the blanket tighter* Don't show anyone.",time:'9m',th:IMG.bonfire}]},
  {name:'Sienna',av:IMG.sienna,pos:'50% 12%',size:'210%',openAt:INBOX.openAt,time:'1h',chats:[{title:'Rooftop party',prev:"You're late. Again.",time:'1h',dot:1},{title:'Lake house weekend',prev:'*tosses you a towel* Last one in cooks dinner.',time:'Sat'},{title:'Study date',prev:'Focus. Or at least pretend to.',time:'Thu'}]},
- {name:'Elena',av:IMG.elena,pos:'46% 16%',size:'220%',time:'Yesterday',chats:[{title:'Rome, 1962',prev:'*adjusts her sunglasses* Ciao. You must be the new driver.'},{}]},
+ {name:'Elena',av:IMG.elena,pos:'46% 16%',size:'220%',time:'Yesterday',chats:[{title:'Rome, 1962',prev:'*adjusts her sunglasses* Ciao. You must be the new driver.'},{title:'Vineyard',prev:'Try this one. No, the other one.'}]},
  {name:'Marco',av:IMG.marco,pos:'50% 22%',size:'210%',time:'Mon',chats:[{title:'Gym rivals',prev:'Spot me or step aside.'}]},
  {name:'Scarlett',av:IMG.scarlett,pos:'44% 22%',size:'220%',time:'Sun',chats:[{title:'Masquerade',prev:'*lowers her mask* Took you long enough to find me.'}]}
 ];
@@ -678,7 +762,9 @@ function buildInbox(){
   var h='<div class="hhead"><div class="brand">Chats</div>'+gemPill()+'</div><div class="search">'+ico('search')+'<span>Search chats</span></div><div class="ilist">';
   GROUPS.forEach(function(g){
     var last=g.chats[0];
-    h+='<div class="grp"><div class="gh"><div class="av" style="background-image:url('+g.av+');background-position:'+g.pos+';background-size:'+g.size+'"></div><div class="tx"><b>'+g.name+'</b><span>'+act(last.prev)+'</span></div>'+
+    var av=g.avs?(g.avs.length>1?'<div class="avs">'+g.avs.map(function(u){return '<i style="background-image:url('+u+')"></i>';}).join('')+'</div>':'<div class="av" style="background-image:url('+g.avs[0]+');background-position:center 22%"></div>'):
+      '<div class="av" style="background-image:url('+g.av+');background-position:'+g.pos+';background-size:'+g.size+'"></div>';
+    h+='<div class="grp"><div class="gh">'+av+'<div class="tx"><b>'+g.name+'</b><span>'+act(last.prev)+'</span></div>'+
       '<div class="meta"><span>'+g.time+'</span><span class="cnt">'+g.chats.length+'</span></div></div>';
     if(g.open||g.openAt)g.chats.forEach(function(c){h+='<div class="ch">'+(c.dot?'<span class="dot"></span>':'')+'<div class="th" style="'+(c.th?'background-image:url('+c.th+')':'')+'">'+(c.th?'':ico('chat'))+'</div><div class="tx"><div class="t1"><span>'+c.title+'</span><i>'+c.time+'</i></div><div class="t2">'+act(c.prev)+'</div></div></div>';});
     h+='</div>';
@@ -721,12 +807,12 @@ function updateKB(t){
 var SHT={};
 function buildSheets(){
   scrimEl=el('div','');scrimEl.id='scrim';screen.appendChild(scrimEl);
-  var n=el('div','sheet','<div class="grab"></div><h2>New chat with Nova</h2><p class="sub">Pick where the story starts.</p>'+
+  var n=el('div','sheet','<div class="grab"></div><h2>New chat in this scene</h2><p class="sub">Same cast. Pick where the story starts.</p>'+
     '<div class="chips" style="position:relative;margin:18px 0 22px">'+['Road trip','Rainy night in','Coffee shop','Stargazing','Write your own'].map(function(c){return '<span class="chip">'+c+'</span>';}).join('')+'</div><div class="btn">Start chat</div>');
   var a=el('div','sheet','<div class="grab"></div><h2>Not enough gems</h2><p class="sub">A video costs 100 gems. You have <span class="gn">74</span>.</p><div style="height:22px"></div>'+
     '<div class="btn">'+gem()+'Get gems</div><div class="txtbtn">Not now</div>');
   var sh=el('div','sheet','<div class="grab"></div><h2>Get gems</h2><div class="bal">Balance '+gem()+'<b class="gn">74</b></div>'+
-    '<div class="costs"><div>'+ico('image')+'Photo<span class="cost">10 '+gem()+'</span></div><div>'+ico('video')+'Video<span class="cost">100 '+gem()+'</span></div></div>'+
+    '<div class="costs">'+[['spark','Scene',20],['image','Photo',10],['video','Video',100]].map(function(c){return '<div><span class="ct">'+ico(c[0])+c[1]+'</span><span class="cost">'+c[2]+' '+gem()+'</span></div>';}).join('')+'</div>'+
     '<div class="pack">'+gem()+'<div class="amt">100<small>Starter</small></div><div class="price">$1.99</div></div>'+
     '<div class="pack hot"><span class="badge">Most popular</span>'+gem()+'<div class="amt">550<small><span class="bonus">+50 bonus</span> included</small></div><div class="price">$9.99</div></div>'+
     '<div class="pack">'+gem()+'<div class="amt">1,200<small>Plenty of videos</small></div><div class="price">$19.99</div></div>'+
@@ -765,7 +851,7 @@ function buildMisc(){
 function updateMisc(t){
   var tv=0,tt=null;TOASTS.forEach(function(x){var v=win(t,x.a,x.b,.3,.25);if(v>tv){tv=v;tt=x;}});
   css(toastEl,'opacity',String(tv));
-  if(tt){setH(toastEl,'<span class="tav" style="background-image:url('+tt.img+')"></span><span>'+tt.name+' is ready to chat</span>');
+  if(tt){setH(toastEl,'<span class="tav" style="background-image:url('+tt.img+')"></span><span>'+tt.text+'</span>');
     css(toastEl,'transform','translate(-50%,'+((1-tv)*10).toFixed(2)+'px)');}
   var gv=0,ge=null;GEMEV.forEach(function(e){var v=win(t,e[0],e[0]+1.3,.2,.4);if(v>gv){gv=v;ge=e;}});
   css(gfloatEl,'opacity',String(gv));
@@ -831,7 +917,7 @@ function buildCaps(){
   CAPS.forEach(function(c){var d=el('div','capx',c[1]?'<h1'+(c[3]?' class="brandcap"':'')+'>'+c[1]+'</h1><p>'+c[2]+'</p>':'');cap.appendChild(d);capEls.push(d);});
   endEl=el('div','');endEl.id='end';
   endEl.innerHTML='<div class="eb">'+gem()+'<h1>Any Character AI</h1></div><p>Create anyone. Chat about anything.</p><div class="etiles">'+
-    [['Rafe',IMG.rafe,''],['Nova',IMG.nova,''],['Photo',IMG.bonfire,'image'],['Video',IMG.road2,'video']].map(function(x,i){return '<div class="et" style="left:'+(i*246.67)+'px;background-image:url('+x[1]+')"><span>'+(x[2]?ico(x[2]):'')+x[0]+'</span></div>';}).join('')+'</div>';
+    [['Nova',IMG.nova,''],['Rafe',IMG.rafe,''],['Mila',IMG.mila,''],['Video',IMG.road2,'video']].map(function(x,i){return '<div class="et" style="left:'+(i*246.67)+'px;background-image:url('+x[1]+')"><span>'+(x[2]?ico(x[2]):'')+x[0]+'</span></div>';}).join('')+'</div>';
   stage.appendChild(endEl);
 }
 function updateCaps(t){
@@ -888,8 +974,8 @@ function init(){
   stage=document.getElementById('stage');phone=document.getElementById('phone');screen=document.getElementById('screen');
   phone.style.transform='scale(1.8)';
   q(screen,'#sbar .sicons').innerHTML=SBICONS;
-  buildHome();buildCreate('cNova');buildCreate('cRafe');buildChar('chNova');buildChar('chRafe');
-  buildChat('chat1');buildChat('chat2');buildChat('chatR');buildInbox();
+  buildHome();buildCreateScene('cS1');buildCreateScene('cS2');buildScenePage('sc1');buildScenePage('sc2');
+  buildChat('chat1');buildChat('chat2');buildChat('chatM');buildInbox();
   buildKB();buildSheets();buildMisc();buildCaps();
   fit();addEventListener('resize',fit);
   var ready=Promise.all([document.fonts?document.fonts.ready:Promise.resolve(),waitImages()]).then(function(){
