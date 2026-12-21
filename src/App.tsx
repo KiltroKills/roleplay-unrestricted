@@ -498,6 +498,9 @@ export function App() {
           : label);
       const isNameTitle = !customTitle && !sceneText.trim();
 
+      const tagline =
+        (sceneText.trim() || chars[0].persona || '').split(/(?<=[.!?])\s/)[0].trim() || undefined;
+
       const newChat: ChatThread = {
         id,
         title,
@@ -505,6 +508,7 @@ export function App() {
         characterIds: chars.map((c) => c.id),
         avatars: chars.slice(0, 2).map((c) => c.face),
         scene: sceneText || DEFAULT_SCENE,
+        tagline,
         preview: `${chars[0].name}: Starting scene...`,
         timestamp: 'Now',
         section: 'today',
@@ -521,8 +525,7 @@ export function App() {
         isGroup: chars.length > 1,
         groupCount: chars.length > 1 ? chars.length : undefined,
         searchNames: names.join(' '),
-        tagline:
-          (sceneText.trim() || chars[0].persona || '').split(/(?<=[.!?])\s/)[0].trim() || undefined,
+        tagline,
       };
 
       setState((prev) => ({
@@ -762,6 +765,14 @@ export function App() {
 
   const currentSceneTitle = activeChat?.title || 'Terrace reunion';
   const currentSceneSummary = activeChat?.scene || DEFAULT_SCENE;
+  const activeChatDescription = activeChat
+    ? (activeChat.homeTileId
+        ? state.tiles.find((t) => t.id === activeChat.homeTileId)?.tagline
+        : undefined) ||
+      activeChat.tagline ||
+      activeChat.scene.split(/(?<=[.!?])\s/)[0]?.trim() ||
+      undefined
+    : undefined;
 
   return (
     <div className="app-shell">
@@ -835,6 +846,7 @@ export function App() {
 
         <ChatView
           chat={activeChat}
+          description={activeChatDescription}
           charactersById={charactersById}
           gems={displayGems}
           gemPulseKey={gemPulseKey}

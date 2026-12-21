@@ -56,7 +56,7 @@ export function HomeView({
       <div className="home-scroll">
         {/* Mobile header: wordmark + gem pill */}
         <header className="home-topbar">
-          <h1 className="wordmark">Any Character AI</h1>
+          <h1 className="wordmark">(anycharacter.ai)</h1>
           <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShop} />
         </header>
 

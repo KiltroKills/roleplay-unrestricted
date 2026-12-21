@@ -122,7 +122,7 @@ export function ShopSheets({
                 <GemIcon />
                 <div>
                   <b>{selectedPack.label}</b>
-                  <span>Any Character AI</span>
+                  <span>anycharacter.ai</span>
                 </div>
                 <span className="amt">{selectedPack.price}</span>
               </div>

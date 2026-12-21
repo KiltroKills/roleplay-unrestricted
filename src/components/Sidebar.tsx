@@ -116,7 +116,7 @@ export function Sidebar({
             className="wordmark-btn"
             onClick={() => onSelectTab('home')}
           >
-            <span className="wordmark">Any Character AI</span>
+            <span className="wordmark">(anycharacter.ai)</span>
           </button>
           <button
             type="button"

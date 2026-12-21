@@ -44,6 +44,7 @@ export interface ChatThread {
   characterIds: string[];
   avatars: string[];
   scene: string;
+  tagline?: string;
   messages: ChatMessage[];
   preview: string;
   timestamp: string;

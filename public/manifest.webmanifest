@@ -1,6 +1,6 @@
 {
-  "name": "Any Character AI",
-  "short_name": "Any Character",
+  "name": "anycharacter.ai",
+  "short_name": "anycharacter.ai",
   "start_url": "./",
   "display": "minimal-ui",
   "background_color": "#000000",

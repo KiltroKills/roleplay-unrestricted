@@ -8,6 +8,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Onest";
+  src: url("../assets/onest.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --color-canvas: #000000;
   --color-sidebar: #0b0c0e;
@@ -20,6 +28,7 @@
   --color-danger: #ff7b72;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --font-name: "Albert Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-brand: "Onest", -apple-system, BlinkMacSystemFont, sans-serif;
   --radius-card: 0px;
   --radius-pill: 9999px;
 }
@@ -49,6 +58,7 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
   --name-font: "Albert Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --brand-font: "Onest", -apple-system, BlinkMacSystemFont, sans-serif;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
 }
 

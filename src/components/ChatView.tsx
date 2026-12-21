@@ -9,6 +9,7 @@ import { cn } from '../lib/cn';
 
 interface ChatViewProps {
   chat: ChatThread | null;
+  description?: string;
   charactersById: Record<string, Character>;
   gems: number;
   gemPulseKey: number;
@@ -222,6 +223,7 @@ function MediaCard({
 
 export function ChatView({
   chat,
+  description,
   charactersById,
   gems,
   gemPulseKey,
@@ -318,6 +320,11 @@ export function ChatView({
                 );
               })}
             </div>
+            {description && (
+              <span className="ch-desc" title={description}>
+                {description}
+              </span>
+            )}
           </div>
 
           <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShop} />
