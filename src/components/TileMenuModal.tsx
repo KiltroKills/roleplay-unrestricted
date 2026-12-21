@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { HomeTile, MediaItem } from '../types';
+import type { ChatThread, HomeTile, MediaItem } from '../types';
 import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { LANGUAGES } from '../data/seed';
@@ -8,6 +8,8 @@ import { cn } from '../lib/cn';
 interface TileMenuModalProps {
   tile: HomeTile | null;
   confirmDelete: boolean;
+  removeChat: ChatThread | null;
+  renameChat: ChatThread | null;
   renameOpen: boolean;
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
   currentLanguage: string;
@@ -16,9 +18,12 @@ interface TileMenuModalProps {
   onOpenRename: () => void;
   onCloseRename: () => void;
   onConfirmRename: (tileId: string, nextLabel: string) => void;
+  onConfirmRenameChat: (chatId: string, nextTitle: string) => void;
   onOpenDeleteConfirm: () => void;
   onCloseDeleteConfirm: () => void;
   onConfirmDelete: (tileId: string) => void;
+  onCloseRemoveChat: () => void;
+  onConfirmRemoveChat: (chatId: string) => void;
   onDuplicateTile: (tileId: string) => void;
   onCloseSettingsModal: () => void;
   onSelectLanguage: (lang: string) => void;
@@ -30,6 +35,8 @@ interface TileMenuModalProps {
 export function TileMenuModal({
   tile,
   confirmDelete,
+  removeChat,
+  renameChat,
   renameOpen,
   settingsModal,
   currentLanguage,
@@ -38,9 +45,12 @@ export function TileMenuModal({
   onOpenRename,
   onCloseRename,
   onConfirmRename,
+  onConfirmRenameChat,
   onOpenDeleteConfirm,
   onCloseDeleteConfirm,
   onConfirmDelete,
+  onCloseRemoveChat,
+  onConfirmRemoveChat,
   onDuplicateTile,
   onCloseSettingsModal,
   onSelectLanguage,
@@ -50,11 +60,24 @@ export function TileMenuModal({
 }: TileMenuModalProps) {
   const [renameValue, setRenameValue] = useState('');
 
+  const isRenameVisible = renameOpen && (!!tile || !!renameChat);
+
   useEffect(() => {
-    if (renameOpen && tile) {
-      setRenameValue(tile.label.replace(/^"|"$/g, ''));
+    if (renameOpen) {
+      const current = tile?.label ?? renameChat?.title ?? '';
+      setRenameValue(current.replace(/^"|"$/g, ''));
     }
-  }, [renameOpen, tile]);
+  }, [renameOpen, tile, renameChat]);
+
+  const submitRename = () => {
+    const trimmed = renameValue.trim();
+    if (!trimmed) return;
+    if (tile) {
+      onConfirmRename(tile.id, trimmed);
+    } else if (renameChat) {
+      onConfirmRenameChat(renameChat.id, trimmed);
+    }
+  };
 
   const thumbSrc = tile?.photos[0] || '';
   const thumbDims = getImageDims(thumbSrc);
@@ -152,21 +175,56 @@ export function TileMenuModal({
         </div>
       </div>
 
+      {/* Remove Chat Confirmation Alert (from Chat header) */}
+      <div
+        className={cn('scrim', !!removeChat && 'on')}
+        style={{ zIndex: 50 }}
+        aria-hidden="true"
+        onClick={onCloseRemoveChat}
+      />
+      <div
+        className={cn('alert-dialog', !!removeChat && 'on')}
+        style={{ zIndex: 51 }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="rm-chat-alert-title"
+        aria-hidden={!removeChat}
+        inert={!removeChat}
+        data-slot="remove-chat-alert"
+      >
+        <h3 id="rm-chat-alert-title">
+          {removeChat ? `Remove ${removeChat.title}?` : 'Remove chat?'}
+        </h3>
+        <p>This chat and its messages will be removed. This can&apos;t be undone.</p>
+        <div className="al-btns">
+          <button type="button" onClick={onCloseRemoveChat}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="red"
+            onClick={() => removeChat && onConfirmRemoveChat(removeChat.id)}
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+
       {/* Rename Chat Dialog */}
       <div
-        className={cn('scrim', renameOpen && 'on')}
+        className={cn('scrim', isRenameVisible && 'on')}
         style={{ zIndex: 50 }}
         aria-hidden="true"
         onClick={onCloseRename}
       />
       <div
-        className={cn('alert-dialog', renameOpen && 'on')}
+        className={cn('alert-dialog', isRenameVisible && 'on')}
         style={{ zIndex: 51 }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="rename-alert-title"
-        aria-hidden={!renameOpen}
-        inert={!renameOpen}
+        aria-hidden={!isRenameVisible}
+        inert={!isRenameVisible}
         data-slot="rename-dialog"
       >
         <h3 id="rename-alert-title">Rename Chat</h3>
@@ -181,8 +239,8 @@ export function TileMenuModal({
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && tile && renameValue.trim()) {
-                onConfirmRename(tile.id, renameValue.trim());
+              if (e.key === 'Enter') {
+                submitRename();
               }
             }}
           />
@@ -195,7 +253,7 @@ export function TileMenuModal({
             type="button"
             className="strong"
             disabled={renameValue.trim().length === 0}
-            onClick={() => tile && renameValue.trim() && onConfirmRename(tile.id, renameValue.trim())}
+            onClick={submitRename}
           >
             Save
           </button>

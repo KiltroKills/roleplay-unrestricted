@@ -10,6 +10,7 @@ interface AddCharacterFlowProps {
   previousUploads: Character[];
   onCloseAll: () => void;
   onChooseLibrary: () => void;
+  onBackToSource: () => void;
   onChooseUploads: () => void;
   onCreateCharacter: (char: Character) => void;
   onPickUploads: (chars: Character[]) => void;
@@ -21,6 +22,7 @@ export function AddCharacterFlow({
   previousUploads,
   onCloseAll,
   onChooseLibrary,
+  onBackToSource,
   onChooseUploads,
   onCreateCharacter,
   onPickUploads,
@@ -34,17 +36,30 @@ export function AddCharacterFlow({
   const [pickedIds, setPickedIds] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const personaRef = useRef<HTMLTextAreaElement>(null);
+  const directFileUploadRef = useRef(false);
 
   useEffect(() => {
     if (mode === 'picker') {
+      if (directFileUploadRef.current) {
+        directFileUploadRef.current = false;
+      } else {
+        setStep('recents');
+        setSelectedPhoto('');
+        setCharName('');
+        setCharPersona('');
+        setFadeTop(false);
+        setFadeBottom(false);
+      }
+    } else if (mode === 'uploads') {
+      setPickedIds([]);
+    } else if (mode === 'closed') {
+      directFileUploadRef.current = false;
       setStep('recents');
       setSelectedPhoto('');
       setCharName('');
       setCharPersona('');
       setFadeTop(false);
       setFadeBottom(false);
-    } else if (mode === 'uploads') {
-      setPickedIds([]);
     }
   }, [mode]);
 
@@ -65,13 +80,26 @@ export function AddCharacterFlow({
     setStep('details');
   };
 
+  const handleOpenFileSelector = () => {
+    fileInputRef.current?.click();
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        handleSelectPhoto(reader.result);
+        setSelectedPhoto(reader.result);
+        setCharName('');
+        setCharPersona('');
+        setFadeTop(false);
+        setFadeBottom(false);
+        setStep('details');
+        if (mode !== 'picker') {
+          directFileUploadRef.current = true;
+          onChooseLibrary();
+        }
       }
     };
     reader.readAsDataURL(file);
@@ -108,6 +136,15 @@ export function AddCharacterFlow({
 
   return (
     <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        aria-label="Upload a photo"
+        onChange={handleFileUpload}
+      />
+
       {/* Source Selection Sheet */}
       <div
         className={cn('scrim', mode === 'source' && 'on')}
@@ -134,7 +171,7 @@ export function AddCharacterFlow({
           </div>
 
           <div className="src-list">
-            <button type="button" className="src-row" onClick={onChooseLibrary}>
+            <button type="button" className="src-row" onClick={handleOpenFileSelector}>
               <span className="src-ic">
                 <Icon name="image" />
               </span>
@@ -185,14 +222,6 @@ export function AddCharacterFlow({
         data-slot="picker-sheet"
       >
         <div className="grabber" aria-hidden="true" />
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          aria-label="Upload a photo"
-          onChange={handleFileUpload}
-        />
         <div className="picker-viewport">
           <div className={cn('picker-track', step === 'details' && 'step2')}>
             {/* Panel 1: Recents Photo Grid */}
@@ -250,7 +279,7 @@ export function AddCharacterFlow({
                 <button
                   type="button"
                   className="nav-btn"
-                  onClick={() => setStep('recents')}
+                  onClick={onBackToSource}
                 >
                   Back
                 </button>

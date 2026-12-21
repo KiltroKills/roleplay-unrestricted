@@ -166,12 +166,6 @@ export function HomeView({
                       <span className="tile-name" title={tile.label}>
                         {tile.label}
                       </span>
-                      {tile.isGroup && (tile.groupCount ?? 0) > 0 && (
-                        <span className="tile-count" aria-hidden="true">
-                          <Icon name="users" />
-                          {tile.groupCount}
-                        </span>
-                      )}
                       {tile.tagline && (
                         <span className="tile-tag" title={tile.tagline}>
                           {tile.tagline}

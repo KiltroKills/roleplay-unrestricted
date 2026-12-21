@@ -17,6 +17,7 @@ import {
   DEFAULT_SCENE,
   generateOpeningLine,
   generateReply,
+  getRestartMessagesForChat,
   SILHOUETTES,
 } from './data/seed';
 import { formatTileLabel } from './lib/format';
@@ -76,6 +77,8 @@ export function App() {
   // Tile options, delete alert, rename dialog, settings modals, lightbox
   const [menuTileId, setMenuTileId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [removeChatId, setRemoveChatId] = useState<string | null>(null);
+  const [renameChatId, setRenameChatId] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [settingsModal, setSettingsModal] = useState<
     'account' | 'language' | 'privacy' | 'help' | 'signout' | null
@@ -152,6 +155,16 @@ export function App() {
     [menuTileId, state.tiles],
   );
 
+  const removeChat = useMemo(
+    () => (removeChatId ? state.chats.find((c) => c.id === removeChatId) ?? null : null),
+    [removeChatId, state.chats],
+  );
+
+  const renameChat = useMemo(
+    () => (renameChatId ? state.chats.find((c) => c.id === renameChatId) ?? null : null),
+    [renameChatId, state.chats],
+  );
+
   const currentSilhouette = SILHOUETTES[state.silIndex % SILHOUETTES.length];
   const bumpSilhouette = useCallback(() => {
     setState((prev) => ({ ...prev, silIndex: prev.silIndex + 1 }));
@@ -208,6 +221,11 @@ export function App() {
         let count = 0;
         const stepSize = 3;
         const timer = window.setInterval(() => {
+          const liveChat = stateRef.current.chats.find((c) => c.id === chatId);
+          if (!liveChat || !liveChat.messages.some((m) => m.id === msgId)) {
+            window.clearInterval(timer);
+            return;
+          }
           count = Math.min(fullText.length, count + stepSize);
           const done = count >= fullText.length;
           setState((prev) => ({
@@ -719,16 +737,149 @@ export function App() {
     [showBanner],
   );
 
+  // Chat header actions: Rename, Restart, Duplicate, Remove
+  const handleConfirmRenameChat = useCallback(
+    (chatId: string, nextLabel: string) => {
+      const targetChat = stateRef.current.chats.find((c) => c.id === chatId);
+      if (!targetChat) return;
+      const useQuotes = !!targetChat.homeTileId || targetChat.isNameTitle;
+      const formatted = useQuotes
+        ? nextLabel.startsWith('"')
+          ? nextLabel
+          : `"${nextLabel}"`
+        : nextLabel;
+      setState((prev) => ({
+        ...prev,
+        chats: prev.chats.map((c) =>
+          c.id === chatId ? { ...c, title: formatted } : c,
+        ),
+        tiles: targetChat.homeTileId
+          ? prev.tiles.map((t) =>
+              t.id === targetChat.homeTileId
+                ? { ...t, label: formatted, searchNames: `${t.searchNames} ${nextLabel}` }
+                : t,
+            )
+          : prev.tiles,
+      }));
+      setRenameOpen(false);
+      setRenameChatId(null);
+      showBanner(`Renamed to ${formatted}.`);
+    },
+    [showBanner],
+  );
+
+  const handleRestartChat = useCallback(
+    (chatId: string) => {
+      const targetChat = stateRef.current.chats.find((c) => c.id === chatId);
+      if (!targetChat) return;
+      const { messages, preview } = getRestartMessagesForChat(targetChat, charactersById);
+      setState((prev) => ({
+        ...prev,
+        chats: prev.chats.map((c) =>
+          c.id === chatId
+            ? {
+                ...c,
+                messages,
+                preview,
+                timestamp: 'Now',
+                unread: undefined,
+              }
+            : c,
+        ),
+      }));
+      showBanner('Chat restarted.');
+    },
+    [charactersById, showBanner],
+  );
+
+  const handleDuplicateChat = useCallback(
+    (chatId: string) => {
+      const sourceChat = stateRef.current.chats.find((c) => c.id === chatId);
+      if (!sourceChat) return;
+      const sourceTile = sourceChat.homeTileId
+        ? stateRef.current.tiles.find((t) => t.id === sourceChat.homeTileId)
+        : undefined;
+      const stamp = Date.now();
+      const newChatId = `chat-dup-${stamp}`;
+      const newTileId = sourceTile ? `tl-dup-${stamp}` : undefined;
+
+      const dupTile: HomeTile | null =
+        sourceTile && newTileId
+          ? {
+              ...sourceTile,
+              id: newTileId,
+              chatId: newChatId,
+              pinned: false,
+            }
+          : null;
+
+      const dupChat: ChatThread = {
+        ...sourceChat,
+        id: newChatId,
+        title: sourceTile ? sourceChat.title : `${sourceChat.title} (Copy)`,
+        homeTileId: newTileId,
+        timestamp: 'Now',
+        unread: undefined,
+        section: 'today',
+        messages: sourceChat.messages.map((m, idx) => ({
+          ...m,
+          id: `${newChatId}-m${idx}`,
+          streaming: false,
+          typing: false,
+        })),
+      };
+
+      setState((prev) => {
+        let nextTiles = prev.tiles;
+        if (dupTile && sourceTile) {
+          const idx = prev.tiles.findIndex((t) => t.id === sourceTile.id);
+          nextTiles = [...prev.tiles];
+          nextTiles.splice(idx >= 0 ? idx + 1 : 0, 0, dupTile);
+        }
+        return {
+          ...prev,
+          tiles: nextTiles,
+          chats: [dupChat, ...prev.chats],
+        };
+      });
+      setActiveChatId(newChatId);
+      showBanner('Chat duplicated.');
+    },
+    [showBanner],
+  );
+
+  const handleConfirmRemoveChat = useCallback(
+    (chatId: string) => {
+      const targetChat = stateRef.current.chats.find((c) => c.id === chatId);
+      setState((prev) => ({
+        ...prev,
+        chats: prev.chats.filter((c) => c.id !== chatId),
+        tiles: targetChat?.homeTileId
+          ? prev.tiles.filter((t) => t.id !== targetChat.homeTileId)
+          : prev.tiles,
+      }));
+      if (activeChatId === chatId) {
+        setActiveChatId(null);
+      }
+      setRemoveChatId(null);
+      showBanner('Chat removed.');
+    },
+    [activeChatId, showBanner],
+  );
+
   // Global Escape key closes topmost modal/overlay
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (lightboxItem) {
         setLightboxItem(null);
+      } else if (removeChatId) {
+        setRemoveChatId(null);
       } else if (confirmDelete) {
         setConfirmDelete(false);
       } else if (renameOpen) {
         setRenameOpen(false);
+        setRenameChatId(null);
       } else if (settingsModal) {
         setSettingsModal(null);
       } else if (selectedPack) {
@@ -757,6 +908,7 @@ export function App() {
     lightboxItem,
     menuTileId,
     quickChatCharId,
+    removeChatId,
     renameOpen,
     selectedPack,
     settingsModal,
@@ -858,6 +1010,14 @@ export function App() {
           onRequestMedia={handleRequestMedia}
           onUnlockMedia={handleUnlockMedia}
           onOpenLightbox={(item) => setLightboxItem(item)}
+          onRenameChat={(id) => {
+            setMenuTileId(null);
+            setRenameChatId(id);
+            setRenameOpen(true);
+          }}
+          onRestartChat={handleRestartChat}
+          onDuplicateChat={handleDuplicateChat}
+          onRemoveChat={(id) => setRemoveChatId(id)}
         />
 
         {!activeChatId && (
@@ -915,6 +1075,7 @@ export function App() {
         previousUploads={state.previousUploads}
         onCloseAll={() => setAddCharMode('closed')}
         onChooseLibrary={() => setAddCharMode('picker')}
+        onBackToSource={() => setAddCharMode('source')}
         onChooseUploads={() => setAddCharMode('uploads')}
         onCreateCharacter={handleCharacterCreated}
         onPickUploads={handleUploadsPicked}
@@ -933,6 +1094,8 @@ export function App() {
       <TileMenuModal
         tile={menuTile}
         confirmDelete={confirmDelete}
+        removeChat={removeChat}
+        renameChat={renameChat}
         renameOpen={renameOpen}
         settingsModal={settingsModal}
         currentLanguage={state.settings.language}
@@ -943,11 +1106,17 @@ export function App() {
           setRenameOpen(false);
         }}
         onOpenRename={() => setRenameOpen(true)}
-        onCloseRename={() => setRenameOpen(false)}
+        onCloseRename={() => {
+          setRenameOpen(false);
+          setRenameChatId(null);
+        }}
         onConfirmRename={handleConfirmRename}
+        onConfirmRenameChat={handleConfirmRenameChat}
         onOpenDeleteConfirm={() => setConfirmDelete(true)}
         onCloseDeleteConfirm={() => setConfirmDelete(false)}
         onConfirmDelete={handleConfirmDelete}
+        onCloseRemoveChat={() => setRemoveChatId(null)}
+        onConfirmRemoveChat={handleConfirmRemoveChat}
         onDuplicateTile={handleDuplicateTile}
         onCloseSettingsModal={() => setSettingsModal(null)}
         onSelectLanguage={(lang) => {

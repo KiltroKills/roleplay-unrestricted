@@ -21,6 +21,10 @@ interface ChatViewProps {
   onRequestMedia: (chatId: string, kind: 'photo' | 'video') => void;
   onUnlockMedia: (chatId: string, messageId: string) => void;
   onOpenLightbox: (item: MediaItem) => void;
+  onRenameChat: (chatId: string) => void;
+  onRestartChat: (chatId: string) => void;
+  onDuplicateChat: (chatId: string) => void;
+  onRemoveChat: (chatId: string) => void;
 }
 
 function FormattedText({ text }: { text: string }) {
@@ -235,6 +239,10 @@ export function ChatView({
   onRequestMedia,
   onUnlockMedia,
   onOpenLightbox,
+  onRenameChat,
+  onRestartChat,
+  onDuplicateChat,
+  onRemoveChat,
 }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [mediaMenuOpen, setMediaMenuOpen] = useState(false);
@@ -326,6 +334,43 @@ export function ChatView({
               </span>
             )}
           </div>
+
+          {chat && (
+            <div className="ch-actions" role="group" aria-label="Chat actions">
+              <button
+                type="button"
+                className="ch-act-btn"
+                onClick={() => onRenameChat(chat.id)}
+              >
+                <Icon name="pencil" />
+                <span>Rename Chat</span>
+              </button>
+              <button
+                type="button"
+                className="ch-act-btn"
+                onClick={() => onRestartChat(chat.id)}
+              >
+                <Icon name="replay" />
+                <span>Restart Chat</span>
+              </button>
+              <button
+                type="button"
+                className="ch-act-btn"
+                onClick={() => onDuplicateChat(chat.id)}
+              >
+                <Icon name="copy" />
+                <span>Duplicate Chat</span>
+              </button>
+              <button
+                type="button"
+                className="ch-act-btn red"
+                onClick={() => onRemoveChat(chat.id)}
+              >
+                <Icon name="trash" />
+                <span>Remove Chat</span>
+              </button>
+            </div>
+          )}
 
           <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShop} />
         </header>

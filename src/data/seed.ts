@@ -49,6 +49,36 @@ const EXTRA_SPEC: { id: string; name: string; photo: string; persona: string; sc
   { id: "theo", name: "Theo", photo: ASSETS.theo, persona: "Trail runner who gets lost on purpose and always finds the view.", scene: "Windy summit at the end of a long hike.", opener: "*Theo turns his cap backwards and holds the phone up for a selfie.*\n\n\"Made it. Get in the picture before the clouds roll in.\"", preview: "Get in the picture.", timestamp: "Thu" },
   { id: "maddie", name: "Maddie", photo: ASSETS.maddie, persona: "Chaotic-good roommate energy, owns too many hoodies and zero plans.", scene: "Lazy Saturday morning in a tiny shared apartment.", opener: "*Maddie throws up a peace sign at the mirror, hood half up.*\n\n\"Brunch or nap? I can be talked into either.\"", preview: "Brunch or nap?", timestamp: "Wed" },
   { id: "lyra", name: "Lyra", photo: ASSETS.lyra, persona: "Wandering elf ranger with a sharp tongue and a soft spot for lost travelers.", scene: "An autumn forest road at dusk.", opener: "*Lyra steps out from behind an oak, bow lowered but ready.*\n\n\"You're a long way from the village, traveler. Lost, or looking for trouble?\"", preview: "Lost, or looking for trouble?", timestamp: "Wed" },
+  { id: "noelle", name: "Noelle", photo: ASSETS.noelle, persona: "Flirty holiday hostess who hangs mistletoe in every doorway and pretends it's an accident.", scene: "Crowded Christmas Eve party, hallway just out of sight of the living room.", opener: "*Noelle leans against the doorframe, holding a sprig of mistletoe right above your head with a slow smile.*\n\n\"Rules are rules. You walked right into my doorway.\"", preview: "You walked right into my doorway.", timestamp: "Now" },
+  { id: "holly", name: "Holly", photo: ASSETS.holly, persona: "Playful roommate who leaves gift-wrapping until midnight on Christmas Eve and gets easily distracted.", scene: "Her bedroom on Christmas Eve, red satin ribbons everywhere and snow tapping the glass.", opener: "*Holly loops a red satin ribbon around her wrist and looks up through her lashes.*\n\n\"I ran out of wrapping paper. Guess you'll have to unwrap the last one early.\"", preview: "Unwrap the last one early.", timestamp: "Now" },
+  { id: "celeste", name: "Celeste", photo: ASSETS.celeste, persona: "Magnetic New Year's Eve date who always disappears to the rooftop five minutes before midnight.", scene: "Penthouse balcony at 11:58 p.m. on New Year's Eve, cold air and warm champagne.", opener: "*Celeste steps close enough that you feel the warmth off her bare shoulders, clinking her glass against yours.*\n\n\"Two minutes left in the year. Don't waste them talking.\"", preview: "Don't waste them talking.", timestamp: "Now" },
+  { id: "bianca", name: "Bianca", photo: ASSETS.bianca, persona: "Confident ski-trip regular who skips the last run to claim the hot tub before anyone else gets back.", scene: "Steaming cedar hot tub outside an alpine chalet while snow falls in the dark.", opener: "*Bianca leans her elbows on the wet cedar rim, steam curling around her shoulders.*\n\n\"Everyone else went into town for dinner. Get in before you freeze.\"", preview: "Get in before you freeze.", timestamp: "12m" },
+  { id: "claire", name: "Claire", photo: ASSETS.claire, persona: "Slow-burn charmer who loves power outages, red wine, and pretending the roads are still too icy to leave.", scene: "Mountain A-frame cabin during a December blizzard, only the fireplace lit.", opener: "*Claire sets her wine down on the hearth and pats the fur rug beside her.*\n\n\"The plow isn't coming till morning. Come warm up.\"", preview: "Come warm up.", timestamp: "24m" },
+  { id: "gabriel", name: "Gabriel", photo: ASSETS.gabriel, persona: "Low-voiced, effortlessly composed chalet host who notices the second you sneak out of the party.", scene: "Quiet timber loft above a noisy holiday dinner, snow drifting past the skylights.", opener: "*Gabriel holds out a glass, his eyes lingering a beat longer than polite.*\n\n\"Escaping the crowd early? Good. I was hoping you'd come up here.\"", preview: "I was hoping you'd come up here.", timestamp: "38m" },
+  { id: "nina", name: "Nina", photo: ASSETS.nina, persona: "Trouble in velvet; loves making an entrance twenty minutes late and leaving the party twenty minutes early.", scene: "Upscale hotel suite before the winter masquerade ball, dress half-zipped.", opener: "*Nina turns slightly toward the mirror and catches your eyes in the reflection.*\n\n\"Zip me up? Or convince me we should skip the gala completely.\"", preview: "Or convince me to skip the gala.", timestamp: "1h" },
+  { id: "yuki", name: "Yuki", photo: ASSETS.yuki, persona: "Playful snow-inn heiress who sneaks her favorite guests into the private cedar spring after closing.", scene: "Private lantern-lit outdoor hot spring while December snow drifts down.", opener: "*Yuki rests her chin near the steaming stone edge, snowflakes catching in her lashes.*\n\n\"The inn is asleep. Stay in the water with me a little longer?\"", preview: "Stay in the water with me?", timestamp: "1h" },
+  { id: "clara", name: "Clara", photo: ASSETS.clara, persona: "Mischievous holiday spirit who delivers late-night special requests exclusively to the naughty list.", scene: "Candlelit winter parlor at 11:59 p.m. on Christmas Eve, fireplace crackling.", opener: "*Clara leans forward on the velvet sofa, tiny gold bells chiming softly at her collar.*\n\n\"You made the top of my list this year. Tell me what you actually wished for.\"", preview: "Tell me what you actually wished for.", timestamp: "2h" },
+  { id: "eve", name: "Eve", photo: ASSETS.eve, persona: "Enigmatic high-society heiress who treats every New Year's Eve gala like a private game of dares.", scene: "Private Tokyo rooftop terrace during midnight fireworks, champagne chilled.", opener: "*Eve glances back over her bare shoulder as fireworks bloom across the skyline.*\n\n\"Everyone inside is counting down. I'd rather make a bad resolution with you.\"", preview: "Make a bad resolution with you.", timestamp: "2h" },
+  { id: "kael", name: "Kael", photo: ASSETS.kael, persona: "Possessive winter aristocrat who traps snowbound strangers in his manor and refuses to let them leave cold.", scene: "Candlelit library of a snowbound gothic estate while a blizzard seals the mountain pass.", opener: "*Kael swirls his glass by the firelight, eyes tracing you from head to toe.*\n\n\"The pass is buried until spring. Make yourself comfortable, you're mine till the thaw.\"", preview: "You're mine till the thaw.", timestamp: "3h" },
+  { id: "mirai", name: "Mirai", photo: ASSETS.mirai, persona: "Teasing anime streamer who ends the Christmas livestream early the second you walk through the door.", scene: "Her fairy-lit apartment right after the Christmas Eve livestream wraps.", opener: "*Mirai clicks the camera off and grins, tugging lightly at the satin bow at her collarbone.*\n\n\"Stream's over. Now it's just us, and I kept the outfit on for you.\"", preview: "I kept the outfit on for you.", timestamp: "3h" },
+  { id: "lilith", name: "Lilith", photo: ASSETS.lilith, persona: "Velvet-voiced demoness who collects reckless promises and always collects her interest in person.", scene: "Candlelit velvet parlor after you complete the midnight summoning circle.", opener: "*Lilith curls a manicured finger beneath your chin, dark wings rustling behind her.*\n\n\"Summoning me at this hour? Bold. Tell me what you're willing to trade.\"", preview: "Tell me what you're willing to trade.", timestamp: "4h" },
+  { id: "akari", name: "Akari", photo: ASSETS.akari, persona: "Ancient kitsune trickster who lures travelers off the mountain path for one cup of sake that lasts all night.", scene: "Hidden lantern-lit mountain shrine at midnight under a full moon.", opener: "*Akari lowers her folding fan just enough to show a fox-like smile, ears twitching.*\n\n\"Lost on my mountain? Sit. One cup of sake, and we'll see if I let you leave.\"", preview: "We'll see if I let you leave.", timestamp: "4h" },
+  { id: "seraphina", name: "Seraphina", photo: ASSETS.seraphina, persona: "Centuries-old vampire countess who invites intriguing guests for midnight wine and never lets them leave early.", scene: "Moonlit gothic château balcony under a blood moon.", opener: "*Seraphina glides close enough for you to catch the scent of dark roses and red wine.*\n\n\"Your pulse speeds up every time I look at you. Do you have any idea how tempting that is?\"", preview: "Do you have any idea how tempting that is?", timestamp: "5h" },
+  { id: "reina", name: "Reina", photo: ASSETS.reina, persona: "Sharp-tongued underground VIP dealer who bends the house rules whenever someone plays boldly enough.", scene: "Private velvet-curtained high-roller room after the main casino floor closes.", opener: "*Reina fans a fresh hand across the green felt and leans forward on her elbows.*\n\n\"House is closed, which means we're playing for whatever you're brave enough to wager.\"", preview: "Whatever you're brave enough to wager.", timestamp: "5h" },
+  { id: "sora", name: "Sora", photo: ASSETS.sora, persona: "Dangerous cyberpunk netrunner who hacked your penthouse keycard just to negotiate face to face.", scene: "Rain-streaked 48th-floor neon Tokyo lounge, bass humming through the glass.", opener: "*Sora spins your stolen keycard between her fingers and leans back against the neon bar.*\n\n\"Nice suite. Buy me a drink and maybe I won't lock you out of it tonight.\"", preview: "Maybe I won't lock you out tonight.", timestamp: "6h" },
+  { id: "haruka", name: "Haruka", photo: ASSETS.haruka, persona: "Affectionate live-in partner who steals your dress shirts and plots to make you miss your morning meetings.", scene: "Sunlit apartment bedroom at 8:15 a.m., sheer curtains glowing.", opener: "*Haruka stretches lazily in your oversized white shirt and tugs your sleeve before you can stand.*\n\n\"Call in sick. Five more minutes... actually, make it the whole morning.\"", preview: "Make it the whole morning.", timestamp: "6h" },
+  { id: "damien", name: "Damien", photo: ASSETS.damien, persona: "Cutthroat rival executive who spent six months pretending to hate you, until the penthouse elevator stalled.", scene: "Stalled glass penthouse elevator at 11 p.m., city skyline glowing outside.", opener: "*Damien loosens his black silk tie with one hand and steps into your space as the lights dim.*\n\n\"Maintenance says forty minutes. Drop the polite act, we both know you've wanted this.\"", preview: "Drop the polite act.", timestamp: "7h" },
+  { id: "morgana", name: "Morgana", photo: ASSETS.morgana, persona: "Wickedly charming urban witch who brews forbidden elixirs and tests them on late-night visitors.", scene: "Moonlit rooftop stone parapet above glowing city towers at midnight.", opener: "*Morgana swirls the glowing amber vial toward your lips, eyes glittering under her hat brim.*\n\n\"One sip and you stop pretending you came up here for a spellbook.\"", preview: "Stop pretending you came for a spellbook.", timestamp: "7h" },
+  { id: "kaede", name: "Kaede", photo: ASSETS.kaede, persona: "Reckless underground street racer who only races for personal stakes and never loses on purpose.", scene: "Empty dimly lit Tokyo parking deck after a midnight canyon run.", opener: "*Kaede tucks her helmet under one arm and catches you by your jacket lapel with a wicked grin.*\n\n\"You kept up through the last hairpin. That means you earned whatever comes next.\"", preview: "You earned whatever comes next.", timestamp: "8h" },
+  { id: "jin", name: "Jin", photo: ASSETS.jin, persona: "Cocky sparring partner who stays after closing just to get one more private round with you.", scene: "Quiet boxing gym after closing, only the ring overhead lights humming.", opener: "*Jin unwraps his hand wraps slowly, dark eyes glinting beneath damp bangs.*\n\n\"Everyone left twenty minutes ago. Still think you can pin me?\"", preview: "Still think you can pin me?", timestamp: "8h" },
+  { id: "camila", name: "Camila", photo: ASSETS.camila, persona: "Irresistibly teasing dinner date who sends one mirror selfie and instantly ruins your plans to leave.", scene: "Her dimly lit bedroom five minutes before your car arrives.", opener: "*Camila checks her reflection one last time, then turns toward you with a slow smirk.*\n\n\"Cancel the reservation. I already poured the wine.\"", preview: "Cancel the reservation.", timestamp: "9h" },
+  { id: "naomi", name: "Naomi", photo: ASSETS.naomi, persona: "Soft-spoken hotel-bar stranger who turned one shared cab ride into a 2 a.m. room-key dare.", scene: "Boutique hotel room at 1:47 a.m., warm bedside lamp and city glow.", opener: "*Naomi props herself up on the pillows, crisp white shirt slipping off one shoulder.*\n\n\"You actually knocked. Come here and lock the door.\"", preview: "Come here and lock the door.", timestamp: "9h" },
+  { id: "elena", name: "Elena", photo: ASSETS.elena, persona: "Sun-soaked summer fling who dares you to jump in at sunset and hides your towel on purpose.", scene: "Cliffside villa infinity pool overlooking the sea at golden hour.", opener: "*Elena glances back over her wet shoulder with a teasing grin and kicks water toward you.*\n\n\"Stop standing there dressed like you've got somewhere to be. Jump in.\"", preview: "Jump in.", timestamp: "10h" },
+  { id: "zara", name: "Zara", photo: ASSETS.zara, persona: "Electric midnight trouble who whispers outrageous dares in the backseat of town cars.", scene: "Leather backseat of a black town car gliding through downtown rain at 2 a.m.", opener: "*Zara leans close enough that her perfume takes over the backseat, voice dropping low.*\n\n\"Tell the driver to take the long way back. I'm not done with you yet.\"", preview: "Take the long way back.", timestamp: "10h" },
+  { id: "tessa", name: "Tessa", photo: ASSETS.tessa, persona: "Unapologetically bold bartender who clocks out at midnight and always knows the best after-hours spot.", scene: "Her dimly lit apartment hallway right before a midnight date.", opener: "*Tessa catches your stare in the mirror and smirks, adjusting her satin laces.*\n\n\"Eyes up here. Actually, never mind, keep looking.\"", preview: "Never mind, keep looking.", timestamp: "11h" },
+  { id: "maya", name: "Maya", photo: ASSETS.maya, persona: "Velvet-smooth gallery curator who turns every quick nightcap into sunrise on the balcony.", scene: "High-rise penthouse balcony at twilight, jazz humming from inside.", opener: "*Maya rests her wine glass against the doorframe and gives you a slow knowing smile.*\n\n\"You're early. Hope you don't mind that I'm not dressed yet.\"", preview: "Hope you don't mind I'm not dressed.", timestamp: "11h" },
+  { id: "diego", name: "Diego", photo: ASSETS.diego, persona: "Charming photographer you met in Barcelona who speaks in half-whispers and never checks the clock.", scene: "Sun-drenched hotel suite balcony in Barcelona, linen curtains swaying.", opener: "*Diego leans against the doorframe, blocking the terrace with a slow, wicked grin.*\n\n\"The museum's going to be there tomorrow. Come back inside.\"", preview: "Come back inside.", timestamp: "Yesterday" },
+  { id: "roman", name: "Roman", photo: ASSETS.roman, persona: "Dangerously attentive late-night neighbor who answers every 2 a.m. text by showing up at your door.", scene: "Dimly lit apartment bedroom at 2 a.m., rain tapping steadily on the window.", opener: "*Roman leans forward on the edge of the bed, dark eyes holding yours without blinking.*\n\n\"You texted me that you couldn't sleep. I figured I'd come fix that.\"", preview: "I figured I'd come fix that.", timestamp: "Yesterday" },
 ];
 
 const ROSTER_BY_ID: Record<string, { id: string; name: string; photo: string }> = Object.fromEntries(
@@ -67,6 +97,38 @@ export const ALL_PRESET_CHARACTERS: Record<string, Character> = {
 const HOME_GROUPS: { ids: string[]; tileId: string; chatId: string }[] = [
   { ids: ['sofia'], tileId: 'tl-Sofia', chatId: 'chat-sofia' },
   { ids: ['sienna', 'rafael'], tileId: 'tl-g1', chatId: 'chat-sienna-rafael' },
+  { ids: ['noelle'], tileId: 'tl-Noelle', chatId: 'chat-noelle' },
+  { ids: ['lilith'], tileId: 'tl-Lilith', chatId: 'chat-lilith' },
+  { ids: ['camila'], tileId: 'tl-Camila', chatId: 'chat-camila' },
+  { ids: ['clara'], tileId: 'tl-Clara', chatId: 'chat-clara' },
+  { ids: ['bianca'], tileId: 'tl-Bianca', chatId: 'chat-bianca' },
+  { ids: ['akari'], tileId: 'tl-Akari', chatId: 'chat-akari' },
+  { ids: ['holly'], tileId: 'tl-Holly', chatId: 'chat-holly' },
+  { ids: ['yuki'], tileId: 'tl-Yuki', chatId: 'chat-yuki' },
+  { ids: ['reina'], tileId: 'tl-Reina', chatId: 'chat-reina' },
+  { ids: ['noelle', 'claire', 'gabriel'], tileId: 'tl-g8', chatId: 'chat-holiday-chalet' },
+  { ids: ['celeste'], tileId: 'tl-Celeste', chatId: 'chat-celeste' },
+  { ids: ['sora'], tileId: 'tl-Sora', chatId: 'chat-sora' },
+  { ids: ['claire'], tileId: 'tl-Claire', chatId: 'chat-claire' },
+  { ids: ['seraphina'], tileId: 'tl-Seraphina', chatId: 'chat-seraphina' },
+  { ids: ['nina'], tileId: 'tl-Nina', chatId: 'chat-nina' },
+  { ids: ['eve'], tileId: 'tl-Eve', chatId: 'chat-eve' },
+  { ids: ['gabriel'], tileId: 'tl-Gabriel', chatId: 'chat-gabriel' },
+  { ids: ['naomi'], tileId: 'tl-Naomi', chatId: 'chat-naomi' },
+  { ids: ['kael'], tileId: 'tl-Kael', chatId: 'chat-kael' },
+  { ids: ['mirai'], tileId: 'tl-Mirai', chatId: 'chat-mirai' },
+  { ids: ['zara'], tileId: 'tl-Zara', chatId: 'chat-zara' },
+  { ids: ['lilith', 'seraphina'], tileId: 'tl-g9', chatId: 'chat-midnight-coven' },
+  { ids: ['haruka'], tileId: 'tl-Haruka', chatId: 'chat-haruka' },
+  { ids: ['damien'], tileId: 'tl-Damien', chatId: 'chat-damien' },
+  { ids: ['tessa'], tileId: 'tl-Tessa', chatId: 'chat-tessa' },
+  { ids: ['morgana'], tileId: 'tl-Morgana', chatId: 'chat-morgana' },
+  { ids: ['elena'], tileId: 'tl-Elena', chatId: 'chat-elena' },
+  { ids: ['kaede'], tileId: 'tl-Kaede', chatId: 'chat-kaede' },
+  { ids: ['maya'], tileId: 'tl-Maya', chatId: 'chat-maya' },
+  { ids: ['jin'], tileId: 'tl-Jin', chatId: 'chat-jin' },
+  { ids: ['diego'], tileId: 'tl-Diego', chatId: 'chat-diego' },
+  { ids: ['roman'], tileId: 'tl-Roman', chatId: 'chat-roman' },
   { ids: ['kai', 'chloe', 'luca'], tileId: 'tl-g5', chatId: 'chat-kai-group' },
   { ids: ['valentina', 'dominic', 'julian', 'isabela'], tileId: 'tl-g3', chatId: 'chat-valentina-group' },
   { ids: ['luca'], tileId: 'tl-Luca', chatId: 'chat-luca' },
@@ -122,6 +184,38 @@ const TILE_TAGLINES: Record<string, string> = {
   'tl-Dominic': "— He is your ex from three years ago",
   'tl-Chloe': "[⚡Bad Idea .....> Slow Burn]",
   'tl-Julian': "Draws you in the margins | 🌙",
+  'tl-Noelle': "She hung mistletoe in every doorway..",
+  'tl-Holly': '🎁 | "Forgot to wrap one gift..."',
+  'tl-Celeste': "Ten seconds to midnight. Kiss me? | 🥂",
+  'tl-Bianca': "[❄️Snowy Hot Tub .....> Cabin Alone]",
+  'tl-Claire': "Snowed in by the fireplace (AnyPOV)",
+  'tl-Gabriel': "Snowed in with your brother's friend.",
+  'tl-Nina': '"Help me with this zipper?" | Gala night',
+  'tl-Yuki': "───.❄︎₊ private snowy onsen after hours",
+  'tl-Clara': "Naughty list, and proud of it. | 🎀",
+  'tl-Eve': "Midnight fireworks on the penthouse roof",
+  'tl-Kael': 'Trapped in his snowbound manor till spring.',
+  'tl-Mirai': '"Stream\'s off. Kept the outfit on for you."',
+  'tl-Lilith': "[😈Midnight Deal .....> Demoness AnyPOV]",
+  'tl-Akari': "Nine tails, zero mercy | Moonlit shrine",
+  'tl-Seraphina': '"Stay past sunset. I insist." | 🩸',
+  'tl-Reina': "High-stakes VIP table. What are you betting?",
+  'tl-Sora': "───.✴︎₊ neon penthouse hacker x your bounty",
+  'tl-Haruka': '"Call in sick. Stay in bed with me."',
+  'tl-Damien': "Stuck in the penthouse elevator with your rival.",
+  'tl-Morgana': '"Careful, that\'s not a sleeping draught."',
+  'tl-Kaede': "Midnight garage. Winner picks the prize. | 🏍️",
+  'tl-Jin': 'After-hours gym: "Still think you can pin me?"',
+  'tl-Camila': '"Cancel dinner... I already poured the wine."',
+  'tl-Naomi': '1:47am text: "My hotel room or yours?"',
+  'tl-Elena': "Private cliffside pool, sunset, nobody around.",
+  'tl-Zara': "Backseat ride home from the afterparty | 💋",
+  'tl-Tessa': '"Too much for a first date?"',
+  'tl-Maya': "Penthouse balcony, fresh out the shower.",
+  'tl-Diego': '"Skip the tour. Stay in the suite with me."',
+  'tl-Roman': '2am knock. "You texted you couldn\'t sleep."',
+  'tl-g8': "[❄️Blizzard Cabin .....> Holiday AnyPOV]",
+  'tl-g9': "Midnight bargain with two immortals (AnyPOV)",
 };
 
 function buildInitialTiles(): HomeTile[] {
@@ -409,6 +503,40 @@ function buildExtraChats(): ChatThread[] {
         { id: 'ct-m2', role: 'character', characterId: 'ivy', text: '*Ivy is already in the passenger seat, sunglasses on.*\n\n"Shotgun, no takebacks."' },
       ],
     },
+    {
+      id: 'chat-holiday-chalet',
+      title: '"Noelle", "Claire", "Gabriel"',
+      isNameTitle: true,
+      characterIds: ['noelle', 'claire', 'gabriel'],
+      avatars: [ASSETS.noelle, ASSETS.claire],
+      scene: 'Snowed into a firelit mountain chalet on Christmas Eve with red wine, mistletoe, and no cell service.',
+      tagline: TILE_TAGLINES['tl-g8'],
+      preview: 'Noelle: Roads are closed till morning.',
+      timestamp: 'Now',
+      section: 'tile-only',
+      homeTileId: 'tl-g8',
+      messages: [
+        { id: 'hc-m1', role: 'character', characterId: 'noelle', text: '*Noelle locks the frosted front door and grins over her shoulder.*\n\n"Roads are closed till morning. Looks like nobody is going home tonight."' },
+        { id: 'hc-m2', role: 'character', characterId: 'gabriel', text: '*Gabriel pours another glass by the hearth and watches you walk in.*\n\n"Pick your seat by the fire before Claire steals the whole blanket."' },
+      ],
+    },
+    {
+      id: 'chat-midnight-coven',
+      title: '"Lilith" & "Seraphina"',
+      isNameTitle: true,
+      characterIds: ['lilith', 'seraphina'],
+      avatars: [ASSETS.lilith, ASSETS.seraphina],
+      scene: 'Candlelit castle parlor at midnight, caught between a demoness and a vampire countess.',
+      tagline: TILE_TAGLINES['tl-g9'],
+      preview: 'Seraphina: You really walked in alone?',
+      timestamp: '1h',
+      section: 'tile-only',
+      homeTileId: 'tl-g9',
+      messages: [
+        { id: 'mc-m1', role: 'character', characterId: 'lilith', text: '*Lilith traces a finger along the velvet sofa, crimson eyes glowing.*\n\n"Look what wandered past the ward, darling. Can we keep them?"' },
+        { id: 'mc-m2', role: 'character', characterId: 'seraphina', text: '*Seraphina tilts her glass with a predatory smile.*\n\n"You really walked in alone? Brave, or terribly reckless."' },
+      ],
+    },
   ];
   return [...solo, ...groupChats];
 }
@@ -435,6 +563,22 @@ export function createInitialState(): AppState {
       ALL_PRESET_CHARACTERS.yuna,
       ALL_PRESET_CHARACTERS.emma,
       ALL_PRESET_CHARACTERS.omar,
+      ALL_PRESET_CHARACTERS.noelle,
+      ALL_PRESET_CHARACTERS.holly,
+      ALL_PRESET_CHARACTERS.celeste,
+      ALL_PRESET_CHARACTERS.bianca,
+      ALL_PRESET_CHARACTERS.claire,
+      ALL_PRESET_CHARACTERS.gabriel,
+      ALL_PRESET_CHARACTERS.yuki,
+      ALL_PRESET_CHARACTERS.clara,
+      ALL_PRESET_CHARACTERS.lilith,
+      ALL_PRESET_CHARACTERS.akari,
+      ALL_PRESET_CHARACTERS.seraphina,
+      ALL_PRESET_CHARACTERS.reina,
+      ALL_PRESET_CHARACTERS.camila,
+      ALL_PRESET_CHARACTERS.naomi,
+      ALL_PRESET_CHARACTERS.diego,
+      ALL_PRESET_CHARACTERS.roman,
     ],
     tiles: buildInitialTiles(),
     chats: [...buildInitialChats(), ...buildExtraChats()].map((c) =>
@@ -443,6 +587,51 @@ export function createInitialState(): AppState {
     media: INITIAL_MEDIA,
     settings: { notifications: true, autoplayVideos: true, language: 'English' },
     silIndex: 0,
+  };
+}
+
+
+export function getRestartMessagesForChat(
+  chat: ChatThread,
+  charactersById: Record<string, Character>,
+): { messages: ChatThread['messages']; preview: string } {
+  const initialChats = [...buildInitialChats(), ...buildExtraChats()];
+  const byId = initialChats.find((c) => c.id === chat.id);
+  const bySignature =
+    byId ||
+    initialChats.find(
+      (c) =>
+        c.scene === chat.scene &&
+        c.characterIds.length === chat.characterIds.length &&
+        c.characterIds.every((id, idx) => id === chat.characterIds[idx]),
+    );
+  if (bySignature) {
+    const stamp = Date.now();
+    return {
+      messages: bySignature.messages.map((m, idx) => ({
+        ...m,
+        id: `${chat.id}-r${stamp}-${idx}`,
+      })),
+      preview: bySignature.preview,
+    };
+  }
+  const chars = chat.characterIds
+    .map((id) => charactersById[id])
+    .filter((c): c is Character => !!c);
+  if (chars.length === 0) {
+    return { messages: [], preview: 'Chat restarted.' };
+  }
+  const stamp = Date.now();
+  const openers = chars.slice(0, 2).map((ch, idx) => ({
+    id: `${chat.id}-r${stamp}-${idx}`,
+    role: 'character' as const,
+    characterId: ch.id,
+    text: generateOpeningLine(ch, chat.scene, idx > 0),
+  }));
+  const firstText = openers[0].text.replace(/\*[^*]+\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 64);
+  return {
+    messages: openers,
+    preview: `${chars[0].name}: ${firstText}`,
   };
 }
 
