@@ -1,0 +1,207 @@
+import { useEffect, useState } from 'react';
+import type { Character, SilhouetteId } from '../types';
+import { GemIcon, Icon, SilhouetteSvg } from './Icons';
+import { getImageDims } from '../data/assets';
+import { COST, DEFAULT_SCENE } from '../data/seed';
+import { cn } from '../lib/cn';
+
+interface QuickChatSheetProps {
+  open: boolean;
+  initialCharacterId: string | null;
+  characters: Character[];
+  currentSceneTitle: string;
+  currentSceneSummary: string;
+  silhouette: SilhouetteId;
+  onClose: () => void;
+  onAddCharacter: () => void;
+  onStartChat: (characterIds: string[], scene: string, useSameScene: boolean) => void;
+}
+
+export function QuickChatSheet({
+  open,
+  initialCharacterId,
+  characters,
+  currentSceneTitle,
+  currentSceneSummary,
+  silhouette,
+  onClose,
+  onAddCharacter,
+  onStartChat,
+}: QuickChatSheetProps) {
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [sceneMode, setSceneMode] = useState<'same' | 'new'>('same');
+  const [customScene, setCustomScene] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setSelectedIds(initialCharacterId ? [initialCharacterId] : characters.slice(0, 1).map((c) => c.id));
+      setSceneMode('same');
+      setCustomScene('');
+      setLoading(false);
+    }
+  }, [open, initialCharacterId, characters]);
+
+  const toggleChar = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const handleStart = () => {
+    if (selectedIds.length === 0 || loading) return;
+    setLoading(true);
+    window.setTimeout(() => {
+      setLoading(false);
+      onStartChat(
+        selectedIds,
+        sceneMode === 'same' ? currentSceneSummary || DEFAULT_SCENE : customScene.trim(),
+        sceneMode === 'same',
+      );
+    }, 520);
+  };
+
+  return (
+    <>
+      <div
+        className={cn('scrim', open && 'on')}
+        style={{ zIndex: 31 }}
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <section
+        className={cn('sheet', open && 'open')}
+        style={{ zIndex: 32 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="New chat"
+        aria-hidden={!open}
+        inert={!open}
+        data-slot="quick-chat-sheet"
+      >
+        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-pad">
+          <div className="sheet-nav">
+            <button type="button" className="nav-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <h2>New chat</h2>
+            <span />
+          </div>
+
+          <div className="qs-head">
+            <span className="label">Characters</span>
+          </div>
+
+          <div className="qs-row">
+            {characters.map((ch) => {
+              const dims = getImageDims(ch.photo);
+              const isSel = selectedIds.includes(ch.id);
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className={cn('qs-card', isSel && 'sel')}
+                  aria-pressed={isSel}
+                  onClick={() => toggleChar(ch.id)}
+                >
+                  <img
+                    src={ch.photo}
+                    alt={ch.name}
+                    width={dims.width}
+                    height={dims.height}
+                    decoding="async"
+                  />
+                  <span className="nm">{ch.name}</span>
+                  <span className="chk" aria-hidden="true">
+                    <Icon name="check" />
+                  </span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              className="qs-card add addf sm"
+              aria-label="Add a character"
+              onClick={onAddCharacter}
+            >
+              <span className="sil">
+                <SilhouetteSvg id={silhouette} />
+              </span>
+              <span className="pen">
+                <Icon name="square-pen" />
+              </span>
+            </button>
+          </div>
+
+          <div className="qs-head">
+            <span className="label">Scene</span>
+          </div>
+
+          <div className={cn('seg', sceneMode === 'new' && 'right')} role="tablist">
+            <i className="seg-indicator" aria-hidden="true" />
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sceneMode === 'same'}
+              className={cn('seg-btn', sceneMode === 'same' && 'on')}
+              onClick={() => setSceneMode('same')}
+            >
+              Same scene
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sceneMode === 'new'}
+              className={cn('seg-btn', sceneMode === 'new' && 'on')}
+              onClick={() => setSceneMode('new')}
+            >
+              New scene
+            </button>
+          </div>
+
+          {sceneMode === 'same' ? (
+            <div className="qs-same">
+              <b>{currentSceneTitle}</b>
+              {currentSceneSummary.length > 82
+                ? currentSceneSummary.slice(0, 82) + '...'
+                : currentSceneSummary}
+            </div>
+          ) : (
+            <textarea
+              className="field-textarea short"
+              aria-label="Describe the new scene"
+              placeholder="Describe the new scene"
+              value={customScene}
+              onChange={(e) => setCustomScene(e.target.value)}
+            />
+          )}
+
+          <button
+            type="button"
+            className={cn(
+              'btn-primary qs-start',
+              selectedIds.length === 0 && 'off',
+              loading && 'loading',
+            )}
+            disabled={selectedIds.length === 0 || loading}
+            onClick={handleStart}
+          >
+            {loading ? (
+              <span className="spin" aria-label="Starting chat" />
+            ) : (
+              <span>
+                Start chat
+                <span className="cost">
+                  <GemIcon />
+                  {COST.create}
+                </span>
+              </span>
+            )}
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}

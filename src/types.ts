@@ -1,0 +1,101 @@
+export type TabId = 'home' | 'chat' | 'profile' | 'shop' | 'settings';
+
+export type SilhouetteId =
+  | 'witch'
+  | 'knight'
+  | 'vampire'
+  | 'cowboy'
+  | 'elf'
+  | 'samurai'
+  | 'astronaut';
+
+export interface Character {
+  id: string;
+  name: string;
+  photo: string;
+  face: string;
+  persona: string;
+  isUserCreated?: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'character';
+  characterId?: string;
+  text?: string;
+  streaming?: boolean;
+  typing?: boolean;
+  media?: {
+    id: string;
+    kind: 'photo' | 'video';
+    src: string;
+    poster?: string;
+    alt: string;
+    status: 'generating' | 'locked' | 'done';
+    cost: number;
+    duration?: string;
+  };
+}
+
+export interface ChatThread {
+  id: string;
+  title: string;
+  isNameTitle: boolean;
+  characterIds: string[];
+  avatars: string[];
+  scene: string;
+  messages: ChatMessage[];
+  preview: string;
+  timestamp: string;
+  unread?: number;
+  section: 'today' | 'earlier' | 'tile-only';
+  homeTileId?: string;
+}
+
+export interface HomeTile {
+  id: string;
+  chatId: string;
+  characterIds: string[];
+  photos: string[];
+  label: string;
+  isGroup: boolean;
+  groupCount?: number;
+  searchNames: string;
+  pinned?: boolean;
+}
+
+export interface MediaItem {
+  id: string;
+  kind: 'photo' | 'video';
+  src: string;
+  thumb: string;
+  alt: string;
+  duration?: string;
+  characterName: string;
+}
+
+export interface GemPack {
+  id: string;
+  gems: number;
+  label: string;
+  subtitle: string;
+  price: string;
+  popular?: boolean;
+}
+
+export interface AppSettings {
+  notifications: boolean;
+  autoplayVideos: boolean;
+  language: string;
+}
+
+export interface AppState {
+  gems: number;
+  characters: Character[];
+  previousUploads: Character[];
+  tiles: HomeTile[];
+  chats: ChatThread[];
+  media: MediaItem[];
+  settings: AppSettings;
+  silIndex: number;
+}

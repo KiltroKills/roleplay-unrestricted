@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Albert Sans";
+  src: url("/assets/albert-sans.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-canvas: #000000;
+  --color-sidebar: #0b0c0e;
+  --color-surface: #1a1c20;
+  --color-alert: #2c2c2e;
+  --color-ink: #ffffff;
+  --color-muted: #9c9fa9;
+  --color-ring: #a7acb8;
+  --color-pink: #f33289;
+  --color-danger: #ff453a;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --font-name: "Albert Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --radius-card: 0px;
+  --radius-pill: 9999px;
+}
+
+:root {
+  --bg: #000000;
+  --sidebar-bg: #0b0c0e;
+  --surface: #1a1c20;
+  --alert-bg: #2c2c2e;
+  --text: #ffffff;
+  --muted: #9c9fa9;
+  --pink: #f33289;
+  --fill: rgba(255, 255, 255, 0.08);
+  --fill-hover: rgba(255, 255, 255, 0.13);
+  --ring: #a7acb8;
+  --danger: #ff453a;
+  --line: rgba(255, 255, 255, 0.08);
+  --r-card: 0;
+  --r-pill: 9999px;
+  --target: 36px;
+  --sidebar-w: 248px;
+  --gutter: 10px;
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --name-font: "Albert Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+  }
+}

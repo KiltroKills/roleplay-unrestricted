@@ -1,0 +1,372 @@
+import { useEffect, useState } from 'react';
+import type { HomeTile, MediaItem } from '../types';
+import { Icon } from './Icons';
+import { getImageDims } from '../data/assets';
+import { LANGUAGES } from '../data/seed';
+import { cn } from '../lib/cn';
+
+interface TileMenuModalProps {
+  tile: HomeTile | null;
+  confirmDelete: boolean;
+  renameOpen: boolean;
+  settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
+  currentLanguage: string;
+  lightboxItem: MediaItem | null;
+  onCloseMenu: () => void;
+  onOpenRename: () => void;
+  onCloseRename: () => void;
+  onConfirmRename: (tileId: string, nextLabel: string) => void;
+  onOpenDeleteConfirm: () => void;
+  onCloseDeleteConfirm: () => void;
+  onConfirmDelete: (tileId: string) => void;
+  onDuplicateTile: (tileId: string) => void;
+  onCloseSettingsModal: () => void;
+  onSelectLanguage: (lang: string) => void;
+  onResetDemoData: () => void;
+  onSignOut: () => void;
+  onCloseLightbox: () => void;
+}
+
+export function TileMenuModal({
+  tile,
+  confirmDelete,
+  renameOpen,
+  settingsModal,
+  currentLanguage,
+  lightboxItem,
+  onCloseMenu,
+  onOpenRename,
+  onCloseRename,
+  onConfirmRename,
+  onOpenDeleteConfirm,
+  onCloseDeleteConfirm,
+  onConfirmDelete,
+  onDuplicateTile,
+  onCloseSettingsModal,
+  onSelectLanguage,
+  onResetDemoData,
+  onSignOut,
+  onCloseLightbox,
+}: TileMenuModalProps) {
+  const [renameValue, setRenameValue] = useState('');
+
+  useEffect(() => {
+    if (renameOpen && tile) {
+      setRenameValue(tile.label.replace(/^"|"$/g, ''));
+    }
+  }, [renameOpen, tile]);
+
+  const thumbSrc = tile?.photos[0] || '';
+  const thumbDims = getImageDims(thumbSrc);
+
+  return (
+    <>
+      {/* Home Tile Chat Options Sheet */}
+      <div
+        className={cn('scrim', !!tile && 'on')}
+        style={{ zIndex: 46 }}
+        aria-hidden="true"
+        onClick={onCloseMenu}
+      />
+      <section
+        className={cn('sheet', !!tile && 'open')}
+        style={{ zIndex: 47 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Chat options"
+        aria-hidden={!tile}
+        inert={!tile}
+        data-slot="tile-menu-sheet"
+      >
+        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-pad">
+          {tile && (
+            <>
+              <div className="tm-head">
+                <img
+                  src={thumbSrc}
+                  alt=""
+                  width={thumbDims.width}
+                  height={thumbDims.height}
+                />
+                <b>{tile.label}</b>
+              </div>
+
+              <div className="tm-list">
+                <button type="button" className="tm-row" onClick={onOpenRename}>
+                  <Icon name="pencil" />
+                  Rename Chat
+                </button>
+                <button
+                  type="button"
+                  className="tm-row red"
+                  onClick={onOpenDeleteConfirm}
+                >
+                  <Icon name="trash" />
+                  Delete Chat
+                </button>
+                <button
+                  type="button"
+                  className="tm-row"
+                  onClick={() => onDuplicateTile(tile.id)}
+                >
+                  <Icon name="copy" />
+                  Duplicate Chat
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* Apple-Style Delete Chat Alert */}
+      <div
+        className={cn('scrim', confirmDelete && 'on')}
+        style={{ zIndex: 50 }}
+        aria-hidden="true"
+        onClick={onCloseDeleteConfirm}
+      />
+      <div
+        className={cn('alert-dialog', confirmDelete && 'on')}
+        style={{ zIndex: 51 }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="del-alert-title"
+        aria-hidden={!confirmDelete}
+        inert={!confirmDelete}
+        data-slot="delete-alert"
+      >
+        <h3 id="del-alert-title">{tile ? `Delete ${tile.label}?` : 'Delete chat?'}</h3>
+        <p>This chat and its messages will be deleted. This can't be undone.</p>
+        <div className="al-btns">
+          <button type="button" onClick={onCloseDeleteConfirm}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="red"
+            onClick={() => tile && onConfirmDelete(tile.id)}
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+
+      {/* Rename Chat Dialog */}
+      <div
+        className={cn('scrim', renameOpen && 'on')}
+        style={{ zIndex: 50 }}
+        aria-hidden="true"
+        onClick={onCloseRename}
+      />
+      <div
+        className={cn('alert-dialog', renameOpen && 'on')}
+        style={{ zIndex: 51 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="rename-alert-title"
+        aria-hidden={!renameOpen}
+        inert={!renameOpen}
+        data-slot="rename-dialog"
+      >
+        <h3 id="rename-alert-title">Rename Chat</h3>
+        <div className="alert-input-wrap">
+          <label htmlFor="rename-chat-input" className="sr-only">
+            Chat name
+          </label>
+          <input
+            id="rename-chat-input"
+            type="text"
+            className="field-input name-field"
+            value={renameValue}
+            onChange={(e) => setRenameValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && tile && renameValue.trim()) {
+                onConfirmRename(tile.id, renameValue.trim());
+              }
+            }}
+          />
+        </div>
+        <div className="al-btns">
+          <button type="button" onClick={onCloseRename}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="strong"
+            disabled={renameValue.trim().length === 0}
+            onClick={() => tile && renameValue.trim() && onConfirmRename(tile.id, renameValue.trim())}
+          >
+            Save
+          </button>
+        </div>
+      </div>
+
+      {/* Settings Modals */}
+      <div
+        className={cn('scrim', !!settingsModal && 'on')}
+        style={{ zIndex: 50 }}
+        aria-hidden="true"
+        onClick={onCloseSettingsModal}
+      />
+
+      {settingsModal === 'language' && (
+        <section
+          className="sheet open"
+          style={{ zIndex: 51 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Language"
+        >
+          <div className="grabber" aria-hidden="true" />
+          <div className="sheet-pad">
+            <div className="sheet-nav">
+              <button type="button" className="nav-btn" onClick={onCloseSettingsModal}>
+                Done
+              </button>
+              <h2>Language</h2>
+              <span />
+            </div>
+            <div className="set-group">
+              {LANGUAGES.map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  className="set-row"
+                  aria-pressed={currentLanguage === lang}
+                  onClick={() => {
+                    onSelectLanguage(lang);
+                    onCloseSettingsModal();
+                  }}
+                >
+                  <span>{lang}</span>
+                  {currentLanguage === lang && (
+                    <span className="v">
+                      <Icon name="check" />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {settingsModal === 'account' && (
+        <div
+          className="alert-dialog on"
+          style={{ zIndex: 51 }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="acc-title"
+        >
+          <h3 id="acc-title">Account</h3>
+          <p>Signed in as you@example.com (private).</p>
+          <div className="al-btns">
+            <button type="button" onClick={onResetDemoData}>
+              Reset demo
+            </button>
+            <button type="button" className="strong" onClick={onCloseSettingsModal}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {settingsModal === 'privacy' && (
+        <div
+          className="alert-dialog on"
+          style={{ zIndex: 51 }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="priv-title"
+        >
+          <h3 id="priv-title">Privacy</h3>
+          <p>Your email, uploaded photos and chats stay private to your account.</p>
+          <div className="al-btns single">
+            <button type="button" className="strong" onClick={onCloseSettingsModal}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {settingsModal === 'help' && (
+        <div
+          className="alert-dialog on"
+          style={{ zIndex: 51 }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="help-title"
+        >
+          <h3 id="help-title">Help and support</h3>
+          <p>Need help with chats, characters or gems? Reach out anytime at support@anycharacter.ai.</p>
+          <div className="al-btns single">
+            <button type="button" className="strong" onClick={onCloseSettingsModal}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {settingsModal === 'signout' && (
+        <div
+          className="alert-dialog on"
+          style={{ zIndex: 51 }}
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="signout-title"
+        >
+          <h3 id="signout-title">Sign out?</h3>
+          <p>Your chats and characters will stay saved on your account.</p>
+          <div className="al-btns">
+            <button type="button" onClick={onCloseSettingsModal}>
+              Cancel
+            </button>
+            <button type="button" className="red" onClick={onSignOut}>
+              Sign out
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Screen Media Lightbox */}
+      {lightboxItem && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxItem.alt}
+          onClick={onCloseLightbox}
+        >
+          <button
+            type="button"
+            className="lightbox-close"
+            aria-label="Close viewer"
+            onClick={onCloseLightbox}
+          >
+            <Icon name="x" />
+          </button>
+          {lightboxItem.kind === 'video' ? (
+            <video
+              src={lightboxItem.src}
+              poster={lightboxItem.thumb}
+              controls
+              autoPlay
+              playsInline
+              className="lightbox-media"
+              onClick={(e) => e.stopPropagation()}
+            />
+          ) : (
+            <img
+              src={lightboxItem.src}
+              alt={lightboxItem.alt}
+              className="lightbox-media"
+              onClick={(e) => e.stopPropagation()}
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
+}
