@@ -51,6 +51,7 @@ export function HomeView({
       className={cn('home-layer', behind && 'behind', pushed && 'pushed')}
       aria-label="Home"
       data-slot="home-view"
+      inert={behind}
     >
       <div className="home-scroll">
         {/* Mobile header: wordmark + gem pill */}

@@ -17,7 +17,7 @@
   --color-muted: #9c9fa9;
   --color-ring: #a7acb8;
   --color-pink: #f33289;
-  --color-danger: #ff453a;
+  --color-danger: #ff7b72;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --font-name: "Albert Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --radius-card: 0px;
@@ -35,7 +35,7 @@
   --fill: rgba(255, 255, 255, 0.08);
   --fill-hover: rgba(255, 255, 255, 0.13);
   --ring: #a7acb8;
-  --danger: #ff453a;
+  --danger: #ff7b72;
   --line: rgba(255, 255, 255, 0.08);
   --r-card: 0;
   --r-pill: 9999px;

@@ -190,6 +190,7 @@ export function AddCharacterFlow({
           type="file"
           accept="image/*"
           className="sr-only"
+          aria-label="Upload a photo"
           onChange={handleFileUpload}
         />
         <div className="picker-viewport">
