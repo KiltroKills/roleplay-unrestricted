@@ -13,6 +13,7 @@ Opens on [http://localhost:3000](http://localhost:3000) (responsive across mobil
 
 - `npm run build`: production bundle in `dist/`
 - `npm run preview`: preview the production bundle on port 3000
+- Creating a chat asks signed-out visitors to sign up. There is no backend: the email is only stored in the visitor's own `localStorage`
 - Append `?reset=1` to reset local demo state stored in `localStorage`
 
 ## Walkthrough demo sources

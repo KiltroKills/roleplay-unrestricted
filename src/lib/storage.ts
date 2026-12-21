@@ -3,6 +3,36 @@ import { createInitialState } from '../data/seed';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
+/** Raise this when presets are added, and list their tile prefix below. */
+const SEED_VERSION = 2;
+const ADDED_TILE_PREFIX = 'tl-web-';
+
+/**
+ * Gives a returning visitor the presets added since their last visit, each at
+ * its place in the preset order. Their own chats, edits and deletions stay.
+ */
+function addNewPresets(saved: AppState): AppState {
+  if ((saved.seedVersion ?? 1) >= SEED_VERSION) return saved;
+  const fresh = createInitialState();
+  const tiles = [...saved.tiles];
+  const chatIds = new Set(saved.chats.map((c) => c.id));
+  const chats = [...saved.chats];
+  let last = -1;
+  for (const tile of fresh.tiles) {
+    const at = tiles.findIndex((t) => t.id === tile.id);
+    if (at >= 0) {
+      last = at;
+      continue;
+    }
+    if (!tile.id.startsWith(ADDED_TILE_PREFIX)) continue;
+    last += 1;
+    tiles.splice(last, 0, tile);
+    const chat = fresh.chats.find((c) => c.id === tile.chatId);
+    if (chat && !chatIds.has(chat.id)) chats.push(chat);
+  }
+  return { ...saved, tiles, chats, seedVersion: SEED_VERSION };
+}
+
 export function loadState(): AppState {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -16,7 +46,7 @@ export function loadState(): AppState {
     if (!parsed || !Array.isArray(parsed.tiles) || !Array.isArray(parsed.chats)) {
       return createInitialState();
     }
-    return parsed;
+    return addNewPresets(parsed);
   } catch {
     return createInitialState();
   }
@@ -27,6 +57,7 @@ export function saveState(state: AppState): void {
     // Strip transient typing/streaming flags before persisting
     const clean: AppState = {
       ...state,
+      seedVersion: SEED_VERSION,
       chats: state.chats.map((c) => ({
         ...c,
         messages: c.messages

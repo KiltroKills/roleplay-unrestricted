@@ -23,6 +23,7 @@ interface TabsViewProps {
   chats: ChatThread[];
   media: MediaItem[];
   settings: AppSettings;
+  signedIn: boolean;
   silhouette: SilhouetteId;
   onOpenShopSheet: () => void;
   onSelectPack: (pack: GemPack) => void;
@@ -43,6 +44,7 @@ export function TabsView({
   chats,
   media,
   settings,
+  signedIn,
   silhouette,
   onOpenShopSheet,
   onSelectPack,
@@ -353,7 +355,7 @@ export function TabsView({
             onClick={() => onOpenSettingsModal('account')}
           >
             <Icon name="user" />
-            <span>Account</span>
+            <span>{signedIn ? 'Account' : 'Sign up'}</span>
             <span className="v">
               <Icon name="chev" />
             </span>
@@ -429,14 +431,16 @@ export function TabsView({
             </span>
           </button>
 
-          <button
-            type="button"
-            className="set-row out"
-            onClick={() => onOpenSettingsModal('signout')}
-          >
-            <Icon name="logout" />
-            <span>Sign out</span>
-          </button>
+          {signedIn && (
+            <button
+              type="button"
+              className="set-row out"
+              onClick={() => onOpenSettingsModal('signout')}
+            >
+              <Icon name="logout" />
+              <span>Sign out</span>
+            </button>
+          )}
         </div>
       </div>
     </section>

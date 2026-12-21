@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { HomeTile } from '../types';
 import { Icon } from './Icons';
 import { GemPill } from './GemPill';
@@ -131,6 +131,8 @@ interface HomeViewProps {
   gemPulseKey: number;
   behind: boolean;
   pushed: boolean;
+  /** Each change scrolls the grid back to the top. */
+  scrollTopKey: number;
   onOpenCreate: () => void;
   onOpenShop: () => void;
   onOpenTileChat: (chatId: string) => void;
@@ -144,6 +146,7 @@ export function HomeView({
   gemPulseKey,
   behind,
   pushed,
+  scrollTopKey,
   onOpenCreate,
   onOpenShop,
   onOpenTileChat,
@@ -241,6 +244,15 @@ export function HomeView({
     lastScrollTop.current = scrollRef.current.scrollTop;
     pendingScrollTop.current = null;
   }, [layout]);
+
+  // Glide back over a short way, jump from far down an endless grid.
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll || scrollTopKey === 0) return;
+    const near = scroll.scrollTop < scroll.clientHeight * 4;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroll.scrollTo({ top: 0, behavior: near && !reduced ? 'smooth' : 'auto' });
+  }, [scrollTopKey]);
 
   const handleScroll = () => {
     const scroll = scrollRef.current;

@@ -14,6 +14,7 @@ interface TileMenuModalProps {
   renameChat: ChatThread | null;
   renameOpen: boolean;
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
+  accountEmail: string;
   currentLanguage: string;
   lightboxItem: MediaItem | null;
   onCloseMenu: () => void;
@@ -47,6 +48,7 @@ export function TileMenuModal({
   renameChat,
   renameOpen,
   settingsModal,
+  accountEmail,
   currentLanguage,
   lightboxItem,
   onCloseMenu,
@@ -401,7 +403,7 @@ export function TileMenuModal({
           aria-labelledby="acc-title"
         >
           <h3 id="acc-title">Account</h3>
-          <p>Signed in as you@example.com (private).</p>
+          <p>Signed in as {accountEmail}.</p>
           <div className="al-btns">
             <button type="button" onClick={onResetDemoData}>
               Reset demo
@@ -458,7 +460,7 @@ export function TileMenuModal({
           aria-labelledby="signout-title"
         >
           <h3 id="signout-title">Sign out?</h3>
-          <p>Your chats and characters will stay saved on your account.</p>
+          <p>Your chats and characters stay on this device.</p>
           <div className="al-btns">
             <button type="button" onClick={onCloseSettingsModal}>
               Cancel

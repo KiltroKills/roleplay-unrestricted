@@ -100,4 +100,8 @@ export interface AppState {
   media: MediaItem[];
   settings: AppSettings;
   silIndex: number;
+  /** Missing while signed out. */
+  account?: { email: string };
+  /** Which preset roster this saved state already holds. */
+  seedVersion?: number;
 }

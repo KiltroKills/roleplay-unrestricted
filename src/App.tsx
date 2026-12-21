@@ -32,6 +32,7 @@ import { CreateChatSheet } from './components/CreateChatSheet';
 import { AddCharacterFlow } from './components/AddCharacterFlow';
 import { QuickChatSheet } from './components/QuickChatSheet';
 import { ShopSheets } from './components/ShopSheets';
+import { SignUpSheet } from './components/SignUpSheet';
 import { TileMenuModal } from './components/TileMenuModal';
 
 function useIsDesktop(): boolean {
@@ -57,6 +58,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [homeTopKey, setHomeTopKey] = useState(0);
 
   // Create Chat flow
   const [createOpen, setCreateOpen] = useState(false);
@@ -68,6 +70,15 @@ export function App() {
 
   // Quick Chat sheet (launched from Sidebar character or Profile character)
   const [quickChatCharId, setQuickChatCharId] = useState<string | null>(null);
+
+  // Sign-up prompt, and the new chat it interrupted
+  const [signUpOpen, setSignUpOpen] = useState(false);
+  const [signUpForChat, setSignUpForChat] = useState(false);
+  const pendingChatRef = useRef<{
+    chars: Character[];
+    sceneText: string;
+    customTitle?: string;
+  } | null>(null);
 
   // Shop / Pay sheets
   const [shopOpen, setShopOpen] = useState(false);
@@ -490,15 +501,18 @@ export function App() {
     setDrawerOpen(false);
   }, []);
 
-  // Select top-level tab
+  // Select top-level tab. Home has no bottom, so tapping it again goes to the top.
   const handleSelectTab = useCallback((tab: TabId) => {
+    if (tab === 'home' && activeTab === 'home' && !activeChatId) {
+      setHomeTopKey((k) => k + 1);
+    }
     setActiveChatId(null);
     setDrawerOpen(false);
     setActiveTab(tab);
     if (tab === 'profile') {
       bumpSilhouette();
     }
-  }, [bumpSilhouette]);
+  }, [activeChatId, activeTab, bumpSilhouette]);
 
   // Open Create Chat sheet
   const handleOpenCreate = useCallback(() => {
@@ -580,6 +594,41 @@ export function App() {
       });
     },
     [showBanner, streamCharacterMessage],
+  );
+
+  // Starting a new chat needs an account: signed out, ask for sign-up first
+  // and pick the same chat up again afterwards.
+  const requestNewChat = useCallback(
+    (chars: Character[], sceneText: string, customTitle?: string) => {
+      if (stateRef.current.account) {
+        createNewChatWith(chars, sceneText, customTitle);
+        return;
+      }
+      pendingChatRef.current = chars.length > 0 ? { chars, sceneText, customTitle } : null;
+      setSignUpForChat(true);
+      setSignUpOpen(true);
+    },
+    [createNewChatWith],
+  );
+
+  const handleCloseSignUp = useCallback(() => {
+    pendingChatRef.current = null;
+    setSignUpOpen(false);
+  }, []);
+
+  const handleSignUp = useCallback(
+    (email: string) => {
+      const pending = pendingChatRef.current;
+      pendingChatRef.current = null;
+      setState((prev) => ({ ...prev, account: { email } }));
+      setSignUpOpen(false);
+      if (pending) {
+        createNewChatWith(pending.chars, pending.sceneText, pending.customTitle);
+      } else {
+        showBanner(signUpForChat ? "You're signed up. Add a character to start." : "You're signed up.");
+      }
+    },
+    [createNewChatWith, showBanner, signUpForChat],
   );
 
   // Add Character flow callbacks
@@ -906,6 +955,8 @@ export function App() {
         setShopOpen(false);
       } else if (menuTileId) {
         setMenuTileId(null);
+      } else if (signUpOpen) {
+        handleCloseSignUp();
       } else if (addCharMode !== 'closed') {
         setAddCharMode('closed');
       } else if (quickChatCharId) {
@@ -920,6 +971,8 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     addCharMode,
+    signUpOpen,
+    handleCloseSignUp,
     confirmDelete,
     createOpen,
     drawerOpen,
@@ -975,6 +1028,7 @@ export function App() {
           gems={displayGems}
           gemPulseKey={gemPulseKey}
           behind={createOpen}
+          scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
           onOpenCreate={handleOpenCreate}
           onOpenShop={() => setShopOpen(true)}
@@ -992,6 +1046,7 @@ export function App() {
             chats={state.chats}
             media={state.media}
             settings={state.settings}
+            signedIn={!!state.account}
             silhouette={currentSilhouette}
             onOpenShopSheet={() => setShopOpen(true)}
             onSelectPack={(pack) => setSelectedPack(pack)}
@@ -1011,7 +1066,14 @@ export function App() {
                 settings: { ...prev.settings, [key]: !prev.settings[key] },
               }));
             }}
-            onOpenSettingsModal={(which) => setSettingsModal(which)}
+            onOpenSettingsModal={(which) => {
+              if (which === 'account' && !state.account) {
+                setSignUpForChat(false);
+                setSignUpOpen(true);
+              } else {
+                setSettingsModal(which);
+              }
+            }}
             onRestorePurchases={() => showBanner('All purchases are up to date.')}
           />
         )}
@@ -1051,7 +1113,9 @@ export function App() {
 
       <CreateChatSheet
         open={createOpen}
-        behind={addCharMode !== 'closed'}
+        behind={addCharMode !== 'closed' || signUpOpen}
+        signedIn={!!state.account}
+        signingUp={signUpOpen}
         selectedCharacters={createChars}
         silhouette={currentSilhouette}
         onClose={() => setCreateOpen(false)}
@@ -1062,11 +1126,13 @@ export function App() {
         onRemoveCharacter={(id) =>
           setCreateChars((prev) => prev.filter((c) => c.id !== id))
         }
-        onCreateChat={(scene) => createNewChatWith(createChars, scene)}
+        onCreateChat={(scene) => requestNewChat(createChars, scene)}
       />
 
       <QuickChatSheet
         open={!!quickChatCharId}
+        signedIn={!!state.account}
+        signingUp={signUpOpen}
         initialCharacterId={quickChatCharId}
         characters={state.characters}
         currentSceneTitle={currentSceneTitle}
@@ -1081,7 +1147,7 @@ export function App() {
           const picked = charIds
             .map((id) => charactersById[id])
             .filter((c): c is Character => !!c);
-          createNewChatWith(
+          requestNewChat(
             picked,
             scene,
             useSame ? currentSceneTitle : undefined,
@@ -1099,6 +1165,14 @@ export function App() {
         onChooseUploads={() => setAddCharMode('uploads')}
         onCreateCharacter={handleCharacterCreated}
         onPickUploads={handleUploadsPicked}
+      />
+
+      <SignUpSheet
+        open={signUpOpen}
+        forChat={signUpForChat}
+        isDesktop={isDesktop}
+        onClose={handleCloseSignUp}
+        onSignUp={handleSignUp}
       />
 
       <ShopSheets
@@ -1120,6 +1194,7 @@ export function App() {
         renameChat={renameChat}
         renameOpen={renameOpen}
         settingsModal={settingsModal}
+        accountEmail={state.account?.email ?? ''}
         currentLanguage={state.settings.language}
         lightboxItem={lightboxItem}
         onCloseMenu={() => {
@@ -1166,7 +1241,8 @@ export function App() {
           setSettingsModal(null);
           setActiveChatId(null);
           setActiveTab('home');
-          showBanner('Signed out of local session.');
+          setState((prev) => ({ ...prev, account: undefined }));
+          showBanner('Signed out.');
         }}
         onCloseLightbox={() => setLightboxItem(null)}
       />
