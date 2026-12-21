@@ -1623,13 +1623,16 @@ svg.gem {
   padding: 0 10px;
   text-align: center;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 300ms var(--ease-standard);
+  transition: opacity 300ms var(--ease-standard), visibility 0s linear 300ms;
 }
 
 .media.locked .lock {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition-delay: 0s, 0s;
 }
 
 .lock svg.gem {
@@ -1679,13 +1682,16 @@ svg.gem {
   align-items: center;
   gap: 6px;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 300ms var(--ease-standard);
+  transition: opacity 300ms var(--ease-standard), visibility 0s linear 300ms;
 }
 
 .media.done .vbar {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition-delay: 0s, 0s;
 }
 
 .vbar-btn {

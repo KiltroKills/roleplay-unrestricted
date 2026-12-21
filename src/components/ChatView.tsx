@@ -173,7 +173,7 @@ function MediaCard({
               onClick={togglePlay}
             />
           )}
-          <div className="vbar">
+          <div className="vbar" aria-hidden={media.status !== 'done'} inert={media.status !== 'done'}>
             <button
               type="button"
               className="vbar-btn"
@@ -198,7 +198,7 @@ function MediaCard({
         </>
       )}
 
-      <div className="lock" aria-hidden={media.status !== 'locked'}>
+      <div className="lock" aria-hidden={media.status !== 'locked'} inert={media.status !== 'locked'}>
         <GemIcon />
         {shortfall > 0 ? (
           <>

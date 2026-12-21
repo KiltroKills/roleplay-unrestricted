@@ -161,7 +161,7 @@ export function HomeView({
                       })()
                     )}
 
-                    {tile.isGroup && tile.groupCount && (
+                    {tile.isGroup && (tile.groupCount ?? 0) > 0 && (
                       <span className="tile-count" aria-hidden="true">
                         <Icon name="users" />
                         {tile.groupCount}

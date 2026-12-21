@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { getImageDims } from '../data/assets';
@@ -33,14 +33,27 @@ export function QuickChatSheet({
   const [customScene, setCustomScene] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const wasOpenRef = useRef(false);
+  const prevCharIdsRef = useRef<string[]>(characters.map((c) => c.id));
+
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setSelectedIds(initialCharacterId ? [initialCharacterId] : characters.slice(0, 1).map((c) => c.id));
       setSceneMode('same');
       setCustomScene('');
       setLoading(false);
     }
+    wasOpenRef.current = open;
   }, [open, initialCharacterId, characters]);
+
+  useEffect(() => {
+    const prevSet = new Set(prevCharIdsRef.current);
+    const added = characters.filter((c) => !prevSet.has(c.id)).map((c) => c.id);
+    prevCharIdsRef.current = characters.map((c) => c.id);
+    if (open && added.length > 0) {
+      setSelectedIds((prev) => [...new Set([...prev, ...added])]);
+    }
+  }, [open, characters]);
 
   const toggleChar = (id: string) => {
     setSelectedIds((prev) =>
