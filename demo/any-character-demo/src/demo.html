@@ -89,11 +89,8 @@ svg.gem{flex:none;display:block}
 .cl-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;align-self:flex-start;padding-top:3px}
 .cl-ts{font-size:12.5px;color:var(--muted)}
 .cl-badge{min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:#fff;color:#000;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.pf-top{display:flex;flex-direction:column;align-items:center}
-.pf-av{width:76px;height:76px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--muted)}
-.pf-av svg.i{width:34px;height:34px;stroke-width:1.5}
-.pf-name{font-size:20px;font-weight:700;margin-top:10px}
-.pf-handle{font-size:14px;color:var(--muted);margin-top:2px}
+.pf-email{display:flex;justify-content:center;align-items:baseline;gap:6px;margin-top:8px;font-size:16px}
+.pf-email .pv{font-size:14px;color:var(--muted)}
 .pf-stats{display:flex;justify-content:center;gap:36px;margin:16px 0 18px}
 .pf-stat{text-align:center}
 .pf-stat b{display:block;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -527,7 +524,7 @@ svg.gem{flex:none;display:block}
         </section>
         <section class="tab" id="tab-profile" aria-label="Profile">
           <div class="tab-head"><h2>Profile</h2><div class="gems"><svg class="gem"><use href="#i-gem"/></svg><span class="gem-count">84</span><span class="gem-plus"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus" stroke-width="1.75" transform="translate(12 12) scale(.84) translate(-12 -12)"/><circle cx="12" cy="12" r="11.3"/></svg></span></div></div>
-          <div class="pf-top"><div class="pf-av"><svg class="i"><use href="#i-user"/></svg></div><div class="pf-name">You</div><div class="pf-handle">@you</div></div>
+          <div class="pf-email"><span>you@example.com</span><span class="pv">(private)</span></div>
           <div class="pf-stats"><div class="pf-stat"><b>2</b><span>Characters</span></div><div class="pf-stat"><b>7</b><span>Chats</span></div><div class="pf-stat"><b id="pfGems">0</b><span>Gems</span></div></div>
           <div class="seg" id="pfSeg"><i></i><span class="on" id="segChars">Characters</span><span id="segMedia">Media</span></div>
           <div class="pf-pane on" id="paneChars"></div>
