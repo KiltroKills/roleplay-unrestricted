@@ -521,6 +521,8 @@ export function App() {
         isGroup: chars.length > 1,
         groupCount: chars.length > 1 ? chars.length : undefined,
         searchNames: names.join(' '),
+        tagline:
+          (sceneText.trim() || chars[0].persona || '').split(/(?<=[.!?])\s/)[0].trim() || undefined,
       };
 
       setState((prev) => ({
