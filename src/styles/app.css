@@ -126,6 +126,269 @@ svg.gem {
   transition: opacity 450ms var(--ease-standard) /* deliberate */;
 }
 
+/* ==================== Login Screen ==================== */
+
+.login {
+  --login-cols: 2;
+  --login-gap: 10px;
+  --login-row: 2.5s;
+  --login-fade: 128px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  transition: opacity 240ms var(--ease-standard);
+}
+
+.login.leaving {
+  opacity: 0;
+}
+
+.login-wall {
+  position: absolute;
+  inset: 0;
+  padding: 0 16px;
+  overflow: hidden;
+}
+
+/* One row passes every --login-row; a set is always 8 rows. */
+.login-strip {
+  animation: login-rise calc(var(--login-row) * 8) linear infinite /* deliberate */;
+  will-change: transform;
+}
+
+.login-set {
+  display: grid;
+  grid-template-columns: repeat(var(--login-cols), minmax(0, 1fr));
+  gap: var(--login-gap);
+  padding-bottom: var(--login-gap);
+}
+
+@keyframes login-rise {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.login-set > :nth-child(n + 17) {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .login {
+    --login-cols: 3;
+  }
+  .login-set > :nth-child(n + 17) {
+    display: block;
+  }
+  .login-set > :nth-child(n + 25) {
+    display: none;
+  }
+}
+
+@media (min-width: 840px) {
+  .login {
+    --login-cols: 5;
+    --login-gap: 12px;
+    --login-row: 3.4s;
+    --login-fade: 220px;
+  }
+  .login-wall {
+    padding: 0 12px;
+  }
+  .login-set > :nth-child(n + 25) {
+    display: block;
+  }
+  .login-set > :nth-child(n + 41) {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .login {
+    --login-cols: 6;
+  }
+  .login-set > :nth-child(n + 41) {
+    display: block;
+  }
+  .login-set > :nth-child(n + 49) {
+    display: none;
+  }
+}
+
+@media (min-width: 1800px) {
+  .login {
+    --login-cols: 8;
+  }
+  .login-set > :nth-child(n + 49) {
+    display: block;
+  }
+}
+
+.login::before,
+.login-panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.login::before {
+  top: 0;
+  height: calc(72px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.48) 45%, rgba(0, 0, 0, 0.15) 75%, rgba(0, 0, 0, 0));
+}
+
+.login-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px max(28px, calc(12px + env(safe-area-inset-bottom, 0px)));
+  background: var(--bg);
+}
+
+.login-panel::before {
+  bottom: 100%;
+  height: var(--login-fade);
+  background: linear-gradient(
+    rgba(0, 0, 0, 0),
+    rgba(0, 0, 0, 0.07) 17%,
+    rgba(0, 0, 0, 0.26) 33%,
+    rgba(0, 0, 0, 0.5) 50%,
+    rgba(0, 0, 0, 0.74) 67%,
+    rgba(0, 0, 0, 0.93) 83%,
+    #000000
+  );
+}
+
+.login .login-logo {
+  font-size: 32px;
+  line-height: 40px;
+  margin: 0 0 22px;
+}
+
+.login-btns {
+  width: 100%;
+  max-width: 370px;
+  display: grid;
+  gap: 10px;
+}
+
+.login-btn {
+  height: 46px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  transition: opacity 120ms var(--ease-standard);
+}
+
+.login-btn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.login-btn:active:not(:disabled) {
+  opacity: 0.72;
+}
+
+.login-btn:disabled {
+  cursor: default;
+}
+
+.login-btn.google {
+  background: #212124;
+  box-shadow: inset 0 0 0 1px #3a3a3d;
+}
+
+.login-btn.apple {
+  background: #ffffff;
+  color: #000000;
+}
+
+.login-btn .spin {
+  width: 20px;
+  height: 20px;
+}
+
+.login-g {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.login-g svg {
+  width: 12px;
+  height: 12px;
+}
+
+.login-a {
+  width: 17px;
+  height: 17px;
+  margin-top: -2px;
+}
+
+.login-fine {
+  margin-top: 14px;
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (min-width: 840px) and (min-height: 600px) {
+  .login .login-logo {
+    font-size: 44px;
+    line-height: 54px;
+    margin-bottom: 26px;
+  }
+  .login-panel {
+    padding-bottom: 36px;
+  }
+}
+
+/* Phone on its side: one short row of buttons leaves room for the wall. */
+@media (max-height: 520px) {
+  .login {
+    --login-fade: 88px;
+  }
+  .login .login-logo {
+    font-size: 24px;
+    line-height: 30px;
+    margin-bottom: 12px;
+  }
+  .login-btns {
+    max-width: 620px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .login-fine {
+    margin-top: 10px;
+  }
+  .login-panel {
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-strip {
+    animation: none;
+  }
+}
+
 /* ==================== Home View ==================== */
 
 .home-layer {
@@ -2930,27 +3193,6 @@ svg.gem {
   font-weight: 700;
   margin-left: 6px;
   vertical-align: 2px;
-}
-
-.su-lead {
-  font-size: 15px;
-  line-height: 21px;
-  color: var(--muted);
-  text-align: center;
-  margin: 4px auto 0;
-  max-width: 34ch;
-  text-wrap: balance;
-}
-
-.su-error {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--danger);
-  margin: 8px 4px 0;
-}
-
-.su-submit {
-  margin-top: 16px;
 }
 
 .fine {

@@ -1,3 +1,5 @@
+export type AuthProvider = 'google' | 'apple';
+
 export type TabId = 'home' | 'chat' | 'profile' | 'shop' | 'settings';
 
 export type SilhouetteId =
@@ -100,8 +102,8 @@ export interface AppState {
   media: MediaItem[];
   settings: AppSettings;
   silIndex: number;
-  /** Missing while signed out. */
-  account?: { email: string };
+  /** Missing while signed out: the app then opens on the login screen. */
+  account?: { provider: AuthProvider };
   /** Which preset roster this saved state already holds. */
   seedVersion?: number;
 }

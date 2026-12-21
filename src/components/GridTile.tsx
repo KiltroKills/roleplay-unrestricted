@@ -1,0 +1,110 @@
+import type { HomeTile } from '../types';
+import { Icon } from './Icons';
+import { getImageDims } from '../data/assets';
+import { cn } from '../lib/cn';
+
+interface GridTileProps {
+  tile: HomeTile;
+  isHero: boolean;
+  eager: boolean;
+  repeat: boolean;
+  onOpenChat: (chatId: string) => void;
+  onOpenMenu: (tileId: string) => void;
+  onTogglePin: (tileId: string) => void;
+}
+
+export function GridTile({
+  tile,
+  isHero,
+  eager,
+  repeat,
+  onOpenChat,
+  onOpenMenu,
+  onTogglePin,
+}: GridTileProps) {
+  // Repeats stay out of the tab order, so Tab still gets past the grid.
+  const tabIndex = repeat ? -1 : undefined;
+  return (
+    <div className={cn('tile', tile.pinned && 'pinned')}>
+      <button
+        type="button"
+        className="tile-open"
+        tabIndex={tabIndex}
+        onClick={() => onOpenChat(tile.chatId)}
+      >
+        {tile.isGroup ? (
+          <div className={cn('tile-col', `n${Math.min(4, tile.photos.length)}`)}>
+            {tile.photos.slice(0, 4).map((src, i) => {
+              const dims = getImageDims(src);
+              return (
+                <img
+                  key={i}
+                  src={src}
+                  alt=""
+                  width={dims.width}
+                  height={dims.height}
+                  decoding="async"
+                  loading={eager ? 'eager' : 'lazy'}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          (() => {
+            const dims = getImageDims(tile.photos[0]);
+            return (
+              <img
+                src={tile.photos[0]}
+                alt=""
+                width={dims.width}
+                height={dims.height}
+                decoding="async"
+                fetchPriority={isHero ? 'high' : undefined}
+                loading={eager ? 'eager' : 'lazy'}
+              />
+            );
+          })()
+        )}
+
+        <div className="tile-foot">
+          <span className="tile-name" title={tile.label}>
+            {tile.label}
+          </span>
+          {tile.tagline && (
+            <span className="tile-tag" title={tile.tagline}>
+              {tile.tagline}
+            </span>
+          )}
+        </div>
+      </button>
+
+      <div className="tile-act">
+        <button
+          type="button"
+          className="tile-act-btn ed"
+          tabIndex={tabIndex}
+          aria-label={`Options for ${tile.label}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenMenu(tile.id);
+          }}
+        >
+          <Icon name="pencil" />
+        </button>
+        <button
+          type="button"
+          className="tile-act-btn pn"
+          tabIndex={tabIndex}
+          aria-label={tile.pinned ? `Unpin ${tile.label}` : `Pin ${tile.label}`}
+          aria-pressed={!!tile.pinned}
+          onClick={(e) => {
+            e.stopPropagation();
+            onTogglePin(tile.id);
+          }}
+        >
+          <Icon name="pin" />
+        </button>
+      </div>
+    </div>
+  );
+}

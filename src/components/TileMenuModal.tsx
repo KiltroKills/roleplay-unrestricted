@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ChatThread, HomeTile, MediaItem } from '../types';
+import type { AuthProvider, ChatThread, HomeTile, MediaItem } from '../types';
 import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { LANGUAGES } from '../data/seed';
@@ -14,7 +14,7 @@ interface TileMenuModalProps {
   renameChat: ChatThread | null;
   renameOpen: boolean;
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
-  accountEmail: string;
+  accountProvider: AuthProvider;
   currentLanguage: string;
   lightboxItem: MediaItem | null;
   onCloseMenu: () => void;
@@ -48,7 +48,7 @@ export function TileMenuModal({
   renameChat,
   renameOpen,
   settingsModal,
-  accountEmail,
+  accountProvider,
   currentLanguage,
   lightboxItem,
   onCloseMenu,
@@ -403,7 +403,7 @@ export function TileMenuModal({
           aria-labelledby="acc-title"
         >
           <h3 id="acc-title">Account</h3>
-          <p>Signed in as {accountEmail}.</p>
+          <p>Signed in with {accountProvider === 'google' ? 'Google' : 'Apple'}.</p>
           <div className="al-btns">
             <button type="button" onClick={onResetDemoData}>
               Reset demo

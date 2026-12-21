@@ -8,9 +8,6 @@ import { cn } from '../lib/cn';
 interface CreateChatSheetProps {
   open: boolean;
   behind: boolean;
-  signedIn: boolean;
-  /** The sign-up sheet is open on top. */
-  signingUp: boolean;
   selectedCharacters: Character[];
   silhouette: SilhouetteId;
   onClose: () => void;
@@ -22,8 +19,6 @@ interface CreateChatSheetProps {
 export function CreateChatSheet({
   open,
   behind,
-  signedIn,
-  signingUp,
   selectedCharacters,
   silhouette,
   onClose,
@@ -41,15 +36,10 @@ export function CreateChatSheet({
     }
   }, [open]);
 
-  // Signed out, the button always answers: it opens sign-up.
-  const canCreate = (selectedCharacters.length > 0 || !signedIn) && !creating;
+  const canCreate = selectedCharacters.length > 0 && !creating;
 
   const handleSubmit = () => {
     if (!canCreate) return;
-    if (!signedIn) {
-      onCreateChat(scene.trim());
-      return;
-    }
     setCreating(true);
     window.setTimeout(() => {
       setCreating(false);
@@ -72,7 +62,7 @@ export function CreateChatSheet({
         aria-modal="true"
         aria-label="New chat"
         aria-hidden={!open}
-        inert={!open || signingUp}
+        inert={!open}
         data-slot="create-chat-sheet"
       >
         <div className="grabber" aria-hidden="true" />
@@ -144,7 +134,7 @@ export function CreateChatSheet({
             type="button"
             className={cn(
               'btn-primary',
-              selectedCharacters.length === 0 && signedIn && 'off',
+              selectedCharacters.length === 0 && 'off',
               creating && 'loading',
             )}
             disabled={!canCreate}

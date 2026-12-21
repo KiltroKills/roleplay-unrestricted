@@ -13,7 +13,7 @@ Opens on [http://localhost:3000](http://localhost:3000) (responsive across mobil
 
 - `npm run build`: production bundle in `dist/`
 - `npm run preview`: preview the production bundle on port 3000
-- Creating a chat asks signed-out visitors to sign up. There is no backend: the email is only stored in the visitor's own `localStorage`
+- The app opens on a login screen (`src/components/LoginScreen.tsx`). It is front end only: neither Google nor Apple is contacted, and the choice is kept in `localStorage` until sign-out
 - Append `?reset=1` to reset local demo state stored in `localStorage`
 
 ## Walkthrough demo sources

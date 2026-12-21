@@ -7,9 +7,6 @@ import { cn } from '../lib/cn';
 
 interface QuickChatSheetProps {
   open: boolean;
-  signedIn: boolean;
-  /** The sign-up sheet is open on top. */
-  signingUp: boolean;
   initialCharacterId: string | null;
   characters: Character[];
   currentSceneTitle: string;
@@ -22,8 +19,6 @@ interface QuickChatSheetProps {
 
 export function QuickChatSheet({
   open,
-  signedIn,
-  signingUp,
   initialCharacterId,
   characters,
   currentSceneTitle,
@@ -68,20 +63,14 @@ export function QuickChatSheet({
 
   const handleStart = () => {
     if (selectedIds.length === 0 || loading) return;
-    const start = () =>
+    setLoading(true);
+    window.setTimeout(() => {
+      setLoading(false);
       onStartChat(
         selectedIds,
         sceneMode === 'same' ? currentSceneSummary || DEFAULT_SCENE : customScene.trim(),
         sceneMode === 'same',
       );
-    if (!signedIn) {
-      start();
-      return;
-    }
-    setLoading(true);
-    window.setTimeout(() => {
-      setLoading(false);
-      start();
     }, 520);
   };
 
@@ -100,7 +89,7 @@ export function QuickChatSheet({
         aria-modal="true"
         aria-label="New chat"
         aria-hidden={!open}
-        inert={!open || signingUp}
+        inert={!open}
         data-slot="quick-chat-sheet"
       >
         <div className="grabber" aria-hidden="true" />
