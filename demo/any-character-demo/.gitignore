@@ -1,0 +1,9 @@
+node_modules/
+work/
+/any-character-demo.mp4
+/any-character-demo.html
+/any-character-demo-embed.html
+/*.png
+*.part.mp4
+*.seg*.mkv
+*.segs.txt
