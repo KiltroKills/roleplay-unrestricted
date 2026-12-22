@@ -12,6 +12,7 @@ import {
   getMenuOrder,
   HIDEABLE,
   isMenuItemHidden,
+  isSameTheme,
   resolveColors,
   SIZE_RANGE,
   withoutSection,
@@ -26,6 +27,8 @@ interface CustomizeSheetProps {
   gems: number;
   /** The look being worn right now: edits show behind the dialog as they are made. */
   draft: Theme;
+  /** The look that is kept if the dialog is cancelled. */
+  saved: Theme;
   onChange: (theme: Theme) => void;
   onCancel: () => void;
   onSave: () => void;
@@ -123,6 +126,7 @@ export function CustomizeSheet({
   isDesktop,
   gems,
   draft,
+  saved,
   onChange,
   onCancel,
   onSave,
@@ -200,6 +204,12 @@ export function CustomizeSheet({
   const colors = resolveColors(draft);
   const faded = fadedTextOn(draft);
 
+  /** Says what went back, and mentions Save only when there is something to save. */
+  const noteReset = (what: string, next: Theme) =>
+    setNote({
+      text: `${what} reset to the original look.${isSameTheme(next, saved) ? '' : ' Press Save to keep it.'}`,
+    });
+
   const update = (patch: Partial<Theme>) => {
     setNote(null);
     onChange(cleanTheme({ ...draft, ...patch }));
@@ -226,7 +236,7 @@ export function CustomizeSheet({
     if (result.kind === 'reset') {
       onChange({});
       setText('');
-      setNote({ text: 'Back to the original look. Press Save to keep it. No gems used.' });
+      noteReset('Everything', {});
       return;
     }
     if (gems < COST.style) {
@@ -255,7 +265,7 @@ export function CustomizeSheet({
   };
   const handleReset = (next: Theme, what: string) => {
     onChange(cleanTheme(next));
-    setNote({ text: `${what} back to the original look. Press Save to keep it.` });
+    noteReset(what, next);
     setResetOpen(false);
     // The Reset button may have nothing left to do, so focus goes to the dialog.
     sheetRef.current?.focus({ preventScroll: true });
@@ -591,7 +601,12 @@ export function CustomizeSheet({
                 <Icon name="replay" />
                 Reset
               </button>
-              <button type="button" className="btn-primary cz-btn cz-save" onClick={onSave}>
+              <button
+                type="button"
+                className="btn-primary cz-btn cz-save"
+                disabled={isSameTheme(draft, saved)}
+                onClick={onSave}
+              >
                 Save
               </button>
             </div>

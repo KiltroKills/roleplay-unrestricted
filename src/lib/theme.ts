@@ -189,6 +189,12 @@ export function withoutSection(theme: Theme, section: ThemeSection): Theme {
 
 /* ---------- Keeping it valid ---------- */
 
+/** Whether two themes give the app the same look. */
+export function isSameTheme(a: Theme, b: Theme): boolean {
+  // cleanTheme writes its keys in a fixed order, so the text form can be compared.
+  return JSON.stringify(cleanTheme(a)) === JSON.stringify(cleanTheme(b));
+}
+
 /** Drops anything unknown or out of range, and anything equal to the app's own look. */
 export function cleanTheme(input: unknown): Theme {
   if (!input || typeof input !== 'object') return {};
