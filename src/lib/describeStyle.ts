@@ -213,24 +213,36 @@ const PART_NAMES: Record<keyof Theme, string> = {
   hiddenMenu: 'menu items',
 };
 
+/** "More like this photo" points at the picture; it is not a size or a tile. */
+const PICTURE_WORDS =
+  /\b(?:(?:much|way|more|bit)\s+)*(?:like|as|match(?:es|ing)?|from|of|in|on|with|use|using)\s+(?:(?:this|that|the|my|attached|uploaded)\s+)*(?:pictures?|photos?|images?|pics?|screenshots?)\b|\b(?:(?:much|way|more|bit)\s+)*like\s+(?:this|that)\b/g;
+
 /**
  * Turns a typed description into theme changes. It reads colours, sizes,
  * fonts, moods and menu items by keyword, on the device: nothing is sent out.
+ * `picture` holds the colours of an attached picture; anything typed wins over it.
  */
-export function describeStyle(input: string, current: Theme, sizes: CurrentSizes): StyleResult {
-  const text = input
+export function describeStyle(
+  input: string,
+  current: Theme,
+  sizes: CurrentSizes,
+  picture?: Partial<Theme>,
+): StyleResult {
+  let text = input
     .toLowerCase()
     .replace(/[’']/g, '')
     .replace(/(\w)-(\w)/g, '$1 $2')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!text) return { kind: 'unknown' };
+  if (!text && !picture) return { kind: 'unknown' };
   if (/^(please )?(reset|start over|undo everything|(go )?back to (normal|default|the original))\b/.test(text)) {
     return { kind: 'reset' };
   }
 
-  const next: Theme = { ...current };
-  let understood = false;
+  if (picture) text = text.replace(PICTURE_WORDS, ' ');
+
+  const next: Theme = { ...current, ...picture };
+  let understood = !!picture;
   const set = (patch: Partial<Theme>) => {
     Object.assign(next, patch);
     understood = true;
@@ -373,10 +385,10 @@ export function describeStyle(input: string, current: Theme, sizes: CurrentSizes
   }
 
   // Colours with no part named: one tints the app, more fill it in order.
-  if (bare.length === 1 && colored.size === 0 && !mood) set(paletteFrom(bare[0]));
+  if (bare.length === 1 && colored.size === 0 && !mood && !picture) set(paletteFrom(bare[0]));
   else {
     const open = (['background', 'buttons', 'text'] as const).filter(
-      (k) => !colored.has(k) && !(mood && k === 'background'),
+      (k) => !colored.has(k) && !((mood || picture) && k === 'background'),
     );
     bare.slice(0, open.length).forEach((color, i) => set({ [open[i]]: color }));
   }

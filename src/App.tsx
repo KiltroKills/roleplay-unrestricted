@@ -1156,6 +1156,7 @@ export function App() {
         isDesktop={isDesktop}
         gems={state.gems}
         draft={theme}
+        saved={state.theme ?? OWN_LOOK}
         onChange={setThemeDraft}
         onCancel={() => setThemeDraft(null)}
         onSave={handleSaveTheme}

@@ -5,6 +5,8 @@ import { MENU_ITEMS } from './Sidebar';
 import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
+import { readPhoto, readPixels } from '../lib/photo';
+import { colorsFromPixels } from '../lib/pictureColors';
 import {
   cleanTheme,
   countChanges,
@@ -12,6 +14,7 @@ import {
   getMenuOrder,
   HIDEABLE,
   isMenuItemHidden,
+  isSameTheme,
   resolveColors,
   SIZE_RANGE,
   withoutSection,
@@ -26,6 +29,8 @@ interface CustomizeSheetProps {
   gems: number;
   /** The look being worn right now: edits show behind the dialog as they are made. */
   draft: Theme;
+  /** The look that is kept if the dialog is cancelled. */
+  saved: Theme;
   onChange: (theme: Theme) => void;
   onCancel: () => void;
   onSave: () => void;
@@ -123,6 +128,7 @@ export function CustomizeSheet({
   isDesktop,
   gems,
   draft,
+  saved,
   onChange,
   onCancel,
   onSave,
@@ -131,6 +137,8 @@ export function CustomizeSheet({
 }: CustomizeSheetProps) {
   const [tab, setTab] = useState<ThemeSection>('layout');
   const [text, setText] = useState('');
+  /** An attached picture and the colours read from it. */
+  const [picture, setPicture] = useState<{ src: string; colors: Partial<Theme> } | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [measured, setMeasured] = useState<CurrentSizes>({
@@ -147,6 +155,10 @@ export function CustomizeSheet({
   const resetButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const applyTimer = useRef<number | null>(null);
+  const pictureInputRef = useRef<HTMLInputElement>(null);
+  const pictureButtonRef = useRef<HTMLButtonElement>(null);
+  /** Goes up with each picked file and on closing, so a slow read cannot land late. */
+  const pictureTurn = useRef(0);
 
   // Read back what the page now shows, so an untouched slider tells the truth.
   useLayoutEffect(() => {
@@ -172,6 +184,8 @@ export function CustomizeSheet({
       applyTimer.current = null;
       setBusy(false);
       setText('');
+      pictureTurn.current += 1;
+      setPicture(null);
       setNote(null);
       if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
     };
@@ -200,18 +214,40 @@ export function CustomizeSheet({
   const colors = resolveColors(draft);
   const faded = fadedTextOn(draft);
 
+  /** Says what went back, and mentions Save only when there is something to save. */
+  const noteReset = (what: string, next: Theme) =>
+    setNote({
+      text: `${what} reset to the original look.${isSameTheme(next, saved) ? '' : ' Press Save to keep it.'}`,
+    });
+
   const update = (patch: Partial<Theme>) => {
     setNote(null);
     onChange(cleanTheme({ ...draft, ...patch }));
   };
 
+  const handleAddPicture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const turn = ++pictureTurn.current;
+    setNote(null);
+    try {
+      const src = await readPhoto(file);
+      const colors = colorsFromPixels(await readPixels(src));
+      if (turn === pictureTurn.current) setPicture({ src, colors });
+    } catch {
+      if (turn !== pictureTurn.current) return;
+      setNote({ text: 'That file could not be opened. Try a JPG or PNG.', bad: true });
+    }
+  };
+
   const handleApply = () => {
     if (busy) return;
-    if (!text.trim()) {
+    if (!text.trim() && !picture) {
       sheetRef.current?.querySelector('textarea')?.focus();
       return;
     }
-    const result = describeStyle(text, draft, sizes);
+    const result = describeStyle(text, draft, sizes, picture?.colors);
     if (result.kind === 'unknown') {
       setNote({
         text: 'No style found in that. Name a colour, size, font or mood, like "navy background with pink buttons".',
@@ -226,7 +262,8 @@ export function CustomizeSheet({
     if (result.kind === 'reset') {
       onChange({});
       setText('');
-      setNote({ text: 'Back to the original look. Press Save to keep it. No gems used.' });
+      setPicture(null);
+      noteReset('Everything', {});
       return;
     }
     if (gems < COST.style) {
@@ -240,6 +277,7 @@ export function CustomizeSheet({
       applyTimer.current = null;
       setBusy(false);
       setText('');
+      setPicture(null);
       setNote({ text: `Changed ${listParts(result.parts)}.` });
       onApply(result.theme);
     }, 520);
@@ -255,7 +293,7 @@ export function CustomizeSheet({
   };
   const handleReset = (next: Theme, what: string) => {
     onChange(cleanTheme(next));
-    setNote({ text: `${what} back to the original look. Press Save to keep it.` });
+    noteReset(what, next);
     setResetOpen(false);
     // The Reset button may have nothing left to do, so focus goes to the dialog.
     sheetRef.current?.focus({ preventScroll: true });
@@ -289,8 +327,8 @@ export function CustomizeSheet({
           min={range.min}
           max={range.max}
           value={value}
-          // The thumb is 20px wide, so its middle runs from 10px to width - 10px.
-          style={{ '--at': `calc(10px + (100% - 20px) * ${at})` } as React.CSSProperties}
+          // The middle of the thumb stops half a thumb short of each end.
+          style={{ '--at': `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${at})` } as React.CSSProperties}
           onChange={(e) => update({ [key]: Number(e.target.value) })}
         />
       </div>
@@ -397,6 +435,52 @@ export function CustomizeSheet({
               />
               <div role="status">
                 {note && <p className={cn('cz-note', note.bad && 'bad')}>{note.text}</p>}
+              </div>
+              <div className="cz-well-foot">
+                {picture && (
+                  <>
+                    <img
+                      className="cz-thumb"
+                      src={picture.src}
+                      alt="Image to take the style from"
+                      width={44}
+                      height={44}
+                    />
+                    <button
+                      type="button"
+                      className="cz-unpick"
+                      aria-label="Remove image"
+                      disabled={busy}
+                      onClick={() => {
+                        setPicture(null);
+                        setNote(null);
+                        pictureButtonRef.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      <Icon name="x" />
+                    </button>
+                  </>
+                )}
+                <button
+                  ref={pictureButtonRef}
+                  type="button"
+                  className="cz-picture"
+                  aria-label={picture ? 'Change image' : undefined}
+                  disabled={busy}
+                  onClick={() => pictureInputRef.current?.click()}
+                >
+                  <Icon name="image" />
+                  {picture ? 'Change' : 'Add image'}
+                </button>
+                <input
+                  ref={pictureInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  aria-label="Upload an image to take colours from"
+                  tabIndex={-1}
+                  onChange={handleAddPicture}
+                />
               </div>
             </div>
             <button
@@ -591,7 +675,12 @@ export function CustomizeSheet({
                 <Icon name="replay" />
                 Reset
               </button>
-              <button type="button" className="btn-primary cz-btn cz-save" onClick={onSave}>
+              <button
+                type="button"
+                className="btn-primary cz-btn cz-save"
+                disabled={isSameTheme(draft, saved)}
+                onClick={onSave}
+              >
                 Save
               </button>
             </div>
