@@ -15,6 +15,7 @@ import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
+import { chatMatches } from '../lib/search';
 
 interface TabsViewProps {
   activeTab: Exclude<TabId, 'home'>;
@@ -70,11 +71,7 @@ export function TabsView({
   const visibleChats = chats.filter((c) => c.section !== 'tile-only');
   const q = chatQuery.trim().toLowerCase();
   const filteredChats = q
-    ? visibleChats.filter(
-        (c) =>
-          c.title.toLowerCase().includes(q) ||
-          c.preview.toLowerCase().includes(q),
-      )
+    ? visibleChats.filter((c) => chatMatches(c, characters, q))
     : visibleChats;
 
   if (activeTab === 'chat') {

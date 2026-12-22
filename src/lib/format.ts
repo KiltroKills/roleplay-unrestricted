@@ -32,6 +32,12 @@ export function sliceSegments(segments: TextSegment[], count: number): TextSegme
   return out;
 }
 
+/** The line a chat list shows: what was said, or the narration when nothing was. */
+export function formatPreview(name: string, text: string): string {
+  const said = text.replace(/\*[^*]+\*/g, '').trim() || text.replace(/\*/g, '');
+  return `${name}: ${said.replace(/\s+/g, ' ').trim().slice(0, 64)}`;
+}
+
 export function splitPreviewSpeaker(preview: string): { speaker: string | null; rest: string } {
   const idx = preview.indexOf(': ');
   if (idx < 0) return { speaker: null, rest: preview };

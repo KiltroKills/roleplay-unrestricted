@@ -14,12 +14,12 @@ import { ASSETS } from './data/assets';
 import {
   COST,
   createInitialState,
-  generateOpeningLine,
   generateReply,
   getRestartMessagesForChat,
+  openingLines,
   SILHOUETTES,
 } from './data/seed';
-import { formatTileLabel } from './lib/format';
+import { formatPreview, formatTileLabel } from './lib/format';
 import { clearSavedState, loadState, saveState } from './lib/storage';
 import { resolveColors, themeAttributes, themeStyle } from './lib/theme';
 import { IconSprite } from './components/Icons';
@@ -236,7 +236,7 @@ export function App() {
               c.id === chatId
                 ? {
                     ...c,
-                    preview: `${charName}: ${fullText.replace(/\*[^*]+\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 64)}`,
+                    preview: formatPreview(charName, fullText),
                     timestamp: 'Now',
                     messages: c.messages.map((m) =>
                       m.id === msgId
@@ -253,7 +253,8 @@ export function App() {
         }
 
         let count = 0;
-        const stepSize = 3;
+        // Long greetings come in faster, so none takes more than a few seconds.
+        const stepSize = Math.max(3, Math.ceil(fullText.length / 160));
         const timer = window.setInterval(() => {
           const liveChat = stateRef.current.chats.find((c) => c.id === chatId);
           if (!liveChat || !liveChat.messages.some((m) => m.id === msgId)) {
@@ -270,7 +271,7 @@ export function App() {
                     ...c,
                     ...(done
                       ? {
-                          preview: `${charName}: ${fullText.replace(/\*[^*]+\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 64)}`,
+                          preview: formatPreview(charName, fullText),
                           timestamp: 'Now',
                         }
                       : {}),
@@ -553,8 +554,13 @@ export function App() {
           : label);
       const isNameTitle = !customTitle && !sceneText.trim();
 
+      const ownTagline = chars.length === 1 ? chars[0].tagline : undefined;
       const tagline =
-        (sceneText.trim() || chars[0].persona || '').split(/(?<=[.!?])\s/)[0].trim() || undefined;
+        ownTagline ||
+        (sceneText.trim() || chars[0].tagline || chars[0].persona || '')
+          .split(/(?<=[.!?])\s/)[0]
+          .trim() ||
+        undefined;
 
       const newChat: ChatThread = {
         id,
@@ -579,9 +585,18 @@ export function App() {
         label,
         isGroup: chars.length > 1,
         groupCount: chars.length > 1 ? chars.length : undefined,
-        searchNames: names.join(' '),
+        searchNames: [...names, ...chars.flatMap((c) => c.tags ?? [])].join(' '),
         tagline,
       };
+
+      // Each chat with a character takes their next opening.
+      const openingFor = (char: Character, isSecondInGroup: boolean) => {
+        const lines = openingLines(char, sceneText, isSecondInGroup);
+        const chatsBefore = stateRef.current.chats.filter((c) => c.characterIds.includes(char.id));
+        return lines[chatsBefore.length % lines.length];
+      };
+      const firstLine = openingFor(chars[0], false);
+      const secondLine = chars.length > 1 ? openingFor(chars[1], true) : '';
 
       setState((prev) => ({
         ...prev,
@@ -596,12 +611,8 @@ export function App() {
       setActiveTab('home');
 
       // Stream opening line(s)
-      const firstLine = generateOpeningLine(chars[0], sceneText, false);
       streamCharacterMessage(id, chars[0].id, firstLine, () => {
-        if (chars.length > 1) {
-          const secondLine = generateOpeningLine(chars[1], sceneText, true);
-          streamCharacterMessage(id, chars[1].id, secondLine);
-        }
+        if (secondLine) streamCharacterMessage(id, chars[1].id, secondLine);
       });
     },
     [showBanner, streamCharacterMessage],

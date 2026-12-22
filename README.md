@@ -18,6 +18,9 @@ Opens on [http://localhost:3000](http://localhost:3000) (responsive across mobil
 - Customize (sidebar on desktop, Settings or the chat drawer on phones) restyles colours, layout, text and the menu. The look is saved with the rest of the state; `src/lib/theme.ts` turns it into custom properties on `.app-shell`
 - The "Describe what you want to style" box is read on the device by keyword (`src/lib/describeStyle.ts`): colours, sizes, fonts, moods and menu items. It costs 25 gems, and nothing when no style is found
 - Generate, under Add a character, is front end only: no image model is called. The first reference photo stands in for the result, or a drawn silhouette when there is none (`src/lib/photo.ts`)
+- New character has a Character tab (name, tagline, description, voice, tags) and a Greeting tab. Each new chat opens with the character's next greeting, and tags are found by every search box
+- AI Greeting for New Chats is front end only: it takes turns through opening lines kept in `src/data/seed.ts`
+- Voices are read out by the browser's own speech (`src/lib/voice.ts`), so they sound a little different on each device. A character with a voice gets a speaker button beside each message
 - Append `?reset=1` to reset local demo state stored in `localStorage`
 
 ## Walkthrough demo sources

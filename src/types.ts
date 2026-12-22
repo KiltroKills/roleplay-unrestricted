@@ -16,7 +16,16 @@ export interface Character {
   name: string;
   photo: string;
   face: string;
+  /** The description from the form, or a plain line when it was left empty. */
   persona: string;
+  tagline?: string;
+  /** Opening messages. Each new chat takes the next one. */
+  greetings?: string[];
+  /** Open each chat with a newly written line instead of a saved greeting. */
+  aiGreeting?: boolean;
+  /** One of VOICES in lib/voice.ts. */
+  voiceId?: string;
+  tags?: string[];
   isUserCreated?: boolean;
 }
 

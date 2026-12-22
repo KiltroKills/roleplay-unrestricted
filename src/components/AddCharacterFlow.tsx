@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
+import { CharacterForm, emptyDraft, type CharacterDraft } from './CharacterForm';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
+import { nextId } from '../lib/id';
 import { drawPortrait, readPhoto } from '../lib/photo';
 
 const MAX_REFERENCES = 4;
@@ -36,12 +38,9 @@ export function AddCharacterFlow({
   onPayForPhoto,
   onCreateCharacter,
 }: AddCharacterFlowProps) {
-  const [step, setStep] = useState<'recents' | 'details'>('recents');
-  const [selectedPhoto, setSelectedPhoto] = useState<string>('');
-  const [charName, setCharName] = useState('');
-  const [charPersona, setCharPersona] = useState('');
-  const [fadeTop, setFadeTop] = useState(false);
-  const [fadeBottom, setFadeBottom] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [draft, setDraft] = useState<CharacterDraft>(emptyDraft);
   const [description, setDescription] = useState('');
   const [references, setReferences] = useState<{ id: string; src: string }[]>([]);
   const [generating, setGenerating] = useState(false);
@@ -51,32 +50,17 @@ export function AddCharacterFlow({
   const generateTimer = useRef<number | null>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const personaRef = useRef<HTMLTextAreaElement>(null);
-  const directFileUploadRef = useRef(false);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   useEffect(() => {
-    if (mode === 'picker') {
-      if (directFileUploadRef.current) {
-        directFileUploadRef.current = false;
-      } else {
-        setStep('recents');
-        setSelectedPhoto('');
-        setCharName('');
-        setCharPersona('');
-        setFadeTop(false);
-        setFadeBottom(false);
-      }
-    } else if (mode === 'closed') {
-      directFileUploadRef.current = false;
+    if (mode === 'closed') {
       setDescription('');
       setReferences([]);
       setIsGenerated(false);
-      setStep('recents');
       setSelectedPhoto('');
-      setCharName('');
-      setCharPersona('');
-      setFadeTop(false);
-      setFadeBottom(false);
+      setPhotoError('');
+      setDraft(emptyDraft());
     }
     // Leaving the page stops a photo that is still being made.
     return () => {
@@ -87,61 +71,50 @@ export function AddCharacterFlow({
     };
   }, [mode]);
 
-  const updateScrollFades = () => {
-    const el = personaRef.current;
-    if (!el) return;
-    const over = el.scrollHeight - el.clientHeight;
-    setFadeTop(over > 2 && el.scrollTop > 2);
-    setFadeBottom(over > 2 && el.scrollTop < over - 2);
-  };
-
-  useEffect(() => {
-    updateScrollFades();
-  }, [charPersona, step]);
-
+  /** Going back for another photo keeps what was already typed. */
   const openDetails = (photo: string) => {
     setSelectedPhoto(photo);
-    setCharName('');
-    setCharPersona('');
-    setFadeTop(false);
-    setFadeBottom(false);
-    setStep('details');
-    if (mode !== 'picker') {
-      directFileUploadRef.current = true;
-      onChooseLibrary();
-    }
+    setPhotoError('');
+    if (mode !== 'picker') onChooseLibrary();
   };
 
   const handleOpenFileSelector = () => {
     fileInputRef.current?.click();
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setIsGenerated(false);
-        openDetails(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    if (!file) return;
+    setPhotoError('');
+    const photo = await readPhoto(file).catch(() => null);
+    // Closed while the file was being read.
+    if (modeRef.current === 'closed') return;
+    if (!photo) {
+      setPhotoError('That file could not be opened. Try a JPG or PNG.');
+      return;
+    }
+    setIsGenerated(false);
+    openDetails(photo);
   };
 
   const handleAddCharacter = () => {
-    const trimmed = charName.trim();
-    if (!trimmed || !selectedPhoto) return;
-    const newChar: Character = {
+    const name = draft.name.trim();
+    if (!name || !selectedPhoto) return;
+    const greetings = draft.greetings.map((g) => g.text.trim()).filter(Boolean);
+    onCreateCharacter({
       id: `char-${Date.now()}`,
-      name: trimmed,
+      name,
       photo: selectedPhoto,
       face: selectedPhoto,
-      persona: charPersona.trim() || `Expressive, distinct character named ${trimmed}.`,
+      persona: draft.description.trim() || `Expressive, distinct character named ${name}.`,
+      tagline: draft.tagline.trim() || undefined,
+      greetings: greetings.length > 0 ? [...new Set(greetings)] : undefined,
+      aiGreeting: draft.aiGreeting || undefined,
+      voiceId: draft.voiceId,
+      tags: draft.tags.length > 0 ? draft.tags : undefined,
       isUserCreated: true,
-    };
-    onCreateCharacter(newChar);
+    });
   };
 
   const handleAddReferences = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -149,7 +122,7 @@ export function AddCharacterFlow({
     e.target.value = '';
     setGenError('');
     const photos = await Promise.all(files.map((file) => readPhoto(file).catch(() => null)));
-    const added = photos.flatMap((src) => (src ? [{ id: crypto.randomUUID(), src }] : []));
+    const added = photos.flatMap((src) => (src ? [{ id: nextId(), src }] : []));
     if (added.length < files.length) setGenError('That file could not be opened. Try a JPG or PNG.');
     setReferences((prev) => [...prev, ...added].slice(0, MAX_REFERENCES));
   };
@@ -180,8 +153,6 @@ export function AddCharacterFlow({
       openDetails(photo);
     }, 1500);
   };
-
-  const previewDims = getImageDims(selectedPhoto);
 
   return (
     <>
@@ -250,6 +221,9 @@ export function AddCharacterFlow({
               <Icon name="chev" />
             </button>
           </div>
+          <div role="status">
+            {mode === 'source' && photoError && <p className="gen-error">{photoError}</p>}
+          </div>
 
           <button type="button" className="src-cancel" onClick={onCloseAll}>
             Cancel
@@ -257,7 +231,7 @@ export function AddCharacterFlow({
         </div>
       </section>
 
-      {/* Photo Picker + New Character Two-Step Sheet */}
+      {/* New character form */}
       <div
         className={cn('scrim', mode === 'picker' && 'on')}
         style={{ zIndex: 35 }}
@@ -269,109 +243,23 @@ export function AddCharacterFlow({
         style={{ zIndex: 36 }}
         role="dialog"
         aria-modal="true"
-        aria-label={step === 'recents' ? 'Choose a photo' : 'New character'}
+        aria-label="New character"
         aria-hidden={mode !== 'picker'}
         inert={mode !== 'picker'}
         data-slot="picker-sheet"
       >
         <div className="grabber" aria-hidden="true" />
-        <div className="picker-viewport">
-          <div className={cn('picker-track', step === 'details' && 'step2')}>
-            {/* Panel 1: Recents Photo Grid */}
-            <div className="picker-panel">
-              <div className="sheet-nav">
-                <button type="button" className="nav-btn" onClick={onCloseAll}>
-                  Cancel
-                </button>
-                <h2>Recents</h2>
-                <span />
-              </div>
-
-              <div className="photos-scroll">
-                <div className="photos">
-                  <button
-                    type="button"
-                    className="photo-upload-tile"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Icon name="image-plus" />
-                    <span>Upload file</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Panel 2: New Character Form */}
-            <div className="picker-panel">
-              <div className="sheet-nav">
-                <button
-                  type="button"
-                  className="nav-btn"
-                  onClick={isGenerated ? onChooseGenerate : onBackToSource}
-                >
-                  Back
-                </button>
-                <h2>New character</h2>
-                <span />
-              </div>
-
-              {selectedPhoto && (
-                <div className="char-preview">
-                  <img
-                    src={selectedPhoto}
-                    alt={charName || 'Selected character portrait'}
-                    width={previewDims.width}
-                    height={previewDims.height}
-                  />
-                </div>
-              )}
-
-              <div className="name-form">
-                <label className="label" htmlFor="new-char-name">
-                  Name
-                </label>
-                <input
-                  id="new-char-name"
-                  type="text"
-                  className="field-input name-field"
-                  placeholder="What should we call them?"
-                  value={charName}
-                  onChange={(e) => setCharName(e.target.value)}
-                />
-
-                <label className="label" htmlFor="new-char-persona">
-                  Personality
-                </label>
-                <div className="grow-wrap">
-                  <textarea
-                    id="new-char-persona"
-                    ref={personaRef}
-                    className={cn(
-                      'grow-textarea',
-                      fadeTop && 'fade-t',
-                      fadeBottom && 'fade-b',
-                    )}
-                    placeholder="Describe their personality"
-                    value={charPersona}
-                    onChange={(e) => setCharPersona(e.target.value)}
-                    onScroll={updateScrollFades}
-                  />
-                </div>
-              </div>
-
-              <div className="sheet-foot">
-                <button
-                  type="button"
-                  className={cn('btn-primary', charName.trim().length === 0 && 'off')}
-                  disabled={charName.trim().length === 0}
-                  onClick={handleAddCharacter}
-                >
-                  Add character
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <CharacterForm
+          key={mode === 'closed' ? 'closed' : 'open'}
+          photo={selectedPhoto}
+          silhouette={silhouette}
+          draft={draft}
+          photoError={mode === 'picker' ? photoError : ''}
+          onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+          onBack={isGenerated ? onChooseGenerate : onBackToSource}
+          onChangePhoto={handleOpenFileSelector}
+          onSubmit={handleAddCharacter}
+        />
       </section>
 
       {/* Generate: reference photos and a description */}
