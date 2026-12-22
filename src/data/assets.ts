@@ -1,6 +1,8 @@
 const BASE = import.meta.env.BASE_URL;
 const asset = (path: string) => `${BASE}assets/${path}`;
 
+export const webTile = (id: string) => asset(`tiles/web/${id}.jpg`);
+
 export const ASSETS = {
   mila: asset('mila.jpg'),
   milaFace: asset('mila-face.jpg'),
@@ -137,6 +139,7 @@ const ASSET_DIMS_BY_REL: Record<string, { width: number; height: number }> = {
 export function getImageDims(src: string): { width: number; height: number } {
   const idx = src.indexOf('assets/');
   const key = idx >= 0 ? src.slice(idx) : src;
+  if (key.startsWith('assets/tiles/web/')) return { width: 720, height: 960 };
   return ASSET_DIMS_BY_REL[key] ?? { width: 360, height: 480 };
 }
 

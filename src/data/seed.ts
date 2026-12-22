@@ -1,4 +1,5 @@
 import { ASSETS } from './assets';
+import { WEB_CHARACTERS } from './webCharacters';
 import type { AppState, Character, ChatThread, GemPack, HomeTile, MediaItem, SilhouetteId } from '../types';
 import { formatTileLabel } from '../lib/format';
 
@@ -82,7 +83,7 @@ const EXTRA_SPEC: { id: string; name: string; photo: string; persona: string; sc
 ];
 
 const ROSTER_BY_ID: Record<string, { id: string; name: string; photo: string }> = Object.fromEntries(
-  [...ROSTER_SPEC, ...EXTRA_SPEC].map((c) => [c.id, c]),
+  [...ROSTER_SPEC, ...EXTRA_SPEC, ...WEB_CHARACTERS].map((c) => [c.id, c]),
 );
 
 export const ALL_PRESET_CHARACTERS: Record<string, Character> = {
@@ -90,11 +91,13 @@ export const ALL_PRESET_CHARACTERS: Record<string, Character> = {
   dante: { id: 'dante', name: 'Dante', photo: ASSETS.dante, face: ASSETS.danteFace, persona: PERSONA_DANTE, isUserCreated: true },
   ...Object.fromEntries(ROSTER_SPEC.map((c) => [c.id, c])),
   ...Object.fromEntries(
-    EXTRA_SPEC.map((c) => [c.id, { id: c.id, name: c.name, photo: c.photo, face: c.photo, persona: c.persona }]),
+    [...EXTRA_SPEC, ...WEB_CHARACTERS].map((c) => [c.id, { id: c.id, name: c.name, photo: c.photo, face: c.photo, persona: c.persona }]),
   ),
 };
 
-const HOME_GROUPS: { ids: string[]; tileId: string; chatId: string }[] = [
+type HomeGroup = { ids: string[]; tileId: string; chatId: string };
+
+const CORE_HOME_GROUPS: HomeGroup[] = [
   { ids: ['sofia'], tileId: 'tl-Sofia', chatId: 'chat-sofia' },
   { ids: ['sienna', 'rafael'], tileId: 'tl-g1', chatId: 'chat-sienna-rafael' },
   { ids: ['noelle'], tileId: 'tl-Noelle', chatId: 'chat-noelle' },
@@ -156,7 +159,26 @@ const HOME_GROUPS: { ids: string[]; tileId: string; chatId: string }[] = [
   { ids: ['julian'], tileId: 'tl-Julian', chatId: 'chat-julian' },
 ];
 
+const WEB_HOME_GROUPS: HomeGroup[] = WEB_CHARACTERS.map((c) => ({
+  ids: [c.id],
+  tileId: `tl-web-${c.id}`,
+  chatId: `chat-${c.id}`,
+}));
+
+/** Spreads `extra` evenly through `base`, keeping both orders and `base[0]` first. */
+function spreadThrough<T>(base: T[], extra: T[]): T[] {
+  let placed = 0;
+  return base.flatMap((item, i) => {
+    const from = placed;
+    placed = Math.round(((i + 1) * extra.length) / base.length);
+    return [item, ...extra.slice(from, placed)];
+  });
+}
+
+const HOME_GROUPS: HomeGroup[] = spreadThrough(CORE_HOME_GROUPS, WEB_HOME_GROUPS);
+
 const TILE_TAGLINES: Record<string, string> = {
+  ...Object.fromEntries(WEB_CHARACTERS.map((c) => [`tl-web-${c.id}`, c.tagline])),
   'tl-Sofia': "She is soo bored.. all the time",
   'tl-g1': "[⚠️Last Ferry Missed .....> AnyPOV]",
   'tl-g5': "Kai: Heads we go... Chloe: You started...",
@@ -454,18 +476,21 @@ function buildInitialChats(): ChatThread[] {
 }
 
 function buildExtraChats(): ChatThread[] {
-  const solo: ChatThread[] = EXTRA_SPEC.map((c) => ({
+  const solo: ChatThread[] = [
+    ...EXTRA_SPEC.map((c) => ({ ...c, tileId: `tl-${c.name}` })),
+    ...WEB_CHARACTERS.map((c) => ({ ...c, tileId: `tl-web-${c.id}` })),
+  ].map((c) => ({
     id: `chat-${c.id}`,
     title: `"${c.name}"`,
     isNameTitle: true,
     characterIds: [c.id],
     avatars: [c.photo],
     scene: c.scene,
-    tagline: TILE_TAGLINES[`tl-${c.name}`],
+    tagline: TILE_TAGLINES[c.tileId],
     preview: `${c.name}: ${c.preview}`,
     timestamp: c.timestamp,
     section: 'tile-only',
-    homeTileId: `tl-${c.name}`,
+    homeTileId: c.tileId,
     messages: [{ id: `${c.id}-m1`, role: 'character', characterId: c.id, text: c.opener }],
   }));
   const groupChats: ChatThread[] = [
@@ -655,6 +680,11 @@ export function generateOpeningLine(char: Character, scene: string, isSecondInGr
   return '*' + char.name + ' looks over with a faint smile.*\n\n"Didn\'t expect to see you here. Pull up a chair."';
 }
 
+/** Characters shown with a real person's photo: their canned replies stay plain and friendly. */
+const REAL_PHOTO_IDS = new Set(
+  WEB_CHARACTERS.filter((c) => c.style === 'selfie' || c.style === 'realistic').map((c) => c.id),
+);
+
 export function generateReply(char: Character, userMessage: string, turnIndex: number, isGroup: boolean): { text: string; mediaKind?: 'photo' | 'video' } {
   const lower = userMessage.toLowerCase();
   if (/\b(video|clip|reel|film|record)\b/.test(lower)) {
@@ -663,6 +693,12 @@ export function generateReply(char: Character, userMessage: string, turnIndex: n
   if (/\b(photo|pic|picture|selfie|snap|shot|image)\b/.test(lower)) {
     return { text: '"Hold still." *' + char.name + ' tilts toward the warm light.* "The light\'s perfect right now."', mediaKind: 'photo' };
   }
+  const friendlyReplies = [
+    '*' + char.name + ' laughs and pulls up a second chair.*\n\n"Okay, that deserves a proper answer. Got ten minutes?"',
+    '*' + char.name + ' thinks about it, nodding slowly.*\n\n"Huh. Nobody ever asks me that. Good question, actually."',
+    '*' + char.name + ' grins and points at you.*\n\n"See, this is why I like talking to you. Your turn, same question."',
+    '*' + char.name + ' hands you a snack and rolls up both sleeves.*\n\n"Right. New plan. You go first and I\'ll back you up."',
+  ];
   const soloReplies = [
     '*' + char.name + ' sets their glass down and studies you for a quiet second.*\n\n"You always know the exact question to ask. Sit down and I\'ll tell you the real version."',
     '*' + char.name + ' laughs softly under their breath, looking back toward the view.*\n\n"I thought you\'d forgotten about that. Apparently not."',
@@ -674,6 +710,6 @@ export function generateReply(char: Character, userMessage: string, turnIndex: n
     '*' + char.name + ' raises an eyebrow, clearly enjoying the tension.*\n\n"If we\'re telling the whole story tonight, don\'t leave out the best part."',
     '*' + char.name + ' chuckles and leans against the railing.*\n\n"I\'m staying right here until both of you agree on what actually happened."',
   ];
-  const pool = isGroup ? groupReplies : soloReplies;
+  const pool = isGroup ? groupReplies : REAL_PHOTO_IDS.has(char.id) ? friendlyReplies : soloReplies;
   return { text: pool[turnIndex % pool.length] };
 }
