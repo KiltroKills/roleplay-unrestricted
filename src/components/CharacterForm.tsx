@@ -133,7 +133,7 @@ export function CharacterForm({
             <button
               type="button"
               className="cf-photo addf"
-              aria-label="Change photo"
+              aria-label={photo ? 'Change photo' : 'Add a photo'}
               onClick={onChangePhoto}
             >
               <span className="sil">

@@ -2726,6 +2726,11 @@ svg.gem {
 
 /* Source Sheet */
 
+/* A sheet takes focus only so the keyboard starts inside it. */
+.sheet:focus-visible {
+  outline: none;
+}
+
 .src-list {
   background: var(--fill);
   margin-top: 4px;
@@ -2748,6 +2753,20 @@ svg.gem {
 
 .src-row + .src-row {
   border-top: 1px solid var(--line);
+}
+
+.src-row:disabled {
+  cursor: default;
+}
+
+.src-row:disabled:hover {
+  background: none;
+}
+
+.src-row:disabled .src-ic,
+.src-row:disabled .src-tx b,
+.src-row:disabled > svg.i {
+  opacity: 0.45;
 }
 
 .src-ic {
@@ -2802,6 +2821,108 @@ svg.gem {
 
 .src-cancel:hover {
   background: var(--fill-hover);
+}
+
+/* Choose existing: the characters there already are */
+
+.pick-scroll {
+  min-height: 0;
+  padding: 4px 16px 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pick-tile {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--fill);
+  text-align: left;
+  transition: opacity 120ms var(--ease-standard);
+}
+
+.pick-tile:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pick-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.pick-tile .nm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 8px 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7));
+  font-family: var(--name-font);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+  line-height: calc(17px * var(--text-scale));
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.pick-tile .chk {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms var(--ease-standard), transform 220ms var(--ease-emphasized-decelerate);
+}
+
+.pick-tile .chk svg.i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+
+.pick-tile.sel .chk {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.pick-tile.sel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  pointer-events: none;
+}
+
+.pick-tile:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (min-width: 480px) {
+  .pick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* New character: the form, and the voice list one step to its right */
@@ -4374,19 +4495,6 @@ svg.gem {
   outline: none;
 }
 
-.cz-pick .src-row:disabled {
-  cursor: default;
-}
-
-.cz-pick .src-row:disabled:hover {
-  background: none;
-}
-
-.cz-pick .src-row:disabled .src-ic,
-.cz-pick .src-row:disabled .src-tx b {
-  opacity: 0.45;
-}
-
 .cz-count {
   flex: none;
   font-size: 15px;
@@ -5554,7 +5662,8 @@ svg.gem {
   .picker-track {
     transition-property: opacity;
   }
-  .qs-card .chk {
+  .qs-card .chk,
+  .pick-tile .chk {
     transition-property: opacity;
   }
   .alert-dialog {
