@@ -7,14 +7,17 @@ import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
 import {
   cleanTheme,
+  countChanges,
   fadedTextOn,
   getMenuOrder,
   HIDEABLE,
   isMenuItemHidden,
   resolveColors,
   SIZE_RANGE,
+  withoutSection,
   type ColorKey,
   type SizeKey,
+  type ThemeSection,
 } from '../lib/theme';
 
 interface CustomizeSheetProps {
@@ -31,13 +34,11 @@ interface CustomizeSheetProps {
   onNeedGems: () => void;
 }
 
-type Tab = 'colours' | 'layout' | 'text' | 'menu';
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'colours', label: 'Colours' },
-  { id: 'layout', label: 'Layout' },
-  { id: 'text', label: 'Text' },
-  { id: 'menu', label: 'Menu' },
+const TABS: { id: ThemeSection; label: string; icon: string; covers: string }[] = [
+  { id: 'colours', label: 'Colours', icon: 'palette', covers: 'Background, menu, cards, text, buttons' },
+  { id: 'layout', label: 'Layout', icon: 'layout', covers: 'Tile size, corners, spacing, menu' },
+  { id: 'text', label: 'Text', icon: 'type', covers: 'Sizes, font, weight, tile names' },
+  { id: 'menu', label: 'Menu', icon: 'menu', covers: 'Order and hidden items' },
 ];
 
 const COLOR_ROWS: { key: ColorKey; label: string }[] = [
@@ -78,6 +79,40 @@ function readSizes(previous: CurrentSizes): CurrentSizes {
   };
 }
 
+function changeCount(n: number): string {
+  if (n === 0) return 'No changes';
+  return n === 1 ? '1 change' : `${n} changes`;
+}
+
+/** Focuses a sheet as soon as its opening transition lets it take focus. */
+function focusWhenShown(get: () => HTMLElement | null): () => void {
+  let frame = requestAnimationFrame(function takeFocus() {
+    const el = get();
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (document.activeElement !== el) frame = requestAnimationFrame(takeFocus);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
+/** Keeps Tab inside a dialog. */
+function trapTab(e: React.KeyboardEvent, dialog: HTMLElement | null) {
+  if (e.key !== 'Tab' || !dialog) return;
+  const stops = [...dialog.querySelectorAll<HTMLElement>('button, input, textarea')].filter(
+    (el) => !el.matches(':disabled, [tabindex="-1"]'),
+  );
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  const at = document.activeElement;
+  if (e.shiftKey && (at === first || at === dialog)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && at === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 function listParts(parts: string[]): string {
   if (parts.length < 2) return parts.join('');
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
@@ -94,7 +129,7 @@ export function CustomizeSheet({
   onApply,
   onNeedGems,
 }: CustomizeSheetProps) {
-  const [tab, setTab] = useState<Tab>('layout');
+  const [tab, setTab] = useState<ThemeSection>('layout');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -106,7 +141,10 @@ export function CustomizeSheet({
     textSize: 16,
     tileNameSize: 16,
   });
+  const [resetOpen, setResetOpen] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
+  const resetRef = useRef<HTMLElement>(null);
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const applyTimer = useRef<number | null>(null);
 
@@ -126,15 +164,10 @@ export function CustomizeSheet({
   useEffect(() => {
     if (!open) return;
     openerRef.current = document.activeElement as HTMLElement | null;
-    // The sheet is hidden until its opening transition has started.
-    let frame = requestAnimationFrame(function takeFocus() {
-      const sheet = sheetRef.current;
-      if (!sheet) return;
-      sheet.focus({ preventScroll: true });
-      if (document.activeElement !== sheet) frame = requestAnimationFrame(takeFocus);
-    });
+    const stopFocus = focusWhenShown(() => sheetRef.current);
     return () => {
-      cancelAnimationFrame(frame);
+      stopFocus();
+      setResetOpen(false);
       if (applyTimer.current) window.clearTimeout(applyTimer.current);
       applyTimer.current = null;
       setBusy(false);
@@ -143,6 +176,23 @@ export function CustomizeSheet({
       if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
     };
   }, [open]);
+
+  // Escape closes the reset sheet first, before the app closes the dialog.
+  useEffect(() => {
+    if (!resetOpen) return;
+    const stopFocus = focusWhenShown(() => resetRef.current);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setResetOpen(false);
+      resetButtonRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      stopFocus();
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [resetOpen]);
 
   const sizes = Object.fromEntries(
     (Object.keys(measured) as SizeKey[]).map((k) => [k, draft[k] ?? measured[k]]),
@@ -195,22 +245,20 @@ export function CustomizeSheet({
     }, 520);
   };
 
-  // Keep Tab inside the dialog while it is open.
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== 'Tab' || !sheetRef.current) return;
-    const stops = [
-      ...sheetRef.current.querySelectorAll<HTMLElement>('button, input, textarea'),
-    ].filter((el) => !el.matches(':disabled, [tabindex="-1"]'));
-    const first = stops[0];
-    const last = stops[stops.length - 1];
-    const at = document.activeElement;
-    if (e.shiftKey && (at === first || at === sheetRef.current)) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && at === last) {
-      e.preventDefault();
-      first.focus();
-    }
+  const section = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const allChanges = countChanges(draft);
+  const sectionChanges = countChanges(draft, tab);
+
+  const closeReset = () => {
+    setResetOpen(false);
+    resetButtonRef.current?.focus({ preventScroll: true });
+  };
+  const handleReset = (next: Theme, what: string) => {
+    onChange(cleanTheme(next));
+    setNote({ text: `${what} back to the original look. Press Save to keep it.` });
+    setResetOpen(false);
+    // The Reset button may have nothing left to do, so focus goes to the dialog.
+    sheetRef.current?.focus({ preventScroll: true });
   };
 
   const handleTabKeys = (e: React.KeyboardEvent) => {
@@ -322,7 +370,7 @@ export function CustomizeSheet({
         inert={!open}
         tabIndex={-1}
         data-slot="customize-sheet"
-        onKeyDown={handleKeyDown}
+        onKeyDown={(e) => trapTab(e, sheetRef.current)}
       >
         <div className="grabber" aria-hidden="true" />
         <div className="cz-head">
@@ -330,12 +378,7 @@ export function CustomizeSheet({
             Cancel
           </button>
           <h2 id="cz-title">Customize Anything</h2>
-          <button type="button" className="nav-btn" onClick={() => {
-            setNote(null);
-            onChange({});
-          }}>
-            Reset
-          </button>
+          <span />
         </div>
 
         <div className="cz-body">
@@ -406,9 +449,25 @@ export function CustomizeSheet({
                   <div className="cz-row beside" key={key}>
                     <div className="cz-line">
                       <div>
-                        <label className="cz-name" htmlFor={`cz-${key}`}>
-                          {label}
-                        </label>
+                        <div className="cz-label">
+                          <label className="cz-name" htmlFor={`cz-${key}`}>
+                            {label}
+                          </label>
+                          <button
+                            type="button"
+                            className="cz-undo"
+                            aria-label={`Reset ${label.toLowerCase()} colour`}
+                            title={`Reset ${label.toLowerCase()} colour`}
+                            disabled={draft[key] === undefined}
+                            onClick={() => {
+                              update({ [key]: undefined });
+                              // This button turns off now, so focus stays in the row.
+                              document.getElementById(`cz-${key}`)?.focus();
+                            }}
+                          >
+                            <Icon name="replay" />
+                          </button>
+                        </div>
                         {key === 'text' && faded.length > 0 && (
                           <p className="cz-hint">
                             Too faint on {listParts(faded.map((k) => PLACE_NAMES[k] ?? k))}, so black
@@ -520,12 +579,91 @@ export function CustomizeSheet({
               )}
             </div>
 
-            <div className="cz-save">
-              <button type="button" className="btn-primary cz-btn" onClick={onSave}>
+            <div className="cz-foot">
+              <button
+                ref={resetButtonRef}
+                type="button"
+                className="cz-reset-btn"
+                aria-haspopup="dialog"
+                disabled={allChanges === 0}
+                onClick={() => setResetOpen(true)}
+              >
+                <Icon name="replay" />
+                Reset
+              </button>
+              <button type="button" className="btn-primary cz-btn cz-save" onClick={onSave}>
                 Save
               </button>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Reset: the tab that is open, or everything */}
+      <div
+        className={cn('scrim', resetOpen && 'on')}
+        style={{ zIndex: 35 }}
+        aria-hidden="true"
+        onClick={closeReset}
+      />
+      <section
+        ref={resetRef}
+        className={cn('sheet default-look cz-pick', resetOpen && 'open')}
+        style={{ zIndex: 36 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cz-reset-title"
+        aria-hidden={!resetOpen}
+        inert={!resetOpen}
+        tabIndex={-1}
+        data-slot="reset-sheet"
+        onKeyDown={(e) => trapTab(e, resetRef.current)}
+      >
+        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-pad">
+          <div className="sheet-nav">
+            <span />
+            <h2 id="cz-reset-title">Reset</h2>
+            <span />
+          </div>
+
+          <div className="src-list">
+            <button
+              type="button"
+              className="src-row"
+              disabled={sectionChanges === 0}
+              onClick={() => handleReset(withoutSection(draft, tab), section.label)}
+            >
+              <span className="src-ic">
+                <Icon name={section.icon} />
+              </span>
+              <span className="src-tx">
+                <b>Reset {section.label}</b>
+                <span>{section.covers}</span>
+              </span>
+              <span className="cz-count">{changeCount(sectionChanges)}</span>
+            </button>
+
+            <button
+              type="button"
+              className="src-row"
+              disabled={allChanges === 0}
+              onClick={() => handleReset({}, 'Everything')}
+            >
+              <span className="src-ic">
+                <Icon name="replay" />
+              </span>
+              <span className="src-tx">
+                <b>Reset All</b>
+                <span>Colours, layout, text and menu</span>
+              </span>
+              <span className="cz-count">{changeCount(allChanges)}</span>
+            </button>
+          </div>
+
+          <button type="button" className="src-cancel" onClick={closeReset}>
+            Cancel
+          </button>
         </div>
       </section>
     </>

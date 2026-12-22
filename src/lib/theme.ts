@@ -160,6 +160,33 @@ export function themeAttributes(theme: Theme): Record<string, string | undefined
   };
 }
 
+/* ---------- Taking it back ---------- */
+
+export type ThemeSection = 'colours' | 'layout' | 'text' | 'menu';
+
+const SECTION_KEYS: Record<ThemeSection, (keyof Theme)[]> = {
+  colours: ['background', 'menu', 'cards', 'text', 'buttons'],
+  layout: ['tileSize', 'tileCorners', 'tileSpacing', 'menuWidth', 'menuSide'],
+  text: ['textSize', 'tileNameSize', 'font', 'boldText', 'hideTileNames'],
+  menu: ['menuOrder', 'hiddenMenu'],
+};
+
+/** How many things differ from the app's own look, in one section or in all. */
+export function countChanges(theme: Theme, section?: ThemeSection): number {
+  const keys = section ? SECTION_KEYS[section] : Object.values(SECTION_KEYS).flat();
+  return keys.reduce((sum, key) => {
+    if (key === 'hiddenMenu') return sum + (theme.hiddenMenu?.length ?? 0);
+    return sum + (theme[key] !== undefined ? 1 : 0);
+  }, 0);
+}
+
+/** The theme with one section back to the app's own look. */
+export function withoutSection(theme: Theme, section: ThemeSection): Theme {
+  const next = { ...theme };
+  for (const key of SECTION_KEYS[section]) delete next[key];
+  return next;
+}
+
 /* ---------- Keeping it valid ---------- */
 
 /** Drops anything unknown or out of range, and anything equal to the app's own look. */
@@ -179,6 +206,15 @@ export function cleanTheme(input: unknown): Theme {
       out[key] = Math.min(max, Math.max(min, Math.round(value)));
     }
   }
+  // Picking what the app already does is not a change.
+  if (out.background === BLACK) delete out.background;
+  for (const key of COLOR_KEYS) {
+    if (key !== 'background' && out[key] === resolveColors({ background: out.background })[key]) {
+      delete out[key];
+    }
+  }
+  if (out.tileCorners === 12) delete out.tileCorners;
+  if (out.textSize === 16) delete out.textSize;
   if (raw.menuSide === 'right') out.menuSide = 'right';
   if (raw.font === 'onest' || raw.font === 'serif' || raw.font === 'mono') out.font = raw.font;
   if (raw.boldText === true) out.boldText = true;

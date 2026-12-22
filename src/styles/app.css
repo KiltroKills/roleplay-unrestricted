@@ -3519,11 +3519,6 @@ svg.gem {
   justify-self: start;
 }
 
-.cz-head .nav-btn:last-child {
-  justify-self: end;
-  justify-content: flex-end;
-}
-
 .cz-body {
   flex: 1;
   min-height: 0;
@@ -3755,10 +3750,40 @@ svg.gem {
   gap: 14px;
 }
 
+.cz-label {
+  display: flex;
+  align-items: center;
+}
+
+.cz-undo {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  margin: 0 -6px 0 -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 120ms var(--ease-standard);
+}
+
+.cz-undo svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.cz-undo:hover:not(:disabled) {
+  opacity: 0.72;
+}
+
+.cz-undo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .cz-swatch {
   -webkit-appearance: none;
   appearance: none;
-  width: 90px;
+  width: clamp(48px, 100vw - 300px, 90px);
   height: 44px;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
@@ -3842,9 +3867,73 @@ svg.gem {
   min-height: var(--target);
 }
 
-.cz-save {
+/* Phones: Reset and Save share one bar, so both stay in reach. */
+.cz-reset-btn {
+  flex: 1 1 0;
+  height: 48px;
+  background: var(--cz-well);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  transition: background-color 120ms var(--ease-standard), opacity 120ms var(--ease-standard);
+}
+
+.cz-reset-btn svg.i {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.6;
+}
+
+.cz-reset-btn:hover:not(:disabled) {
+  background: var(--fill-hover);
+}
+
+.cz-reset-btn:active:not(:disabled) {
+  opacity: 0.72;
+}
+
+.cz-reset-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cz-pick {
+  outline: none;
+}
+
+.cz-pick .src-row:disabled {
+  cursor: default;
+}
+
+.cz-pick .src-row:disabled:hover {
+  background: none;
+}
+
+.cz-pick .src-row:disabled .src-ic,
+.cz-pick .src-row:disabled .src-tx b {
+  opacity: 0.45;
+}
+
+.cz-count {
+  flex: none;
+  font-size: 15px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cz-btn.cz-save {
+  flex: 2 1 0;
+}
+
+.cz-foot {
+  flex: none;
   position: sticky;
   bottom: 0;
+  display: flex;
+  gap: 10px;
   background: var(--surface);
   padding: 12px 0 max(20px, env(safe-area-inset-bottom, 0px));
 }
@@ -3899,8 +3988,12 @@ svg.gem {
   }
 
   .cz-row {
-    min-height: 94px;
-    padding-top: 32px;
+    min-height: 82px;
+    padding-top: 30px;
+  }
+
+  .cz-range {
+    height: 30px;
   }
 
   .cz-row.beside {
@@ -3912,9 +4005,27 @@ svg.gem {
     padding-top: 14px;
   }
 
-  .cz-save {
+  .cz-foot {
     position: static;
+    flex-direction: column;
+    gap: 20px;
     padding: 12px 0 22px;
+  }
+
+  .cz-reset-btn,
+  .cz-btn.cz-save {
+    flex: none;
+  }
+}
+
+/* A finger needs a taller slider than a mouse does; the line stays put. */
+@media (min-width: 840px) and (min-height: 520px) and (pointer: coarse) {
+  .cz-row:not(.beside) {
+    padding-top: 23px;
+  }
+
+  .cz-range {
+    height: 44px;
   }
 }
 
@@ -4018,7 +4129,7 @@ svg.gem {
     min-height: 76px;
   }
 
-  .cz-save {
+  .cz-foot {
     position: static;
   }
 }
