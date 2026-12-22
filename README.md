@@ -16,6 +16,7 @@ Opens on [http://localhost:3000](http://localhost:3000) (responsive across mobil
 - `npm run preview`: preview the production bundle on port 3000
 - The app opens on a login screen (`src/components/LoginScreen.tsx`). It is front end only: neither Google nor Apple is contacted, and the choice is kept in `localStorage` until sign-out
 - Customize (sidebar on desktop, Settings or the chat drawer on phones) restyles colours, layout, text and the menu. The look is saved with the rest of the state; `src/lib/theme.ts` turns it into custom properties on `.app-shell`
+- The Text tab offers 50 fonts (`src/data/fonts.ts`), each shown in its own lettering. A font file is fetched only once its font is used; `scripts/build-font-css.py` writes the font CSS and the small previews. SF Pro and Verdana come from the visitor's device, so another font stands in where they are missing
 - The "Describe what you want to style" box is read on the device by keyword (`src/lib/describeStyle.ts`): colours, sizes, fonts, moods and menu items. Its Add image button attaches a picture, and `src/lib/pictureColors.ts` takes the background and button colours from it; typed words win over the picture. It costs 25 gems, and nothing when no style is found
 - Generate, under Add a character, is front end only: no image model is called. The first reference photo stands in for the result, or a drawn silhouette when there is none (`src/lib/photo.ts`)
 - Append `?reset=1` to reset local demo state stored in `localStorage`

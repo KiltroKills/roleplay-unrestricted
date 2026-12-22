@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import type { HideableMenuItem, TabId, Theme, ThemeFont } from '../types';
+import type { HideableMenuItem, TabId, Theme } from '../types';
+import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
 
 export type ColorKey = 'background' | 'menu' | 'cards' | 'text' | 'buttons';
 export type SizeKey =
@@ -24,12 +25,8 @@ export const SIZE_RANGE: Record<SizeKey, { min: number; max: number }> = {
 export const DEFAULT_MENU_ORDER: TabId[] = ['home', 'chat', 'profile', 'shop', 'settings'];
 export const HIDEABLE: HideableMenuItem[] = ['chat', 'profile', 'shop', 'search'];
 
-export const FONT_STACKS: Record<ThemeFont, string> = {
-  system: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif',
-  onest: '"Onest", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif',
-  serif: 'ui-serif, "New York", Georgia, "Times New Roman", serif',
-  mono: 'ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace',
-};
+/** Names the first version saved, before the fonts had a list of their own. */
+const RENAMED_FONTS: Record<string, FontId> = { serif: 'merriweather', mono: 'geist-mono' };
 
 const WHITE = '#ffffff';
 const BLACK = '#000000';
@@ -142,8 +139,8 @@ export function themeStyle(theme: Theme): CSSProperties {
   if (theme.textSize !== undefined) vars['--text-scale'] = String(theme.textSize / 16);
   if (theme.tileNameSize !== undefined) vars['--tile-name'] = `${theme.tileNameSize}px`;
   if (theme.font) {
-    vars['--font'] = FONT_STACKS[theme.font];
-    vars['--name-font'] = FONT_STACKS[theme.font];
+    vars['--font'] = fontStack(theme.font);
+    vars['--name-font'] = fontStack(theme.font);
   }
   if (theme.boldText) vars['--text-weight'] = '600';
   return vars as CSSProperties;
@@ -222,7 +219,9 @@ export function cleanTheme(input: unknown): Theme {
   if (out.tileCorners === 12) delete out.tileCorners;
   if (out.textSize === 16) delete out.textSize;
   if (raw.menuSide === 'right') out.menuSide = 'right';
-  if (raw.font === 'onest' || raw.font === 'serif' || raw.font === 'mono') out.font = raw.font;
+  const fontId = RENAMED_FONTS[String(raw.font)] ?? raw.font;
+  const font = FONTS.find((f) => f.id === fontId);
+  if (font && font.id !== DEFAULT_FONT) out.font = font.id;
   if (raw.boldText === true) out.boldText = true;
   if (raw.hideTileNames === true) out.hideTileNames = true;
 

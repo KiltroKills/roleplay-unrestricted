@@ -1,4 +1,5 @@
 import type { HideableMenuItem, Theme } from '../types';
+import { FONTS, type FontId } from '../data/fonts';
 import { cleanTheme, inkOn, luminance, mix, type ColorKey, type SizeKey } from './theme';
 
 /** Sizes on screen right now, so "bigger" has something to start from. */
@@ -145,6 +146,29 @@ const MENU_WORDS: [HideableMenuItem, RegExp][] = [
   ['chat', /\bchats?\b(?! bubbles?)/],
 ];
 
+/** Every font by its own name, longest first, then the kinds people ask for. */
+const FONT_WORDS: [RegExp, FontId][] = [
+  ...[...FONTS]
+    .sort((a, b) => b.label.length - a.label.length)
+    .map((f): [RegExp, FontId] => [
+      new RegExp(`\\b(?:fonts? )?${f.label.toLowerCase()}(?: (?:fonts?|typeface))?\\b`),
+      f.id,
+    ]),
+  [/\b(?:sans serif|default|system|normal|regular) (?:fonts?|typeface)\b|\bsans serif\b/, 'sf-pro'],
+  [/\b(?:typewriter|old typewriter)(?: (?:fonts?|typeface))?\b/, 'special-elite'],
+  [/\b(?:pixel|pixelated|8 bit|terminal) (?:fonts?|typeface)\b/, 'vt323'],
+  [/\b(?:mono|monospaced?|code|coding)(?: (?:fonts?|typeface))?\b/, 'geist-mono'],
+  [/\b(?:cursive|script|calligraphy)(?: (?:fonts?|typeface))?\b/, 'dancing-script'],
+  [/\b(?:handwriting|handwritten)(?: (?:fonts?|typeface))?\b/, 'caveat'],
+  [/\b(?:comic|cartoon) (?:fonts?|typeface)\b/, 'comic-neue'],
+  [/\b(?:futuristic|sci fi|space|tech) (?:fonts?|typeface)\b/, 'orbitron'],
+  [/\b(?:fantasy|medieval|epic) (?:fonts?|typeface)\b/, 'cinzel'],
+  [/\b(?:tall|condensed|narrow) (?:fonts?|typeface)\b/, 'oswald'],
+  [/\b(?:elegant|fancy|classy)(?: (?:fonts?|typeface))\b|\belegant\b/, 'playfair-display'],
+  [/\b(?:serif|bookish|newspaper)(?: (?:fonts?|typeface))?\b/, 'merriweather'],
+  [/\b(?:modern|geometric|clean) (?:fonts?|typeface)\b/, 'poppins'],
+];
+
 const COLOR_WORD = new RegExp(
   '#[0-9a-f]{6}\\b|#[0-9a-f]{3}\\b|\\b(?:(light|pale|soft|pastel|dark|deep)\\s+)?(' +
     Object.keys(COLORS)
@@ -266,10 +290,12 @@ export function describeStyle(
     text.match(/\b(right|left)(?: hand)?(?: side)? (?:menu|side ?bar|nav(?:igation)?)\b/);
   if (side) set({ menuSide: side[1] === 'right' ? 'right' : undefined });
 
-  if (/\bsans serif\b|\b(default|system|normal|regular) font\b/.test(text)) set({ font: undefined });
-  else if (/\b(mono|monospaced?|typewriter|code|coding)\b/.test(text)) set({ font: 'mono' });
-  else if (/\b(serif|bookish|newspaper|elegant)\b/.test(text)) set({ font: 'serif' });
-  else if (/\b(onest|modern font|geometric)\b/.test(text)) set({ font: 'onest' });
+  const font = FONT_WORDS.find(([words]) => words.test(text));
+  if (font) {
+    set({ font: font[1] });
+    // Read once: "Exo 2" is not a size, and "serif font" is not text to colour.
+    text = text.replace(font[0], ' ');
+  }
 
   if (/\b(not bold|unbold|(regular|normal|thin|thinner) (text|weight|letters))\b/.test(text)) {
     set({ boldText: undefined });
@@ -347,7 +373,9 @@ export function describeStyle(
 
     // Colours go to the parts named beside them.
     if (colors.length === 0) {
-      if (!sized && !verb) waiting.push(...targets.map((t) => t.value));
+      // "Bold text, pink buttons": that text already got what it asked for.
+      const styled = /\b(bold|bolder|unbold|heavier|thicker|thin|thinner)\b/.test(clause);
+      if (!sized && !verb && !styled) waiting.push(...targets.map((t) => t.value));
       continue;
     }
     if (targets.length === 0) {

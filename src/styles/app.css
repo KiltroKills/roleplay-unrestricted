@@ -3810,6 +3810,144 @@ svg.gem {
   min-width: 0;
 }
 
+.cz-font-btn {
+  flex: 0 1 271px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px 0 14px;
+  background: var(--cz-well);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 17px;
+  text-align: left;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.cz-font-btn:hover {
+  background: var(--fill-hover);
+}
+
+.cz-font-btn span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cz-font-btn svg.i {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.cz-head .cz-done {
+  justify-self: end;
+  justify-content: flex-end;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cz-sample {
+  flex: none;
+  margin: 0 14px;
+  padding: 0 14px;
+  height: 44px;
+  background: var(--cz-well);
+  font-size: 18px;
+  line-height: 44px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-filters {
+  flex: none;
+  display: flex;
+  gap: 1px;
+  margin: 8px 14px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cz-filter {
+  flex: 1 0 auto;
+  height: 36px;
+  padding: 0 9px;
+  background: var(--cz-well);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cz-filter.on {
+  background: var(--cz-on);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cz-filter:focus-visible {
+  outline-offset: -3px;
+}
+
+.cz-fontlist {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0 14px max(18px, env(safe-area-inset-bottom, 0px));
+}
+
+.cz-fontlist h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.cz-fontgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cz-font {
+  position: relative;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--cz-well);
+  display: flex;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.cz-font span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-font:hover {
+  background: var(--fill-hover);
+}
+
+.cz-font:has(input:checked) {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.cz-font:has(input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 .cz-color {
   display: flex;
   align-items: center;
@@ -4084,6 +4222,37 @@ svg.gem {
   }
 }
 
+@media (min-width: 840px) and (min-height: 520px) {
+  .cz-fontgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cz-font {
+    height: 38px;
+    padding: 0 10px;
+    font-size: 16px;
+  }
+
+  .cz-filters {
+    display: none;
+  }
+
+  .cz-fontlist h3 {
+    margin: 8px 0 4px;
+  }
+
+  .cz-fontlist {
+    padding-bottom: 14px;
+  }
+}
+
+/* Six across, so all of them are in view without scrolling. */
+@media (min-width: 1200px) and (min-height: 520px) {
+  .cz-fontgrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 /* Phones: everything around the describe box is kept small, and the box takes
    whatever height is left. */
 @media (max-width: 839px), (max-height: 519px) {
@@ -4237,6 +4406,24 @@ svg.gem {
     width: 72px;
     height: 34px;
     font-size: 14px;
+  }
+
+  .cz-font-btn {
+    flex-basis: 220px;
+    height: 34px;
+    padding: 0 8px 0 12px;
+    font-size: 15px;
+  }
+
+  .cz-sample {
+    font-size: 16px;
+  }
+
+  /* A long name takes a second line on a narrow phone rather than being cut. */
+  .cz-font {
+    font-size: 16px;
+    line-height: 1.1;
+    white-space: normal;
   }
 
   .cz-undo svg.i {

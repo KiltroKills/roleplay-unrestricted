@@ -1,3 +1,5 @@
+import type { FontId } from './data/fonts';
+
 export type AuthProvider = 'google' | 'apple';
 
 export type TabId = 'home' | 'chat' | 'profile' | 'shop' | 'settings';
@@ -87,8 +89,6 @@ export interface GemPack {
   popular?: boolean;
 }
 
-export type ThemeFont = 'system' | 'onest' | 'serif' | 'mono';
-
 /** Menu parts a visitor can hide. Home and Settings always stay reachable. */
 export type HideableMenuItem = 'chat' | 'profile' | 'shop' | 'search';
 
@@ -109,7 +109,7 @@ export interface Theme {
   menuSide?: 'right';
   textSize?: number;
   tileNameSize?: number;
-  font?: Exclude<ThemeFont, 'system'>;
+  font?: FontId;
   boldText?: true;
   hideTileNames?: true;
   menuOrder?: TabId[];
