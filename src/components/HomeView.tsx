@@ -19,6 +19,43 @@ interface GridLayout {
   loops: boolean;
 }
 
+/** From `cell` on, the run of tiles is moved along by `shift` places. */
+interface Splice {
+  cell: number;
+  shift: number;
+}
+
+/** Which tile a grid cell shows; the run wraps from the last tile to the first. */
+function tileIndexAt(cell: number, lead: number, count: number, splice: Splice | null): number {
+  const index = cell - lead + (splice && cell >= splice.cell ? splice.shift : 0);
+  return ((index % count) + count) % count;
+}
+
+/**
+ * After a tile is added, removed or pinned, finds the splice that leaves the
+ * tiles on screen where they are. It holds on to the first one in view that is
+ * still followed by the same neighbour, so never to the tile that moved.
+ */
+function keepPlace(
+  before: string[],
+  after: string[],
+  firstCell: number,
+  cellsInView: number,
+  lead: number,
+  splice: Splice | null,
+): Splice | null {
+  const position = new Map(after.map((id, i) => [id, i]));
+  for (let cell = firstCell; cell < firstCell + cellsInView; cell++) {
+    const i = tileIndexAt(cell, lead, before.length, splice);
+    const at = position.get(before[i]);
+    const next = position.get(before[(i + 1) % before.length]);
+    if (at !== undefined && next === (at + 1) % after.length) {
+      return { cell: firstCell, shift: at - (cell - lead) };
+    }
+  }
+  return null;
+}
+
 interface HomeViewProps {
   tiles: HomeTile[];
   gems: number;
@@ -75,6 +112,32 @@ export function HomeView({
   const pendingScrollTop = useRef<number | null>(null);
   const [layout, setLayout] = useState<GridLayout | null>(null);
   const [topRow, setTopRow] = useState(0);
+  const [splice, setSplice] = useState<Splice | null>(null);
+  const [listed, setListed] = useState({ q, ids: visible.map((t) => t.id) });
+  const [offerTop, setOfferTop] = useState(false);
+  const pinnedTile = useRef<string | null>(null);
+
+  // The list changed while scrolled into the grid: keep the view in place.
+  if (
+    listed.q !== q ||
+    listed.ids.length !== visible.length ||
+    visible.some((t, i) => t.id !== listed.ids[i])
+  ) {
+    const ids = visible.map((t) => t.id);
+    setListed({ q, ids });
+    setSplice(
+      layout?.loops && topRow > 0 && ids.length > 0 && !q && !listed.q
+        ? keepPlace(
+            listed.ids,
+            ids,
+            topRow * layout.cols,
+            (Math.ceil(layout.view / layout.pitch) + 1) * layout.cols,
+            lead,
+            splice,
+          )
+        : null,
+    );
+  }
 
   const measure = useCallback(() => {
     const scroll = scrollRef.current;
@@ -140,17 +203,41 @@ export function HomeView({
   }, [layout]);
 
   // Glide back over a short way, jump from far down an endless grid.
-  useEffect(() => {
+  const scrollToTop = () => {
     const scroll = scrollRef.current;
-    if (!scroll || scrollTopKey === 0) return;
+    if (!scroll) return;
     const near = scroll.scrollTop < scroll.clientHeight * 4;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     scroll.scrollTo({ top: 0, behavior: near && !reduced ? 'smooth' : 'auto' });
+  };
+
+  useEffect(() => {
+    if (scrollTopKey > 0) scrollToTop();
   }, [scrollTopKey]);
+
+  // Focus follows a pinned tile to the front when that is on the page. When it
+  // is far above, focus stays in this cell, on the tile that took its place.
+  const handleTogglePin = (tileId: string) => {
+    pinnedTile.current = tileId;
+    onTogglePin(tileId);
+  };
+
+  useLayoutEffect(() => {
+    if (!pinnedTile.current) return;
+    const id = CSS.escape(pinnedTile.current);
+    pinnedTile.current = null;
+    gridRef.current
+      ?.querySelector<HTMLElement>(`[data-tile="${id}"] .pn:not([tabindex="-1"])`)
+      ?.focus({ preventScroll: true });
+  }, [listed]);
 
   const handleScroll = () => {
     const scroll = scrollRef.current;
     if (!scroll) return;
+    // Phones have no Home button: offer the way back once they head up again.
+    const moved = scroll.scrollTop - lastScrollTop.current;
+    if (scroll.scrollTop < scroll.clientHeight * 2 || moved > 4) setOfferTop(false);
+    else if (moved < -4) setOfferTop(true);
     lastScrollTop.current = scroll.scrollTop;
     const grid = gridRef.current;
     if (!grid || !layoutRef.current) return;
@@ -170,12 +257,13 @@ export function HomeView({
   const endRow = Math.min(totalRows, topRow + viewRows + overscan + 1);
   const startRow = Math.max(0, Math.min(topRow, totalRows - viewRows) - overscan);
 
-  const mounted: { tile: HomeTile; index: number }[] = [];
+  const mounted: { tile: HomeTile; cell: number }[] = [];
   const endCell = loops ? endRow * cols : Math.min(cells, endRow * cols);
   for (let cell = Math.max(lead, startRow * cols); cell < endCell; cell++) {
-    const index = cell - lead;
-    mounted.push({ tile: visible[index % visible.length], index });
+    mounted.push({ tile: visible[tileIndexAt(cell, lead, visible.length, splice)], cell });
   }
+  // Back above the splice, nobody can see it go.
+  if (splice && endCell <= splice.cell) setSplice(null);
 
   return (
     <section
@@ -255,24 +343,30 @@ export function HomeView({
               </div>
             )}
 
-            {mounted.map(({ tile, index }) => {
-              const cycle = Math.floor(index / visible.length);
-              return (
-                <GridTile
-                  key={`${cycle}:${tile.id}`}
-                  tile={tile}
-                  isHero={index === 0}
-                  eager={index < 6 || topRow > 0}
-                  repeat={cycle > 0}
-                  onOpenChat={onOpenTileChat}
-                  onOpenMenu={onOpenTileMenu}
-                  onTogglePin={onTogglePin}
-                />
-              );
-            })}
+            {mounted.map(({ tile, cell }) => (
+              <GridTile
+                key={cell}
+                tile={tile}
+                isHero={cell === lead}
+                eager={cell < lead + 6 || topRow > 0}
+                repeat={cell - lead >= visible.length}
+                onOpenChat={onOpenTileChat}
+                onOpenMenu={onOpenTileMenu}
+                onTogglePin={handleTogglePin}
+              />
+            ))}
           </div>
         )}
       </div>
+      <button
+        type="button"
+        className={cn('home-top', offerTop && 'on')}
+        inert={!offerTop}
+        onClick={scrollToTop}
+      >
+        <Icon name="arrow-up" />
+        Back to top
+      </button>
       <div className="dim" aria-hidden="true" />
     </section>
   );

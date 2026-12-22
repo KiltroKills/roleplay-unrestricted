@@ -25,7 +25,7 @@ export function GridTile({
   // Repeats stay out of the tab order, so Tab still gets past the grid.
   const tabIndex = repeat ? -1 : undefined;
   return (
-    <div className={cn('tile', tile.pinned && 'pinned')}>
+    <div className={cn('tile', tile.pinned && 'pinned')} data-tile={tile.id}>
       <button
         type="button"
         className="tile-open"

@@ -1177,6 +1177,7 @@ export function App() {
           setDisplayGems(fresh.gems);
           setActiveChatId(null);
           setActiveTab('home');
+          setHomeTopKey((k) => k + 1);
           setSettingsModal(null);
           showBanner('Demo data reset.');
         }}
