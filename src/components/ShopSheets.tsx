@@ -67,7 +67,7 @@ export function ShopSheets({
             <GemIcon />
             <div>
               <h2>Get gems</h2>
-              <p>Use gems for new chats, photos and videos.</p>
+              <p>Use gems for new chats, photos, videos and styles.</p>
             </div>
           </div>
 
