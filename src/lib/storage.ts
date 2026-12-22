@@ -1,142 +1,98 @@
-import type { AppState } from '../types';
-import { ALL_PRESET_CHARACTERS, createInitialState } from '../data/seed';
+import type { AppState, Character } from '../types';
+import { createInitialState } from '../data/seed';
+import { formatTileLabel } from './format';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
-/** Raise this whenever the preset roster changes so returning visitors get the refreshed grid. */
-const SEED_VERSION = 3;
+/** Raise this whenever saved state from an older version needs cleaning up on load. */
+const SEED_VERSION = 4;
 
-const REMOVED_TILE_IDS = new Set([
-  'tl-Yuna',
-  'tl-Hana',
-  'tl-Emma',
-  'tl-Marcus',
-  'tl-Amara',
-  'tl-Priya',
-  'tl-Ivy',
-  'tl-Omar',
-  'tl-Ren',
-  'tl-Theo',
-  'tl-Maddie',
-  'tl-Lyra',
-  'tl-g6',
-  'tl-g7',
-]);
+/** Chats started without a scene used to be saved with this one, about two built-in characters. */
+const BUILT_IN_SCENE = 'Summer party at a cliffside villa in Positano.';
 
-const REMOVED_CHAT_IDS = new Set([
-  'chat-yuna',
-  'chat-hana',
-  'chat-emma',
-  'chat-marcus',
-  'chat-amara',
-  'chat-priya',
-  'chat-ivy',
-  'chat-omar',
-  'chat-ren',
-  'chat-theo',
-  'chat-maddie',
-  'chat-lyra',
-  'chat-emma-marcus',
-  'chat-coast-trip',
-]);
-
-const REMOVED_ASSET_RE = new RegExp('(?:^|/)assets/tiles/(?:web/|(?:yuna|hana|emma|marcus|amara|priya|ivy|omar|ren|theo|maddie|lyra)\\.jpg$)', 'i');
-
-function isRetiredAsset(src: string | undefined): boolean {
-  return Boolean(src && REMOVED_ASSET_RE.test(src));
-}
-
-function isRemovedTile(tileId: string): boolean {
-  return tileId.startsWith('tl-web-') || REMOVED_TILE_IDS.has(tileId);
+/** Uploaded photos are saved as data URLs. Built-in characters pointed at bundled files. */
+function isUpload(src: string | undefined): boolean {
+  return Boolean(src?.startsWith('data:'));
 }
 
 /**
- * Migrates returning visitors onto the refreshed preset roster: removes retired
- * preset tiles/chats (and any custom entries referencing deleted tile assets),
- * inserts newly added presets in order, and preserves valid user-created chats,
- * characters, pins, gems and settings.
+ * The app once shipped with its own characters. Takes them out of a returning
+ * visitor's saved state, along with their chats, tiles and media. Characters
+ * the visitor uploaded stay, and so do gems and settings. A group chat that
+ * mixed both kinds carries on with the uploaded ones.
  */
-function syncPresets(saved: AppState): AppState {
+function removeBuiltInCharacters(saved: AppState): AppState {
   if ((saved.seedVersion ?? 1) >= SEED_VERSION) return saved;
-  const fresh = createInitialState();
-  const freshTileIds = new Set(fresh.tiles.map((t) => t.id));
-  const freshChatById = new Map(fresh.chats.map((c) => [c.id, c]));
 
-  const removedWebChatIds = new Set(
-    saved.tiles.filter((t) => t.id.startsWith('tl-web-')).map((t) => t.chatId),
-  );
+  const allCharacters = [...(saved.previousUploads ?? []), ...(saved.characters ?? [])];
+  const nameById = new Map(allCharacters.map((c) => [c.id, c.name]));
+  const own = new Map(allCharacters.filter((c) => isUpload(c.photo)).map((c) => [c.id, c]));
 
-  // Preserve valid custom tiles and pin/label state from kept preset tiles
-  const savedTileById = new Map(saved.tiles.map((t) => [t.id, t]));
-  const customTiles = saved.tiles.filter(
-    (t) =>
-      !freshTileIds.has(t.id) &&
-      !isRemovedTile(t.id) &&
-      !t.photos.some((p) => isRetiredAsset(p)),
-  );
+  const castOf = (ids: string[]) =>
+    ids.map((id) => own.get(id)).filter((c): c is Character => !!c);
+  /** A label made from the old cast's names is made again; one the visitor typed stays. */
+  const relabel = (label: string, ids: string[], cast: Character[]) =>
+    label === formatTileLabel(ids.map((id) => nameById.get(id) ?? ''))
+      ? formatTileLabel(cast.map((c) => c.name))
+      : label;
 
-  // Rebuild tiles: user's custom tiles first, then fresh preset tiles (preserving any pin/rename)
-  const mergedPresetTiles = fresh.tiles.map((t) => {
-    const prev = savedTileById.get(t.id);
-    if (!prev) return t;
-    return { ...t, pinned: prev.pinned, label: prev.label };
+  const chats = saved.chats.flatMap((chat) => {
+    const cast = castOf(chat.characterIds);
+    if (cast.length === 0) return [];
+    const scene = chat.scene.startsWith(BUILT_IN_SCENE) ? '' : chat.scene;
+    if (cast.length === chat.characterIds.length) return [{ ...chat, scene }];
+    const messages = chat.messages.filter(
+      (m) => m.role === 'user' || (m.characterId !== undefined && own.has(m.characterId)),
+    );
+    const speaker = chat.preview.split(': ')[0];
+    return [
+      {
+        ...chat,
+        scene,
+        title: relabel(chat.title, chat.characterIds, cast),
+        characterIds: cast.map((c) => c.id),
+        avatars: cast.slice(0, 2).map((c) => c.face),
+        messages,
+        preview: cast.some((c) => c.name === speaker) ? chat.preview : 'Pick up where you left off.',
+      },
+    ];
   });
-  const tiles = [...customTiles, ...mergedPresetTiles];
+  const chatIds = new Set(chats.map((c) => c.id));
 
-  // Keep valid user-created and active chats while stripping retired preset or broken-asset chats
-  const keptChats = saved.chats.filter(
-    (c) =>
-      !REMOVED_CHAT_IDS.has(c.id) &&
-      !removedWebChatIds.has(c.id) &&
-      !(c.homeTileId && isRemovedTile(c.homeTileId)) &&
-      !c.avatars.some((a) => isRetiredAsset(a)),
-  );
-  const keptChatIds = new Set(keptChats.map((c) => c.id));
-  const addedChats = fresh.chats.filter((c) => !keptChatIds.has(c.id));
-  const chats = [
-    ...keptChats.map((c) => {
-      const updated = freshChatById.get(c.id);
-      return updated && c.section === 'tile-only' ? { ...updated } : c;
-    }),
-    ...addedChats,
-  ];
+  const tiles = saved.tiles.flatMap((tile) => {
+    const cast = castOf(tile.characterIds);
+    if (cast.length === 0 || !chatIds.has(tile.chatId)) return [];
+    if (cast.length === tile.characterIds.length) return [tile];
+    const label = relabel(tile.label, tile.characterIds, cast);
+    return [
+      {
+        ...tile,
+        label,
+        characterIds: cast.map((c) => c.id),
+        photos: cast.map((c) => c.photo),
+        isGroup: cast.length > 1,
+        groupCount: cast.length > 1 ? cast.length : undefined,
+        searchNames: `${cast.map((c) => c.name).join(' ')} ${label}`,
+      },
+    ];
+  });
 
-  // Prune any retired-asset entries from characters and previousUploads
-  const characters = (saved.characters ?? []).filter(
-    (c) => !isRetiredAsset(c.photo) && !isRetiredAsset(c.face),
-  );
-  const customUploads = (saved.previousUploads ?? []).filter(
-    (c) =>
-      c.isUserCreated &&
-      !ALL_PRESET_CHARACTERS[c.id] &&
-      !isRetiredAsset(c.photo) &&
-      !isRetiredAsset(c.face),
-  );
-  const previousUploads = [...customUploads, ...fresh.previousUploads];
+  const ownByName = new Map([...own.values()].map((c) => [c.name, c]));
+  const media = (saved.media ?? []).flatMap((item) => {
+    if (item.kind === 'photo') return isUpload(item.src) ? [item] : [];
+    const character = ownByName.get(item.characterName);
+    return character ? [{ ...item, thumb: character.photo }] : [];
+  });
 
   return {
     ...saved,
-    characters: characters.length > 0 ? characters : fresh.characters,
+    characters: (saved.characters ?? []).filter((c) => own.has(c.id)),
+    previousUploads: (saved.previousUploads ?? []).filter((c) => own.has(c.id)),
     tiles,
     chats,
-    previousUploads,
+    media,
     seedVersion: SEED_VERSION,
   };
-}
-
-/** Keeps the New chat picker in sync with current presets while preserving valid user-created uploads. */
-function syncPickerPresets(saved: AppState): AppState {
-  const uploads = saved.previousUploads ?? [];
-  const validExisting = uploads.filter(
-    (c) =>
-      (c.isUserCreated || Boolean(ALL_PRESET_CHARACTERS[c.id])) &&
-      !isRetiredAsset(c.photo) &&
-      !isRetiredAsset(c.face),
-  );
-  const have = new Set(validExisting.map((c) => c.id));
-  const added = createInitialState().previousUploads.filter((c) => !have.has(c.id));
-  if (validExisting.length === uploads.length && added.length === 0) return saved;
-  return { ...saved, previousUploads: [...validExisting, ...added] };
 }
 
 export function loadState(): AppState {
@@ -152,7 +108,7 @@ export function loadState(): AppState {
     if (!parsed || !Array.isArray(parsed.tiles) || !Array.isArray(parsed.chats)) {
       return createInitialState();
     }
-    return syncPickerPresets(syncPresets(parsed));
+    return removeBuiltInCharacters(parsed);
   } catch {
     return createInitialState();
   }

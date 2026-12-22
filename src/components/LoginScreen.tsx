@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import type { AuthProvider } from '../types';
-import { GridTile } from './GridTile';
-import { createInitialState } from '../data/seed';
+import { SilhouetteSvg } from './Icons';
+import { SILHOUETTES } from '../data/seed';
 import { cn } from '../lib/cn';
 
 /** Fills 8 rows at the widest layout (8 columns); CSS hides the surplus. */
-const PRESET_TILES = createInitialState().tiles;
-const WALL_TILES = Array.from({ length: 64 }, (_, i) => PRESET_TILES[i % PRESET_TILES.length]);
+const WALL = Array.from({ length: 64 }, (_, i) => SILHOUETTES[i % SILHOUETTES.length]);
 const FADE_MS = 240;
-const noop = () => {};
 
 interface LoginScreenProps {
   onLogin: (provider: AuthProvider) => void;
@@ -35,17 +33,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         <div className="login-strip">
           {[0, 1].map((copy) => (
             <div key={copy} className="login-set">
-              {WALL_TILES.map((tile, i) => (
-                <GridTile
-                  key={i}
-                  tile={tile}
-                  isHero={copy === 0 && i === 0}
-                  eager={copy === 0 && i < 8}
-                  repeat
-                  onOpenChat={noop}
-                  onOpenMenu={noop}
-                  onTogglePin={noop}
-                />
+              {WALL.map((id, i) => (
+                <div key={i} className="tile addf">
+                  <span className="sil">
+                    <SilhouetteSvg id={id} />
+                  </span>
+                </div>
               ))}
             </div>
           ))}

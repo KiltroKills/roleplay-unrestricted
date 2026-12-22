@@ -104,6 +104,6 @@ export interface AppState {
   silIndex: number;
   /** Missing while signed out: the app then opens on the login screen. */
   account?: { provider: AuthProvider };
-  /** Which preset roster this saved state already holds. */
+  /** Version of the clean-up this saved state has already been through. */
   seedVersion?: number;
 }

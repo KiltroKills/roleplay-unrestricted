@@ -285,9 +285,10 @@ export function TabsView({
                 onClick={() => {
                   const first = visibleChats[0];
                   if (first) onOpenChat(first.id);
+                  else onAddNewCharacter();
                 }}
               >
-                Open a chat
+                {visibleChats.length > 0 ? 'Open a chat' : 'Create character'}
               </button>
             </div>
           ) : (

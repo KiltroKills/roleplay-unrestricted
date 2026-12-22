@@ -2868,56 +2868,6 @@ svg.gem {
   gap: 2px;
 }
 
-.photo {
-  position: relative;
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  background: var(--fill);
-  display: block;
-  width: 100%;
-  transition: opacity 120ms var(--ease-standard);
-}
-
-.photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 22%;
-  display: block;
-}
-
-.photo .chk {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #000000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transform: scale(0.6);
-  transition: opacity 150ms var(--ease-standard), transform 220ms var(--ease-emphasized-decelerate);
-}
-
-.photo .chk svg.i {
-  width: 15px;
-  height: 15px;
-  stroke-width: 3;
-}
-
-.photo.sel .chk {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.photo.sel img {
-  opacity: 0.75;
-}
-
 .photo-upload-tile {
   position: relative;
   aspect-ratio: 1 / 1;
@@ -4234,9 +4184,6 @@ svg.gem {
     transition-property: opacity, visibility;
   }
   .picker-track {
-    transition-property: opacity;
-  }
-  .photo .chk {
     transition-property: opacity;
   }
   .pop-tile .chk {

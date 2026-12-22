@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host --port 3000 --strictPort",
-    "build": "node scripts/check-characters.mjs && vite build",
+    "build": "vite build",
     "preview": "vite preview --host --port 3000 --strictPort"
   },
   "dependencies": {

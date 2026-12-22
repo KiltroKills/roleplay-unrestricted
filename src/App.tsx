@@ -11,10 +11,8 @@ import type {
 } from './types';
 import { ASSETS } from './data/assets';
 import {
-  ALL_PRESET_CHARACTERS,
   COST,
   createInitialState,
-  DEFAULT_SCENE,
   generateOpeningLine,
   generateReply,
   getRestartMessagesForChat,
@@ -143,7 +141,7 @@ export function App() {
 
   // Build character lookup map
   const charactersById = useMemo(() => {
-    const map: Record<string, Character> = { ...ALL_PRESET_CHARACTERS };
+    const map: Record<string, Character> = {};
     for (const c of state.previousUploads) map[c.id] = c;
     for (const c of state.characters) map[c.id] = c;
     return map;
@@ -285,9 +283,9 @@ export function App() {
     (chatId: string, characterId: string, kind: 'photo' | 'video') => {
       const cost = kind === 'photo' ? COST.photo : COST.video;
       const ch = charactersById[characterId];
-      const charName = ch?.name ?? 'Mila';
-      const isMila = characterId === 'mila';
-      const photoSrc = isMila ? ASSETS.balcony : ch?.photo || ASSETS.balcony;
+      if (!ch) return;
+      const charName = ch.name;
+      const photoSrc = ch.photo;
       const msgId = `med-msg-${Date.now()}`;
       const mediaId = `med-${Date.now()}`;
 
@@ -339,7 +337,7 @@ export function App() {
                   id: mediaId,
                   kind,
                   src: initialMedia.src,
-                  thumb: kind === 'video' ? ASSETS.vthumb : initialMedia.src,
+                  thumb: photoSrc,
                   alt: initialMedia.alt,
                   duration: kind === 'video' ? '0:06' : undefined,
                   characterName: charName,
@@ -407,7 +405,7 @@ export function App() {
             id: med.id,
             kind: med.kind,
             src: med.src,
-            thumb: med.kind === 'video' ? ASSETS.vthumb : med.src,
+            thumb: med.poster ?? med.src,
             alt: med.alt,
             duration: med.duration,
             characterName: charName,
@@ -542,7 +540,7 @@ export function App() {
         isNameTitle,
         characterIds: chars.map((c) => c.id),
         avatars: chars.slice(0, 2).map((c) => c.face),
-        scene: sceneText || DEFAULT_SCENE,
+        scene: sceneText,
         tagline,
         preview: `${chars[0].name}: Starting scene...`,
         timestamp: 'Now',
@@ -940,8 +938,8 @@ export function App() {
     shopOpen,
   ]);
 
-  const currentSceneTitle = activeChat?.title || 'Terrace reunion';
-  const currentSceneSummary = activeChat?.scene || DEFAULT_SCENE;
+  const currentSceneTitle = activeChat?.title ?? '';
+  const currentSceneSummary = activeChat?.scene ?? '';
   const activeChatDescription = activeChat
     ? (activeChat.homeTileId
         ? state.tiles.find((t) => t.id === activeChat.homeTileId)?.tagline

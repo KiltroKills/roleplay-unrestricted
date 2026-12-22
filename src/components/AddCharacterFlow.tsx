@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character } from '../types';
 import { Icon } from './Icons';
-import { getImageDims, RECENTS_PHOTOS } from '../data/assets';
+import { getImageDims } from '../data/assets';
 import { cn } from '../lib/cn';
 
 interface AddCharacterFlowProps {
@@ -78,11 +78,6 @@ export function AddCharacterFlow({
   useEffect(() => {
     updateScrollFades();
   }, [charPersona, step]);
-
-  const handleSelectPhoto = (src: string) => {
-    setSelectedPhoto(src);
-    setStep('details');
-  };
 
   const handleOpenFileSelector = () => {
     fileInputRef.current?.click();
@@ -240,31 +235,6 @@ export function AddCharacterFlow({
 
               <div className="photos-scroll">
                 <div className="photos">
-                  {RECENTS_PHOTOS.map((p) => {
-                    const dims = getImageDims(p.src);
-                    const isSel = selectedPhoto === p.src;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className={cn('photo', isSel && 'sel')}
-                        aria-label={`Choose ${p.label}`}
-                        onClick={() => handleSelectPhoto(p.src)}
-                      >
-                        <img
-                          src={p.src}
-                          alt={p.label}
-                          width={dims.width}
-                          height={dims.height}
-                          decoding="async"
-                        />
-                        <span className="chk" aria-hidden="true">
-                          <Icon name="check" />
-                        </span>
-                      </button>
-                    );
-                  })}
-
                   <button
                     type="button"
                     className="photo-upload-tile"
@@ -377,45 +347,56 @@ export function AddCharacterFlow({
         </div>
 
         <div className="pop-scroll">
-          <div className="pop-grid">
-            {showUploads && previousUploads.map((ch) => {
-              const dims = getImageDims(ch.photo);
-              const isSel = pickedIds.includes(ch.id);
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  className={cn('pop-tile', isSel && 'sel')}
-                  aria-pressed={isSel}
-                  onClick={() => toggleUploadPick(ch.id)}
-                >
-                  <img
-                    src={ch.photo}
-                    alt={ch.name}
-                    width={dims.width}
-                    height={dims.height}
-                    decoding="async"
-                  />
-                  <span className="nm">{ch.name}</span>
-                  <span className="chk" aria-hidden="true">
-                    <Icon name="check" />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {previousUploads.length === 0 ? (
+            <div className="empty-state">
+              <p>You have not uploaded any photos yet.</p>
+              <button type="button" className="empty-action" onClick={handleOpenFileSelector}>
+                Upload a photo
+              </button>
+            </div>
+          ) : (
+            <div className="pop-grid">
+              {showUploads && previousUploads.map((ch) => {
+                const dims = getImageDims(ch.photo);
+                const isSel = pickedIds.includes(ch.id);
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    className={cn('pop-tile', isSel && 'sel')}
+                    aria-pressed={isSel}
+                    onClick={() => toggleUploadPick(ch.id)}
+                  >
+                    <img
+                      src={ch.photo}
+                      alt={ch.name}
+                      width={dims.width}
+                      height={dims.height}
+                      decoding="async"
+                    />
+                    <span className="nm">{ch.name}</span>
+                    <span className="chk" aria-hidden="true">
+                      <Icon name="check" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div className="sheet-foot">
-          <button
-            type="button"
-            className={cn('btn-primary', pickedIds.length === 0 && 'off')}
-            disabled={pickedIds.length === 0}
-            onClick={handleConfirmUploads}
-          >
-            Done
-          </button>
-        </div>
+        {previousUploads.length > 0 && (
+          <div className="sheet-foot">
+            <button
+              type="button"
+              className={cn('btn-primary', pickedIds.length === 0 && 'off')}
+              disabled={pickedIds.length === 0}
+              onClick={handleConfirmUploads}
+            >
+              Done
+            </button>
+          </div>
+        )}
       </section>
     </>
   );

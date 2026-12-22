@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { getImageDims } from '../data/assets';
-import { COST, DEFAULT_SCENE } from '../data/seed';
+import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 
 interface QuickChatSheetProps {
@@ -32,6 +32,9 @@ export function QuickChatSheet({
   const [sceneMode, setSceneMode] = useState<'same' | 'new'>('same');
   const [customScene, setCustomScene] = useState('');
   const [loading, setLoading] = useState(false);
+  // With no scene to carry over from an open chat, there is only a new one.
+  const canReuseScene = currentSceneSummary.length > 0;
+  const reuseScene = canReuseScene && sceneMode === 'same';
 
   const wasOpenRef = useRef(false);
   const prevCharIdsRef = useRef<string[]>(characters.map((c) => c.id));
@@ -68,8 +71,8 @@ export function QuickChatSheet({
       setLoading(false);
       onStartChat(
         selectedIds,
-        sceneMode === 'same' ? currentSceneSummary || DEFAULT_SCENE : customScene.trim(),
-        sceneMode === 'same',
+        reuseScene ? currentSceneSummary : customScene.trim(),
+        reuseScene,
       );
     }, 520);
   };
@@ -152,29 +155,31 @@ export function QuickChatSheet({
             <span className="label">Scene</span>
           </div>
 
-          <div className={cn('seg', sceneMode === 'new' && 'right')} role="tablist">
-            <i className="seg-indicator" aria-hidden="true" />
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sceneMode === 'same'}
-              className={cn('seg-btn', sceneMode === 'same' && 'on')}
-              onClick={() => setSceneMode('same')}
-            >
-              Same scene
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sceneMode === 'new'}
-              className={cn('seg-btn', sceneMode === 'new' && 'on')}
-              onClick={() => setSceneMode('new')}
-            >
-              New scene
-            </button>
-          </div>
+          {canReuseScene && (
+            <div className={cn('seg', sceneMode === 'new' && 'right')} role="tablist">
+              <i className="seg-indicator" aria-hidden="true" />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sceneMode === 'same'}
+                className={cn('seg-btn', sceneMode === 'same' && 'on')}
+                onClick={() => setSceneMode('same')}
+              >
+                Same scene
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sceneMode === 'new'}
+                className={cn('seg-btn', sceneMode === 'new' && 'on')}
+                onClick={() => setSceneMode('new')}
+              >
+                New scene
+              </button>
+            </div>
+          )}
 
-          {sceneMode === 'same' ? (
+          {reuseScene ? (
             <div className="qs-same">
               <b>{currentSceneTitle}</b>
               {currentSceneSummary.length > 82
