@@ -4,7 +4,7 @@ import { createInitialState } from '../data/seed';
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
 /** Raise this when presets are added, and list their tile prefix below. */
-const SEED_VERSION = 1;
+const SEED_VERSION = 2;
 const ADDED_TILE_PREFIX = 'tl-web-';
 
 /**

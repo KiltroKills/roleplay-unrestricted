@@ -692,6 +692,17 @@ svg.gem {
   pointer-events: none;
 }
 
+/* Keeps the white tile icons readable on bright photos. */
+.tile:not(.create)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 24%;
+  z-index: 1;
+  background: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
 .tile-open {
   position: absolute;
   inset: 0;

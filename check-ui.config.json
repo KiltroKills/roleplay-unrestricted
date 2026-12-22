@@ -1,9 +1,10 @@
 {
-  "note": "RP character tagline fixtures in src/data/seed.ts intentionally use RP-style decorative emojis rather than UI list bullets.",
+  "note": "RP character tagline fixtures in src/data/seed.ts and src/data/webCharacters.ts intentionally use RP-style decorative emojis rather than UI list bullets.",
   "overrides": [
     {
       "files": [
-        "src/data/seed.ts"
+        "src/data/seed.ts",
+        "src/data/webCharacters.ts"
       ],
       "allow": [
         "emoji-bullet"

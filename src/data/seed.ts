@@ -680,10 +680,8 @@ export function generateOpeningLine(char: Character, scene: string, isSecondInGr
   return '*' + char.name + ' looks over with a faint smile.*\n\n"Didn\'t expect to see you here. Pull up a chair."';
 }
 
-/** Characters shown with a real person's photo: their canned replies stay plain and friendly. */
-const REAL_PHOTO_IDS = new Set(
-  WEB_CHARACTERS.filter((c) => c.style === 'selfie' || c.style === 'realistic').map((c) => c.id),
-);
+/** Everyone not written as flirty, real people's photos above all: their canned replies stay plain. */
+const FRIENDLY_IDS = new Set(WEB_CHARACTERS.filter((c) => !c.spicy).map((c) => c.id));
 
 export function generateReply(char: Character, userMessage: string, turnIndex: number, isGroup: boolean): { text: string; mediaKind?: 'photo' | 'video' } {
   const lower = userMessage.toLowerCase();
@@ -710,6 +708,6 @@ export function generateReply(char: Character, userMessage: string, turnIndex: n
     '*' + char.name + ' raises an eyebrow, clearly enjoying the tension.*\n\n"If we\'re telling the whole story tonight, don\'t leave out the best part."',
     '*' + char.name + ' chuckles and leans against the railing.*\n\n"I\'m staying right here until both of you agree on what actually happened."',
   ];
-  const pool = isGroup ? groupReplies : REAL_PHOTO_IDS.has(char.id) ? friendlyReplies : soloReplies;
+  const pool = isGroup ? groupReplies : FRIENDLY_IDS.has(char.id) ? friendlyReplies : soloReplies;
   return { text: pool[turnIndex % pool.length] };
 }

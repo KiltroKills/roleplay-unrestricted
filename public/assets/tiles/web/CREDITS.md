@@ -26,11 +26,12 @@ Names, ages, jobs and stories are fictional. They do not describe the people or 
 | dev | https://www.pexels.com/photo/portrait-of-a-man-with-glasses-and-smile-36291553/ | SweeMing YOUNG | Pexels License | cropped, resized |
 | ebele | https://nappy.co/photo/UEtkBuKhDF-JPBzw4STNv | alyssasieb | CC0 | cropped, resized |
 | eirlys | https://github.com/wesnoth/wesnoth/blob/master/data/core/images/portraits/elves/lady.webp | Kathrin Polikeit (Kitty), The Battle for Wesnoth | GPL-2.0-or-later | cut out, cropped, resized; background added |
-| elowen | https://wataokiba.net/2018/05/19/9331637/ | Wataobi (わたおび) | Wataokiba terms (free, commercial use and cropping allowed, no resale of the files) | cut out, cropped, resized; background added |
+| elowen | https://github.com/wesnoth/wesnoth/blob/master/data/core/images/portraits/elves/druid.webp | The Battle for Wesnoth art team (the repository does not name this portrait's artist) | GPL-2.0-or-later | cut out, cropped, resized; background added |
 | fabrizio | https://opengameart.org/content/lemmasoft-assets-portraits (original: https://lemmasoft.renai.us/forums/viewtopic.php?f=52&t=36406) | doot | CC0 | cut out, cropped, resized; background added |
 | faisal | https://www.pexels.com/photo/a-man-taking-a-selfie-15524713/ | khezez / خزاز | Pexels License | cropped, resized |
 | farhan | https://www.pexels.com/photo/portrait-of-smiling-young-man-in-casual-shirt-36828089/ | hartono subagio | Pexels License | cropped, resized |
 | fenna | https://opengameart.org/content/thief-portrait-female | Zeldyn | CC BY 3.0 | cut out, cropped, resized; background added |
+| florian | https://github.com/wesnoth/wesnoth/blob/master/data/core/images/portraits/humans/fencer.webp | The Battle for Wesnoth art team (the repository does not name this portrait's artist) | GPL-2.0-or-later | cut out, cropped, resized; background added |
 | freya | https://burst.shopify.com/photos/smiling-woman-portrait | Sarah Pflug | Burst "Shopify Some Rights Reserved" | cropped, resized |
 | fubuki | https://wataokiba.net/2020/12/04/josei17/ | Wataobi (わたおび) | Wataokiba terms (free, commercial use and cropping allowed, no resale of the files) | cut out, cropped, resized; background added |
 | goro | https://opengameart.org/content/big-anime-guy | Ironthunder | CC BY 3.0 | cropped, resized, tinted background |
@@ -81,7 +82,6 @@ Names, ages, jobs and stories are fictional. They do not describe the people or 
 | sayuri | https://www.pexels.com/photo/a-woman-taking-a-selfie-8554248/ | kaboompics | Pexels License | cropped, resized |
 | shion | https://opengameart.org/content/lemmasoft-assets-portraits (original: https://lemmasoft.renai.us/forums/viewtopic.php?f=52&t=37315) | Kyuu | CC BY 2.0 | cut out, cropped, resized; background added |
 | shizuka | https://opengameart.org/content/lemmasoft-assets-portraits (original: https://lemmasoft.renai.us/forums/viewtopic.php?f=52&t=37315) | Kyuu | CC BY 2.0 | cut out, cropped, resized; background added |
-| shun | https://wataokiba.net/2018/02/13/7062203/ | Wataobi (わたおび) | Wataokiba terms (free, commercial use and cropping allowed, no resale of the files) | cut out, cropped, resized; background added |
 | simone | https://nappy.co/photo/oQPjaaRQjJB50NIVDsqnS | starnes | CC0 | cropped, resized |
 | suzaku | https://opengameart.org/content/lemmasoft-assets-portraits (original: https://lemmasoft.renai.us/forums/viewtopic.php?f=52&t=37315) | Kyuu | CC BY 2.0 | cut out, cropped, resized; background added |
 | takumi | https://opengameart.org/content/lemmasoft-assets-portraits (original: https://lemmasoft.renai.us/forums/viewtopic.php?f=52&t=37315) | Kyuu | CC BY 2.0 | cut out, cropped, resized; background added |
