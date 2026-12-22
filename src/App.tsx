@@ -8,6 +8,7 @@ import type {
   HomeTile,
   MediaItem,
   TabId,
+  Theme,
 } from './types';
 import { ASSETS } from './data/assets';
 import {
@@ -20,6 +21,7 @@ import {
 } from './data/seed';
 import { formatTileLabel } from './lib/format';
 import { clearSavedState, loadState, saveState } from './lib/storage';
+import { resolveColors, themeAttributes, themeStyle } from './lib/theme';
 import { IconSprite } from './components/Icons';
 import { Sidebar } from './components/Sidebar';
 import { MobileDock } from './components/MobileDock';
@@ -32,6 +34,9 @@ import { QuickChatSheet } from './components/QuickChatSheet';
 import { ShopSheets } from './components/ShopSheets';
 import { TileMenuModal } from './components/TileMenuModal';
 import { LoginScreen } from './components/LoginScreen';
+import { CustomizeSheet } from './components/CustomizeSheet';
+
+const OWN_LOOK: Theme = {};
 
 function useIsDesktop(): boolean {
   const query = '(min-width: 840px) and (min-height: 520px)';
@@ -63,8 +68,11 @@ export function App() {
   const [createChars, setCreateChars] = useState<Character[]>([]);
 
   // Add character flow (launched from CreateChat, QuickChat, or Profile)
-  const [addCharMode, setAddCharMode] = useState<'closed' | 'source' | 'picker' | 'uploads'>('closed');
+  const [addCharMode, setAddCharMode] = useState<'closed' | 'source' | 'picker' | 'generate'>('closed');
   const [addCharTarget, setAddCharTarget] = useState<'create' | 'quick' | 'profile'>('create');
+
+  // Customize dialog: holds the unsaved look while it is open
+  const [themeDraft, setThemeDraft] = useState<Theme | null>(null);
 
   // Quick Chat sheet (launched from Sidebar character or Profile character)
   const [quickChatCharId, setQuickChatCharId] = useState<string | null>(null);
@@ -100,6 +108,20 @@ export function App() {
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  const theme = themeDraft ?? state.theme ?? OWN_LOOK;
+  const shellTheme = useMemo(
+    () => ({ style: themeStyle(theme), ...themeAttributes(theme) }),
+    [theme],
+  );
+
+  // The browser's own bars and the page behind the app take the background too.
+  const isSignedIn = !!state.account;
+  useEffect(() => {
+    const { background } = resolveColors(isSignedIn ? theme : OWN_LOOK);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
+    document.body.style.background = background;
+  }, [isSignedIn, theme]);
 
   // Animate displayed gem count smoothly
   const displayGemsRef = useRef(displayGems);
@@ -606,33 +628,22 @@ export function App() {
     [addCharTarget, bumpSilhouette, showBanner],
   );
 
-  const handleUploadsPicked = useCallback(
-    (chars: Character[]) => {
-      setState((prev) => {
-        const existing = new Set(prev.characters.map((c) => c.id));
-        const additions = chars.filter((c) => !existing.has(c.id));
-        return additions.length > 0
-          ? { ...prev, characters: [...prev.characters, ...additions] }
-          : prev;
-      });
-      bumpSilhouette();
-      if (addCharTarget === 'create') {
-        setCreateChars((prev) => {
-          const seen = new Set(prev.map((c) => c.id));
-          const merged = [...prev];
-          for (const c of chars) {
-            if (!seen.has(c.id) && merged.length < 4) {
-              merged.push(c);
-              seen.add(c.id);
-            }
-          }
-          return merged;
-        });
-      }
-      setAddCharMode('closed');
-    },
-    [addCharTarget, bumpSilhouette],
-  );
+  // Customize dialog
+  const handleOpenCustomize = useCallback(() => {
+    setThemeDraft(stateRef.current.theme ?? OWN_LOOK);
+  }, []);
+
+  const handleSaveTheme = useCallback(() => {
+    if (!themeDraft) return;
+    setState((prev) => ({ ...prev, theme: themeDraft }));
+    setThemeDraft(null);
+    showBanner('Your look is saved.');
+  }, [showBanner, themeDraft]);
+
+  const handleApplyStyle = useCallback((next: Theme) => {
+    setState((prev) => ({ ...prev, gems: prev.gems - COST.style, theme: next }));
+    setThemeDraft(next);
+  }, []);
 
   // Gem purchase completion
   const handleCompletePurchase = useCallback(
@@ -909,6 +920,8 @@ export function App() {
         setShopOpen(false);
       } else if (menuTileId) {
         setMenuTileId(null);
+      } else if (themeDraft) {
+        setThemeDraft(null);
       } else if (addCharMode !== 'closed') {
         setAddCharMode('closed');
       } else if (quickChatCharId) {
@@ -936,6 +949,7 @@ export function App() {
     selectedPack,
     settingsModal,
     shopOpen,
+    themeDraft,
   ]);
 
   const currentSceneTitle = activeChat?.title ?? '';
@@ -961,7 +975,7 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" {...shellTheme}>
       <IconSprite />
       <div role="status" aria-live="polite" className="sr-only">
         {liveStatus}
@@ -973,9 +987,11 @@ export function App() {
         activeChatId={activeChatId}
         characters={state.characters}
         chats={state.chats}
+        theme={theme}
         onCloseDrawer={() => setDrawerOpen(false)}
         onSelectTab={handleSelectTab}
         onOpenCreate={handleOpenCreate}
+        onOpenCustomize={handleOpenCustomize}
         onOpenQuickChat={(charId) => {
           bumpSilhouette();
           setQuickChatCharId(charId);
@@ -988,7 +1004,8 @@ export function App() {
           tiles={state.tiles}
           gems={displayGems}
           gemPulseKey={gemPulseKey}
-          behind={createOpen}
+          behind={createOpen || !!themeDraft}
+          layoutKey={`${theme.tileSize}/${theme.tileSpacing}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
           onOpenCreate={handleOpenCreate}
@@ -1029,6 +1046,7 @@ export function App() {
             }}
             onOpenSettingsModal={(which) => setSettingsModal(which)}
             onRestorePurchases={() => showBanner('All purchases are up to date.')}
+            onOpenCustomize={handleOpenCustomize}
           />
         )}
 
@@ -1059,6 +1077,7 @@ export function App() {
         {!activeChatId && (
           <MobileDock
             activeTab={activeTab}
+            theme={theme}
             onSelectTab={handleSelectTab}
             onOpenCreate={handleOpenCreate}
           />
@@ -1108,13 +1127,29 @@ export function App() {
       <AddCharacterFlow
         mode={addCharMode}
         isDesktop={isDesktop}
-        previousUploads={state.previousUploads}
+        gems={state.gems}
+        silhouette={currentSilhouette}
         onCloseAll={() => setAddCharMode('closed')}
         onChooseLibrary={() => setAddCharMode('picker')}
         onBackToSource={() => setAddCharMode('source')}
-        onChooseUploads={() => setAddCharMode('uploads')}
+        onChooseGenerate={() => setAddCharMode('generate')}
+        onNeedGems={() => setShopOpen(true)}
+        onPayForPhoto={() =>
+          setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))
+        }
         onCreateCharacter={handleCharacterCreated}
-        onPickUploads={handleUploadsPicked}
+      />
+
+      <CustomizeSheet
+        open={!!themeDraft}
+        isDesktop={isDesktop}
+        gems={state.gems}
+        draft={theme}
+        onChange={setThemeDraft}
+        onCancel={() => setThemeDraft(null)}
+        onSave={handleSaveTheme}
+        onApply={handleApplyStyle}
+        onNeedGems={() => setShopOpen(true)}
       />
 
       <ShopSheets

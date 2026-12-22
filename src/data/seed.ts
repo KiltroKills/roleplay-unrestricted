@@ -1,6 +1,6 @@
 import type { AppState, Character, ChatThread, GemPack, SilhouetteId } from '../types';
 
-export const COST = { create: 25, photo: 37, video: 150 } as const;
+export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25 } as const;
 
 export const SILHOUETTES: SilhouetteId[] = ['witch', 'knight', 'vampire', 'cowboy', 'elf', 'samurai', 'astronaut'];
 

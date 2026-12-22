@@ -1,0 +1,200 @@
+import type { CSSProperties } from 'react';
+import type { HideableMenuItem, TabId, Theme, ThemeFont } from '../types';
+
+export type ColorKey = 'background' | 'menu' | 'cards' | 'text' | 'buttons';
+export type SizeKey =
+  | 'tileSize'
+  | 'tileCorners'
+  | 'tileSpacing'
+  | 'menuWidth'
+  | 'textSize'
+  | 'tileNameSize';
+
+export const COLOR_KEYS: ColorKey[] = ['background', 'menu', 'cards', 'text', 'buttons'];
+
+export const SIZE_RANGE: Record<SizeKey, { min: number; max: number }> = {
+  tileSize: { min: 80, max: 360 },
+  tileCorners: { min: 0, max: 80 },
+  tileSpacing: { min: 0, max: 80 },
+  menuWidth: { min: 180, max: 300 },
+  textSize: { min: 13, max: 21 },
+  tileNameSize: { min: 11, max: 32 },
+};
+
+export const DEFAULT_MENU_ORDER: TabId[] = ['home', 'chat', 'profile', 'shop', 'settings'];
+export const HIDEABLE: HideableMenuItem[] = ['chat', 'profile', 'shop', 'search'];
+
+export const FONT_STACKS: Record<ThemeFont, string> = {
+  system: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif',
+  onest: '"Onest", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif',
+  serif: 'ui-serif, "New York", Georgia, "Times New Roman", serif',
+  mono: 'ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace',
+};
+
+const WHITE = '#ffffff';
+const BLACK = '#000000';
+const HEX = /^#[0-9a-f]{6}$/;
+
+/* ---------- Colour maths ---------- */
+
+function rgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** `amount` of `over` laid on `base`, 0 to 1. */
+export function mix(base: string, over: string, amount: number): string {
+  const a = rgb(base);
+  const b = rgb(over);
+  return (
+    '#' +
+    a
+      .map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+export function luminance(hex: string): number {
+  const [r, g, b] = rgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Black or white, whichever reads better on `hex`. */
+export function inkOn(hex: string): string {
+  return contrast(WHITE, hex) >= contrast(BLACK, hex) ? WHITE : BLACK;
+}
+
+/** Keeps a text colour unless it would be too faint to read on `surface`. */
+function readable(text: string, surface: string): string {
+  return contrast(text, surface) >= 3 ? text : inkOn(surface);
+}
+
+/** Every colour in use, with the ones the visitor left alone following the background. */
+export function resolveColors(theme: Theme): Record<ColorKey, string> {
+  const background = theme.background ?? BLACK;
+  const ink = inkOn(background);
+  return {
+    background,
+    menu: theme.menu ?? (theme.background ? mix(background, ink, 0.045) : '#0b0c0e'),
+    cards: theme.cards ?? (theme.background ? mix(background, ink, 0.1) : '#1a1c20'),
+    text: theme.text ?? ink,
+    buttons: theme.buttons ?? ink,
+  };
+}
+
+/** The parts where the chosen text colour gave way to black or white. */
+export function fadedTextOn(theme: Theme): ColorKey[] {
+  if (!theme.text) return [];
+  const c = resolveColors(theme);
+  return (['background', 'menu', 'cards'] as const).filter((k) => readable(c.text, c[k]) !== c.text);
+}
+
+/* ---------- Applying it ---------- */
+
+export function getMenuOrder(theme: Theme): TabId[] {
+  return theme.menuOrder ?? DEFAULT_MENU_ORDER;
+}
+
+export function isMenuItemHidden(theme: Theme, id: TabId | 'search'): boolean {
+  return !!theme.hiddenMenu?.includes(id as HideableMenuItem);
+}
+
+/** Custom properties for the app shell. Tokens the theme leaves alone are not set. */
+export function themeStyle(theme: Theme): CSSProperties {
+  const vars: Record<string, string> = {};
+
+  if (COLOR_KEYS.some((k) => theme[k])) {
+    const c = resolveColors(theme);
+    const onPage = readable(c.text, c.background);
+    const onMenu = readable(c.text, c.menu);
+    const onCards = readable(c.text, c.cards);
+    vars['--bg'] = c.background;
+    vars['--sidebar-bg'] = c.menu;
+    vars['--surface'] = c.cards;
+    vars['--alert-bg'] = mix(c.cards, onCards, 0.08);
+    vars['--text'] = onPage;
+    vars['--muted'] = mix(c.background, onPage, 0.66);
+    vars['--ring'] = mix(c.background, onPage, 0.7);
+    vars['--menu-text'] = onMenu;
+    vars['--menu-muted'] = mix(c.menu, onMenu, 0.66);
+    vars['--card-text'] = onCards;
+    vars['--card-muted'] = mix(c.cards, onCards, 0.66);
+    vars['--accent'] = c.buttons;
+    vars['--on-accent'] = inkOn(c.buttons);
+    if (inkOn(c.cards) === BLACK) vars['--danger'] = '#b3261e';
+  }
+
+  if (theme.tileSize !== undefined) vars['--tile-size'] = `${theme.tileSize}px`;
+  if (theme.tileCorners !== undefined) vars['--r-tile'] = `${theme.tileCorners}px`;
+  if (theme.tileSpacing !== undefined) vars['--tile-gap'] = `${theme.tileSpacing}px`;
+  if (theme.menuWidth !== undefined) {
+    vars['--sidebar-w'] = `${theme.menuWidth}px`;
+    vars['--drawer-w'] = `${theme.menuWidth}px`;
+  }
+  if (theme.textSize !== undefined) vars['--text-scale'] = String(theme.textSize / 16);
+  if (theme.tileNameSize !== undefined) vars['--tile-name'] = `${theme.tileNameSize}px`;
+  if (theme.font) {
+    vars['--font'] = FONT_STACKS[theme.font];
+    vars['--name-font'] = FONT_STACKS[theme.font];
+  }
+  if (theme.boldText) vars['--text-weight'] = '600';
+  return vars as CSSProperties;
+}
+
+/** Switches the stylesheet reads where a custom property alone cannot do it. */
+export function themeAttributes(theme: Theme): Record<string, string | undefined> {
+  return {
+    'data-tile-size': theme.tileSize !== undefined ? 'set' : undefined,
+    'data-tile-gap': theme.tileSpacing !== undefined ? 'set' : undefined,
+    'data-name-size': theme.tileNameSize !== undefined ? 'set' : undefined,
+    'data-tile-names': theme.hideTileNames ? 'off' : undefined,
+    'data-menu-side': theme.menuSide,
+  };
+}
+
+/* ---------- Keeping it valid ---------- */
+
+/** Drops anything unknown or out of range, and anything equal to the app's own look. */
+export function cleanTheme(input: unknown): Theme {
+  if (!input || typeof input !== 'object') return {};
+  const raw = input as Record<string, unknown>;
+  const out: Theme = {};
+
+  for (const key of COLOR_KEYS) {
+    const value = raw[key];
+    if (typeof value === 'string' && HEX.test(value.toLowerCase())) out[key] = value.toLowerCase();
+  }
+  for (const key of Object.keys(SIZE_RANGE) as SizeKey[]) {
+    const value = raw[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const { min, max } = SIZE_RANGE[key];
+      out[key] = Math.min(max, Math.max(min, Math.round(value)));
+    }
+  }
+  if (raw.menuSide === 'right') out.menuSide = 'right';
+  if (raw.font === 'onest' || raw.font === 'serif' || raw.font === 'mono') out.font = raw.font;
+  if (raw.boldText === true) out.boldText = true;
+  if (raw.hideTileNames === true) out.hideTileNames = true;
+
+  if (Array.isArray(raw.menuOrder)) {
+    const known = raw.menuOrder.filter((id, i, all): id is TabId =>
+      DEFAULT_MENU_ORDER.includes(id) && all.indexOf(id) === i,
+    );
+    const order = [...known, ...DEFAULT_MENU_ORDER.filter((id) => !known.includes(id))];
+    if (order.some((id, i) => id !== DEFAULT_MENU_ORDER[i])) out.menuOrder = order;
+  }
+  if (Array.isArray(raw.hiddenMenu)) {
+    const list = raw.hiddenMenu;
+    const hidden = HIDEABLE.filter((id) => list.includes(id));
+    if (hidden.length > 0) out.hiddenMenu = hidden;
+  }
+  return out;
+}

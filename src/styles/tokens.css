@@ -33,33 +33,95 @@
   --radius-pill: 9999px;
 }
 
-:root {
+/* .default-look puts the app's own look back inside a themed app. */
+:root,
+.default-look {
   --bg: #000000;
   --sidebar-bg: #0b0c0e;
   --surface: #1a1c20;
   --alert-bg: #2c2c2e;
   --text: #ffffff;
   --muted: #9c9fa9;
+  --menu-text: #ffffff;
+  --menu-muted: #9c9fa9;
+  --card-text: #ffffff;
+  --card-muted: #9c9fa9;
+  --accent: #ffffff;
+  --on-accent: #000000;
   --pink: #f33289;
-  --fill: rgba(255, 255, 255, 0.08);
-  --fill-hover: rgba(255, 255, 255, 0.13);
   --ring: #a7acb8;
   --danger: #ff7b72;
-  --line: rgba(255, 255, 255, 0.08);
+  --text-scale: 1;
+  --text-weight: 400;
+  --name-font: "Albert Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --brand-font: "Onest", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
   --r-card: 0;
   --r-pill: 9999px;
   --r-tile: 12px;
   --r-badge: 8px;
-  --tile-edge: rgba(255, 255, 255, 0.12);
   --target: 36px;
   --sidebar-w: 248px;
+  --drawer-w: 300px;
   --gutter: 10px;
   --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
-  --name-font: "Albert Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --brand-font: "Onest", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* The menu and the raised surfaces carry their own text colour, since a theme
+   can give each a different background. */
+.sidebar {
+  --text: var(--menu-text);
+  --muted: var(--menu-muted);
+  color: var(--text);
+}
+
+.sheet,
+.alert-dialog,
+.status-banner,
+.home-top,
+.search,
+.dr-search,
+.gems,
+.seg,
+.bubble,
+.cbox,
+.media-popover,
+.set-group,
+.dr-row.on,
+.dr-chat.active {
+  --text: var(--card-text);
+  --muted: var(--card-muted);
+  color: var(--text);
+}
+
+/* Tints of the text colour, worked out again wherever that colour changes. */
+:root,
+.app-shell,
+.default-look,
+.sidebar,
+.sheet,
+.alert-dialog,
+.status-banner,
+.home-top,
+.search,
+.dr-search,
+.gems,
+.seg,
+.bubble,
+.cbox,
+.media-popover,
+.set-group,
+.dr-row.on,
+.dr-chat.active {
+  --fill: color-mix(in srgb, var(--text) 8%, transparent);
+  --fill-hover: color-mix(in srgb, var(--text) 13%, transparent);
+  --line: color-mix(in srgb, var(--text) 8%, transparent);
+  --tile-edge: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 @media (pointer: coarse) {

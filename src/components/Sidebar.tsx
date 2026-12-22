@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import type { Character, ChatThread, TabId } from '../types';
+import type { Character, ChatThread, TabId, Theme } from '../types';
 import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
+import { getMenuOrder, isMenuItemHidden } from '../lib/theme';
 
 interface SidebarProps {
   open: boolean;
@@ -11,20 +12,22 @@ interface SidebarProps {
   activeChatId: string | null;
   characters: Character[];
   chats: ChatThread[];
+  theme: Theme;
   onCloseDrawer: () => void;
   onSelectTab: (tab: TabId) => void;
   onOpenCreate: () => void;
+  onOpenCustomize: () => void;
   onOpenQuickChat: (characterId: string) => void;
   onOpenChat: (chatId: string) => void;
 }
 
-const DESK_NAV: { id: TabId; label: string; icon: string }[] = [
-  { id: 'home', label: 'Home', icon: 'house' },
-  { id: 'chat', label: 'Chat', icon: 'msg' },
-  { id: 'profile', label: 'Profile', icon: 'user' },
-  { id: 'shop', label: 'Shop', icon: 'bag' },
-  { id: 'settings', label: 'Settings', icon: 'gear' },
-];
+export const MENU_ITEMS: Record<TabId, { label: string; icon: string }> = {
+  home: { label: 'Home', icon: 'house' },
+  chat: { label: 'Chat', icon: 'msg' },
+  profile: { label: 'Profile', icon: 'user' },
+  shop: { label: 'Shop', icon: 'bag' },
+  settings: { label: 'Settings', icon: 'gear' },
+};
 
 export function Sidebar({
   open,
@@ -32,14 +35,17 @@ export function Sidebar({
   activeChatId,
   characters,
   chats,
+  theme,
   onCloseDrawer,
   onSelectTab,
   onOpenCreate,
+  onOpenCustomize,
   onOpenQuickChat,
   onOpenChat,
 }: SidebarProps) {
   const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
+  const showSearch = !isMenuItemHidden(theme, 'search');
+  const q = showSearch ? query.trim().toLowerCase() : '';
 
   const filteredChars = q
     ? characters.filter((c) => c.name.toLowerCase().includes(q))
@@ -109,7 +115,7 @@ export function Sidebar({
         aria-label="Sidebar navigation and chats"
         data-slot="sidebar"
       >
-        {/* Desktop top wordmark + Create button */}
+        {/* Desktop top wordmark + Create and Customize buttons */}
         <div className="sb-top">
           <button
             type="button"
@@ -118,27 +124,39 @@ export function Sidebar({
           >
             <span className="wordmark">(anycharacter.ai)</span>
           </button>
-          <button
-            type="button"
-            className="sb-create"
-            onClick={onOpenCreate}
-          >
-            <Icon name="plus" />
-            <span>Create</span>
-          </button>
+          <div className="sb-actions">
+            <button
+              type="button"
+              className="sb-create"
+              onClick={onOpenCreate}
+            >
+              <Icon name="plus" />
+              <span>Create</span>
+            </button>
+            <button
+              type="button"
+              className="sb-customize"
+              aria-haspopup="dialog"
+              onClick={onOpenCustomize}
+            >
+              <Icon name="sliders" />
+              <span>Customize</span>
+            </button>
+          </div>
         </div>
 
         {/* Desktop navigation links */}
         <nav className="sb-nav-desk" aria-label="Main">
-          {DESK_NAV.map((item) => {
-            const isActive = !activeChatId && activeTab === item.id;
+          {getMenuOrder(theme).filter((id) => !isMenuItemHidden(theme, id)).map((id) => {
+            const item = MENU_ITEMS[id];
+            const isActive = !activeChatId && activeTab === id;
             return (
               <button
-                key={item.id}
+                key={id}
                 type="button"
                 className={cn('dr-row', isActive && 'on')}
                 aria-current={isActive ? 'page' : undefined}
-                onClick={() => onSelectTab(item.id)}
+                onClick={() => onSelectTab(id)}
               >
                 <Icon name={item.icon} />
                 <span>{item.label}</span>
@@ -148,17 +166,19 @@ export function Sidebar({
         </nav>
 
         {/* Search chats */}
-        <label className="dr-search">
-          <Icon name="search" />
-          <span className="sr-only">Search chats</span>
-          <input
-            type="search"
-            className="dr-search-input"
-            placeholder="Search chats"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        {showSearch && (
+          <label className="dr-search">
+            <Icon name="search" />
+            <span className="sr-only">Search chats</span>
+            <input
+              type="search"
+              className="dr-search-input"
+              placeholder="Search chats"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+        )}
 
         {/* Mobile drawer quick rows */}
         <button
@@ -182,6 +202,18 @@ export function Sidebar({
         >
           <Icon name="square-pen" />
           <span>New chat</span>
+        </button>
+        <button
+          type="button"
+          className="dr-row sb-mobile-only"
+          aria-haspopup="dialog"
+          onClick={() => {
+            onCloseDrawer();
+            onOpenCustomize();
+          }}
+        >
+          <Icon name="sliders" />
+          <span>Customize</span>
         </button>
 
         {/* Characters list */}

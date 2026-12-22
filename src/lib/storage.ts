@@ -1,6 +1,7 @@
 import type { AppState, Character } from '../types';
 import { createInitialState } from '../data/seed';
 import { formatTileLabel } from './format';
+import { cleanTheme } from './theme';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
@@ -108,7 +109,8 @@ export function loadState(): AppState {
     if (!parsed || !Array.isArray(parsed.tiles) || !Array.isArray(parsed.chats)) {
       return createInitialState();
     }
-    return removeBuiltInCharacters(parsed);
+    const state = removeBuiltInCharacters(parsed);
+    return state.theme ? { ...state, theme: cleanTheme(state.theme) } : state;
   } catch {
     return createInitialState();
   }

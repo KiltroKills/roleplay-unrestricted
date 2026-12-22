@@ -87,6 +87,35 @@ export interface GemPack {
   popular?: boolean;
 }
 
+export type ThemeFont = 'system' | 'onest' | 'serif' | 'mono';
+
+/** Menu parts a visitor can hide. Home and Settings always stay reachable. */
+export type HideableMenuItem = 'chat' | 'profile' | 'shop' | 'search';
+
+/**
+ * What the visitor changed under Customize. A missing key means the app's own
+ * look for that part, which still adapts to the screen.
+ */
+export interface Theme {
+  background?: string;
+  menu?: string;
+  cards?: string;
+  text?: string;
+  buttons?: string;
+  tileSize?: number;
+  tileCorners?: number;
+  tileSpacing?: number;
+  menuWidth?: number;
+  menuSide?: 'right';
+  textSize?: number;
+  tileNameSize?: number;
+  font?: Exclude<ThemeFont, 'system'>;
+  boldText?: true;
+  hideTileNames?: true;
+  menuOrder?: TabId[];
+  hiddenMenu?: HideableMenuItem[];
+}
+
 export interface AppSettings {
   notifications: boolean;
   autoplayVideos: boolean;
@@ -101,6 +130,8 @@ export interface AppState {
   chats: ChatThread[];
   media: MediaItem[];
   settings: AppSettings;
+  /** Saved from the Customize dialog. Missing while the app wears its own look. */
+  theme?: Theme;
   silIndex: number;
   /** Missing while signed out: the app then opens on the login screen. */
   account?: { provider: AuthProvider };

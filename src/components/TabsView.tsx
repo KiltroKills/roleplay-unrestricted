@@ -35,6 +35,7 @@ interface TabsViewProps {
   onToggleSetting: (key: 'notifications' | 'autoplayVideos') => void;
   onOpenSettingsModal: (which: 'account' | 'language' | 'privacy' | 'help' | 'signout') => void;
   onRestorePurchases: () => void;
+  onOpenCustomize: () => void;
 }
 
 export function TabsView({
@@ -56,6 +57,7 @@ export function TabsView({
   onToggleSetting,
   onOpenSettingsModal,
   onRestorePurchases,
+  onOpenCustomize,
 }: TabsViewProps) {
   const [chatQuery, setChatQuery] = useState('');
   const [profilePane, setProfilePane] = useState<'chars' | 'media'>('chars');
@@ -384,6 +386,18 @@ export function TabsView({
           >
             <Icon name="user" />
             <span>Account</span>
+            <span className="v">
+              <Icon name="chev" />
+            </span>
+          </button>
+          <button
+            type="button"
+            className="set-row sb-mobile-only"
+            aria-haspopup="dialog"
+            onClick={onOpenCustomize}
+          >
+            <Icon name="sliders" />
+            <span>Customize</span>
             <span className="v">
               <Icon name="chev" />
             </span>

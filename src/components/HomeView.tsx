@@ -62,6 +62,8 @@ interface HomeViewProps {
   gemPulseKey: number;
   behind: boolean;
   pushed: boolean;
+  /** Changes when a theme gives the tiles another size or spacing. */
+  layoutKey: string;
   /** Each change scrolls the grid back to the top. */
   scrollTopKey: number;
   onOpenCreate: () => void;
@@ -77,6 +79,7 @@ export function HomeView({
   gemPulseKey,
   behind,
   pushed,
+  layoutKey,
   scrollTopKey,
   onOpenCreate,
   onOpenShop,
@@ -194,7 +197,7 @@ export function HomeView({
     const observer = new ResizeObserver(measure);
     observer.observe(scroll);
     return () => observer.disconnect();
-  }, [measure]);
+  }, [measure, layoutKey]);
 
   useLayoutEffect(() => {
     if (pendingScrollTop.current === null || !scrollRef.current) return;

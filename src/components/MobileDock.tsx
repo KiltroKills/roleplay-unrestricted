@@ -1,9 +1,11 @@
-import type { TabId } from '../types';
+import type { TabId, Theme } from '../types';
 import { Icon } from './Icons';
 import { cn } from '../lib/cn';
+import { isMenuItemHidden } from '../lib/theme';
 
 interface MobileDockProps {
   activeTab: TabId;
+  theme: Theme;
   onSelectTab: (tab: TabId) => void;
   onOpenCreate: () => void;
 }
@@ -15,10 +17,30 @@ const ITEMS: { id: Exclude<TabId, 'home'>; label: string; icon: string }[] = [
   { id: 'settings', label: 'Settings', icon: 'gear' },
 ];
 
-export function MobileDock({ activeTab, onSelectTab, onOpenCreate }: MobileDockProps) {
+export function MobileDock({ activeTab, theme, onSelectTab, onOpenCreate }: MobileDockProps) {
   const isTabbed = activeTab !== 'home';
-  const left = ITEMS.slice(0, 2);
-  const right = ITEMS.slice(2);
+  // The dock keeps its own order until the visitor sets one for the menu.
+  const ordered = theme.menuOrder
+    ? theme.menuOrder.flatMap((id) => ITEMS.filter((item) => item.id === id))
+    : ITEMS;
+  const items = ordered.filter((item) => !isMenuItemHidden(theme, item.id));
+  const middle = Math.floor(items.length / 2);
+
+  const renderItem = (item: (typeof ITEMS)[number]) => {
+    const isActive = activeTab === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={cn('dk', isActive && 'on')}
+        aria-current={isActive ? 'page' : undefined}
+        onClick={() => onSelectTab(isActive ? 'home' : item.id)}
+      >
+        <Icon name={item.icon} />
+        <span>{item.label}</span>
+      </button>
+    );
+  };
 
   return (
     <>
@@ -28,21 +50,7 @@ export function MobileDock({ activeTab, onSelectTab, onOpenCreate }: MobileDockP
         aria-label="Main navigation"
         data-slot="mobile-dock"
       >
-        {left.map((item) => {
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={cn('dk', isActive && 'on')}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => onSelectTab(isActive ? 'home' : item.id)}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+        <div className="dock-group">{items.slice(0, middle).map(renderItem)}</div>
 
         <div className="fab-slot">
           <button
@@ -55,21 +63,7 @@ export function MobileDock({ activeTab, onSelectTab, onOpenCreate }: MobileDockP
           </button>
         </div>
 
-        {right.map((item) => {
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={cn('dk', isActive && 'on')}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => onSelectTab(isActive ? 'home' : item.id)}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+        <div className="dock-group">{items.slice(middle).map(renderItem)}</div>
       </nav>
     </>
   );
