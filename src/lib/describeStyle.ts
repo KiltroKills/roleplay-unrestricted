@@ -384,6 +384,10 @@ export function describeStyle(input: string, current: Theme, sizes: CurrentSizes
   if (!understood) return { kind: 'unknown' };
   const before = cleanTheme(current);
   const theme = cleanTheme(next);
+  // Asking for a size the screen already shows is not a change to pay for.
+  for (const key of Object.keys(sizes) as SizeKey[]) {
+    if (before[key] === undefined && theme[key] === sizes[key]) delete theme[key];
+  }
   const parts = (Object.keys(PART_NAMES) as (keyof Theme)[])
     .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(theme[key]))
     .map((key) => PART_NAMES[key]);
