@@ -11,7 +11,7 @@ import type {
 } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
-import { getImageDims, WEB_CREDITS_URL } from '../data/assets';
+import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
@@ -428,14 +428,6 @@ export function TabsView({
               <Icon name="chev" />
             </span>
           </button>
-
-          <a className="set-row" href={WEB_CREDITS_URL} target="_blank" rel="noreferrer">
-            <Icon name="image" />
-            <span>Image credits</span>
-            <span className="v">
-              <Icon name="chev" />
-            </span>
-          </a>
 
           <button
             type="button"

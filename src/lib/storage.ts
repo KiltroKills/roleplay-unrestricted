@@ -1,44 +1,108 @@
 import type { AppState } from '../types';
-import { createInitialState } from '../data/seed';
+import { ALL_PRESET_CHARACTERS, createInitialState } from '../data/seed';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
-/** Raise this when presets are added, and list their tile prefix below. */
-const SEED_VERSION = 2;
-const ADDED_TILE_PREFIX = 'tl-web-';
+/** Raise this whenever the preset roster changes so returning visitors get the refreshed grid. */
+const SEED_VERSION = 3;
 
-/**
- * Gives a returning visitor the presets added since their last visit, each at
- * its place in the preset order. Their own chats, edits and deletions stay.
- */
-function addNewPresets(saved: AppState): AppState {
-  if ((saved.seedVersion ?? 1) >= SEED_VERSION) return saved;
-  const fresh = createInitialState();
-  const tiles = [...saved.tiles];
-  const chatIds = new Set(saved.chats.map((c) => c.id));
-  const chats = [...saved.chats];
-  let last = -1;
-  for (const tile of fresh.tiles) {
-    const at = tiles.findIndex((t) => t.id === tile.id);
-    if (at >= 0) {
-      last = at;
-      continue;
-    }
-    if (!tile.id.startsWith(ADDED_TILE_PREFIX)) continue;
-    last += 1;
-    tiles.splice(last, 0, tile);
-    const chat = fresh.chats.find((c) => c.id === tile.chatId);
-    if (chat && !chatIds.has(chat.id)) chats.push(chat);
-  }
-  return { ...saved, tiles, chats, seedVersion: SEED_VERSION };
+const REMOVED_TILE_IDS = new Set([
+  'tl-Yuna',
+  'tl-Hana',
+  'tl-Emma',
+  'tl-Marcus',
+  'tl-Amara',
+  'tl-Priya',
+  'tl-Ivy',
+  'tl-Omar',
+  'tl-Ren',
+  'tl-Theo',
+  'tl-Maddie',
+  'tl-Lyra',
+  'tl-g6',
+  'tl-g7',
+]);
+
+const REMOVED_CHAT_IDS = new Set([
+  'chat-yuna',
+  'chat-hana',
+  'chat-emma',
+  'chat-marcus',
+  'chat-amara',
+  'chat-priya',
+  'chat-ivy',
+  'chat-omar',
+  'chat-ren',
+  'chat-theo',
+  'chat-maddie',
+  'chat-lyra',
+  'chat-emma-marcus',
+  'chat-coast-trip',
+]);
+
+function isRemovedTile(tileId: string): boolean {
+  return tileId.startsWith('tl-web-') || REMOVED_TILE_IDS.has(tileId);
 }
 
-/** The New chat picker has no delete, so a preset missing from a save is always a new one. */
-function addNewPickerPresets(saved: AppState): AppState {
+/**
+ * Migrates returning visitors onto the refreshed preset roster: removes retired
+ * preset tiles/chats, inserts newly added presets in order, and preserves custom
+ * user-created chats, characters, pins, gems and settings.
+ */
+function syncPresets(saved: AppState): AppState {
+  if ((saved.seedVersion ?? 1) >= SEED_VERSION) return saved;
+  const fresh = createInitialState();
+  const freshTileIds = new Set(fresh.tiles.map((t) => t.id));
+  const freshChatById = new Map(fresh.chats.map((c) => [c.id, c]));
+
+  const removedWebChatIds = new Set(
+    saved.tiles.filter((t) => t.id.startsWith('tl-web-')).map((t) => t.chatId),
+  );
+
+  // Preserve custom tiles and pin state from kept tiles
+  const savedTileById = new Map(saved.tiles.map((t) => [t.id, t]));
+  const customTiles = saved.tiles.filter((t) => !freshTileIds.has(t.id) && !isRemovedTile(t.id));
+
+  // Rebuild tiles: user's custom tiles first, then fresh preset tiles (preserving any pin/rename)
+  const mergedPresetTiles = fresh.tiles.map((t) => {
+    const prev = savedTileById.get(t.id);
+    if (!prev) return t;
+    return { ...t, pinned: prev.pinned, label: prev.label };
+  });
+  const tiles = [...customTiles, ...mergedPresetTiles];
+
+  // Keep user-created and active chats while stripping removed preset chats
+  const keptChats = saved.chats.filter(
+    (c) =>
+      !REMOVED_CHAT_IDS.has(c.id) &&
+      !removedWebChatIds.has(c.id) &&
+      !(c.homeTileId && isRemovedTile(c.homeTileId)),
+  );
+  const keptChatIds = new Set(keptChats.map((c) => c.id));
+  const addedChats = fresh.chats.filter((c) => !keptChatIds.has(c.id));
+  const chats = [
+    ...keptChats.map((c) => {
+      const updated = freshChatById.get(c.id);
+      return updated && c.section === 'tile-only' ? { ...updated } : c;
+    }),
+    ...addedChats,
+  ];
+
+  // Keep user-created characters + refresh preset picker uploads
+  const customUploads = (saved.previousUploads ?? []).filter((c) => c.isUserCreated && !ALL_PRESET_CHARACTERS[c.id]);
+  const previousUploads = [...customUploads, ...fresh.previousUploads];
+
+  return { ...saved, tiles, chats, previousUploads, seedVersion: SEED_VERSION };
+}
+
+/** Keeps the New chat picker in sync with current presets while preserving user-created uploads. */
+function syncPickerPresets(saved: AppState): AppState {
   const uploads = saved.previousUploads ?? [];
-  const have = new Set(uploads.map((c) => c.id));
+  const validExisting = uploads.filter((c) => c.isUserCreated || Boolean(ALL_PRESET_CHARACTERS[c.id]));
+  const have = new Set(validExisting.map((c) => c.id));
   const added = createInitialState().previousUploads.filter((c) => !have.has(c.id));
-  return added.length > 0 ? { ...saved, previousUploads: [...uploads, ...added] } : saved;
+  if (validExisting.length === uploads.length && added.length === 0) return saved;
+  return { ...saved, previousUploads: [...validExisting, ...added] };
 }
 
 export function loadState(): AppState {
@@ -54,7 +118,7 @@ export function loadState(): AppState {
     if (!parsed || !Array.isArray(parsed.tiles) || !Array.isArray(parsed.chats)) {
       return createInitialState();
     }
-    return addNewPickerPresets(addNewPresets(parsed));
+    return syncPickerPresets(syncPresets(parsed));
   } catch {
     return createInitialState();
   }

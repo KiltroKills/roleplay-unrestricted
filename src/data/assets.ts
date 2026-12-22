@@ -1,10 +1,7 @@
 const BASE = import.meta.env.BASE_URL;
 const asset = (path: string) => `${BASE}assets/${path}`;
 
-export const webTile = (id: string) => asset(`tiles/web/${id}.jpg`);
-
-/** Several of the art licences require this to be reachable from wherever the art is shown. */
-export const WEB_CREDITS_URL = asset('tiles/web/CREDITS.md');
+export const realisticTile = (id: string) => asset(`tiles/${id}.jpg`);
 
 export const ASSETS = {
   mila: asset('mila.jpg'),
@@ -27,19 +24,7 @@ export const ASSETS = {
   t09: asset('tiles/tile09.jpg'),
   t10: asset('tiles/tile10.jpg'),
   sofia: asset('tiles/sofia.jpg'),
-  yuna: asset('tiles/yuna.jpg'),
   nico: asset('tiles/nico.jpg'),
-  hana: asset('tiles/hana.jpg'),
-  emma: asset('tiles/emma.jpg'),
-  marcus: asset('tiles/marcus.jpg'),
-  amara: asset('tiles/amara.jpg'),
-  priya: asset('tiles/priya.jpg'),
-  ivy: asset('tiles/ivy.jpg'),
-  omar: asset('tiles/omar.jpg'),
-  ren: asset('tiles/ren.jpg'),
-  theo: asset('tiles/theo.jpg'),
-  maddie: asset('tiles/maddie.jpg'),
-  lyra: asset('tiles/lyra.jpg'),
   noelle: asset('tiles/noelle.jpg'),
   holly: asset('tiles/holly.jpg'),
   celeste: asset('tiles/celeste.jpg'),
@@ -90,77 +75,31 @@ const ASSET_DIMS_BY_REL: Record<string, { width: number; height: number }> = {
   'assets/tiles/tile05.jpg': { width: 344, height: 460 },
   'assets/tiles/tile06.jpg': { width: 333, height: 460 },
   'assets/tiles/tile07.jpg': { width: 343, height: 460 },
-  'assets/tiles/tile08.jpg': { width: 720, height: 960 },
-  'assets/tiles/tile09.jpg': { width: 720, height: 960 },
-  'assets/tiles/tile10.jpg': { width: 720, height: 960 },
-  'assets/tiles/sofia.jpg': { width: 720, height: 960 },
-  'assets/tiles/yuna.jpg': { width: 720, height: 960 },
-  'assets/tiles/nico.jpg': { width: 720, height: 960 },
-  'assets/tiles/hana.jpg': { width: 720, height: 960 },
-  'assets/tiles/emma.jpg': { width: 720, height: 960 },
-  'assets/tiles/marcus.jpg': { width: 720, height: 960 },
-  'assets/tiles/amara.jpg': { width: 720, height: 960 },
-  'assets/tiles/priya.jpg': { width: 720, height: 960 },
-  'assets/tiles/ivy.jpg': { width: 720, height: 960 },
-  'assets/tiles/omar.jpg': { width: 720, height: 960 },
-  'assets/tiles/ren.jpg': { width: 720, height: 960 },
-  'assets/tiles/theo.jpg': { width: 720, height: 960 },
-  'assets/tiles/maddie.jpg': { width: 720, height: 960 },
-  'assets/tiles/lyra.jpg': { width: 720, height: 960 },
-  'assets/tiles/noelle.jpg': { width: 720, height: 960 },
-  'assets/tiles/holly.jpg': { width: 720, height: 960 },
-  'assets/tiles/celeste.jpg': { width: 720, height: 960 },
-  'assets/tiles/bianca.jpg': { width: 720, height: 960 },
-  'assets/tiles/claire.jpg': { width: 720, height: 960 },
-  'assets/tiles/gabriel.jpg': { width: 720, height: 960 },
-  'assets/tiles/nina.jpg': { width: 720, height: 960 },
-  'assets/tiles/yuki.jpg': { width: 720, height: 960 },
-  'assets/tiles/clara.jpg': { width: 720, height: 960 },
-  'assets/tiles/eve.jpg': { width: 720, height: 960 },
-  'assets/tiles/kael.jpg': { width: 720, height: 960 },
-  'assets/tiles/mirai.jpg': { width: 720, height: 960 },
-  'assets/tiles/lilith.jpg': { width: 720, height: 960 },
-  'assets/tiles/akari.jpg': { width: 720, height: 960 },
-  'assets/tiles/seraphina.jpg': { width: 720, height: 960 },
-  'assets/tiles/reina.jpg': { width: 720, height: 960 },
-  'assets/tiles/sora.jpg': { width: 720, height: 960 },
-  'assets/tiles/haruka.jpg': { width: 720, height: 960 },
-  'assets/tiles/damien.jpg': { width: 720, height: 960 },
-  'assets/tiles/morgana.jpg': { width: 720, height: 960 },
-  'assets/tiles/kaede.jpg': { width: 720, height: 960 },
-  'assets/tiles/jin.jpg': { width: 720, height: 960 },
-  'assets/tiles/camila.jpg': { width: 720, height: 960 },
-  'assets/tiles/naomi.jpg': { width: 720, height: 960 },
-  'assets/tiles/elena.jpg': { width: 720, height: 960 },
-  'assets/tiles/zara.jpg': { width: 720, height: 960 },
-  'assets/tiles/tessa.jpg': { width: 720, height: 960 },
-  'assets/tiles/maya.jpg': { width: 720, height: 960 },
-  'assets/tiles/diego.jpg': { width: 720, height: 960 },
-  'assets/tiles/roman.jpg': { width: 720, height: 960 },
 };
 
 export function getImageDims(src: string): { width: number; height: number } {
   const idx = src.indexOf('assets/');
   const key = idx >= 0 ? src.slice(idx) : src;
-  if (key.startsWith('assets/tiles/web/')) return { width: 720, height: 960 };
-  return ASSET_DIMS_BY_REL[key] ?? { width: 360, height: 480 };
+  if (ASSET_DIMS_BY_REL[key]) return ASSET_DIMS_BY_REL[key];
+  if (key.startsWith('assets/tiles/')) return { width: 720, height: 960 };
+  return { width: 360, height: 480 };
 }
 
 export const RECENTS_PHOTOS: { id: string; src: string; label: string }[] = [
+  { id: 'valeria', src: realisticTile('valeria'), label: 'Valeria photo' },
+  { id: 'savannah', src: realisticTile('savannah'), label: 'Savannah photo' },
+  { id: 'kylie', src: realisticTile('kylie'), label: 'Kylie photo' },
+  { id: 'alana', src: realisticTile('alana'), label: 'Alana photo' },
+  { id: 'marco', src: realisticTile('marco'), label: 'Marco photo' },
+  { id: 'adriana', src: realisticTile('adriana'), label: 'Adriana photo' },
+  { id: 'brooke', src: realisticTile('brooke'), label: 'Brooke photo' },
+  { id: 'enzo', src: realisticTile('enzo'), label: 'Enzo photo' },
+  { id: 'camila', src: ASSETS.camila, label: 'Camila photo' },
+  { id: 'naomi', src: ASSETS.naomi, label: 'Naomi photo' },
   { id: 'sofia', src: ASSETS.sofia, label: 'Sofia photo' },
-  { id: 'yuna', src: ASSETS.yuna, label: 'Yuna photo' },
-  { id: 'emma', src: ASSETS.emma, label: 'Emma photo' },
-  { id: 'amara', src: ASSETS.amara, label: 'Amara photo' },
-  { id: 'nico', src: ASSETS.nico, label: 'Nico photo' },
-  { id: 'maddie', src: ASSETS.maddie, label: 'Maddie photo' },
-  { id: 't00', src: ASSETS.t00, label: 'Luca portrait' },
+  { id: 'elena', src: ASSETS.elena, label: 'Elena photo' },
   { id: 't01', src: ASSETS.t01, label: 'Sienna portrait' },
-  { id: 't02', src: ASSETS.t02, label: 'Mateo portrait' },
   { id: 't03', src: ASSETS.t03, label: 'Valentina portrait' },
   { id: 'mila', src: ASSETS.mila, label: 'Mila portrait' },
-  { id: 't04', src: ASSETS.t04, label: 'Rafael portrait' },
-  { id: 't05', src: ASSETS.t05, label: 'Scarlett portrait' },
-  { id: 't06', src: ASSETS.t06, label: 'Kai portrait' },
   { id: 'dante', src: ASSETS.dante, label: 'Dante portrait' },
-  { id: 't07', src: ASSETS.t07, label: 'Isabela portrait' },
 ];

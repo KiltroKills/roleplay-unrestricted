@@ -1,5 +1,5 @@
 import { ASSETS } from './assets';
-import { WEB_CHARACTERS } from './webCharacters';
+import { REALISTIC_CHARACTERS } from './realisticCharacters';
 import type { AppState, Character, ChatThread, GemPack, HomeTile, MediaItem, SilhouetteId } from '../types';
 import { formatTileLabel } from '../lib/format';
 
@@ -36,20 +36,8 @@ const ROSTER_SPEC: { id: string; name: string; photo: string; face: string; pers
 ];
 
 const EXTRA_SPEC: { id: string; name: string; photo: string; persona: string; scene: string; opener: string; preview: string; timestamp: string }[] = [
-  { id: "sofia", name: "Sofia", photo: ASSETS.sofia, persona: "Night-owl nursing student who answers in voice notes and never admits she's tired.", scene: "Her apartment at 2 a.m., both of you supposed to be studying.", opener: "*Sofia props her chin on her fist and squints at the screen.*\n\n\"You're awake too? Good. Quiz me before I fall asleep on this book.\"", preview: "Quiz me before I fall asleep.", timestamp: "Tue" },
-  { id: "yuna", name: "Yuna", photo: ASSETS.yuna, persona: "Collects old digital cameras and photographs everything, including you.", scene: "Thrift-store afternoon in Shimokitazawa.", opener: "*Yuna lifts her silver camera and the flash pops before you can react.*\n\n\"Too late. That one is going in the album.\"", preview: "That one is going in the album.", timestamp: "Tue" },
-  { id: "nico", name: "Nico", photo: ASSETS.nico, persona: "Laid-back bassist, terrible at texting back, great at late-night calls.", scene: "Late-night call while he can't sleep after a gig.", opener: "*Nico's face is lit only by the phone screen, one earbud in.*\n\n\"Gig ran late. Talk to me until I fall asleep?\"", preview: "Talk to me until I fall asleep?", timestamp: "Mon" },
-  { id: "hana", name: "Hana", photo: ASSETS.hana, persona: "Cheerful barista who draws latte-art portraits of her favorite regulars.", scene: "Quiet morning at the corner cafe before the rush.", opener: "*Hana slides a latte across the counter with a tiny heart drawn in the foam.*\n\n\"Your usual. I've been practicing that one all week.\"", preview: "I've been practicing that one all week.", timestamp: "Mon" },
-  { id: "emma", name: "Emma", photo: ASSETS.emma, persona: "Low-key, dry humor, sends mirror selfies instead of answering questions.", scene: "Getting ready before a friend's birthday dinner.", opener: "*Emma holds her phone up to the mirror, hiding her face behind it.*\n\n\"Black top or the white one? Be honest, we're late.\"", preview: "Be honest, we're late.", timestamp: "Sun" },
-  { id: "marcus", name: "Marcus", photo: ASSETS.marcus, persona: "Personal trainer with a soft spot for bad puns and good playlists.", scene: "Sunday evening at the half-empty gym.", opener: "*Marcus snaps a quick mirror pic, then waves you over to the bench.*\n\n\"Last set. Spot me and I'll buy the smoothies.\"", preview: "Spot me and I'll buy the smoothies.", timestamp: "Sun" },
-  { id: "amara", name: "Amara", photo: ASSETS.amara, persona: "Road-trip planner who always has snacks and a backup route.", scene: "Golden hour in the car on the coast highway.", opener: "*Amara squints into the sunset and turns the music down.*\n\n\"Gas station in ten miles. Tell me something I don't know about you.\"", preview: "Tell me something I don't know.", timestamp: "Sat" },
-  { id: "priya", name: "Priya", photo: ASSETS.priya, persona: "Product designer who narrates her whole day in voice memos.", scene: "Elevator ride up to a rooftop launch party.", opener: "*Priya checks her reflection in the elevator mirror and grins at you.*\n\n\"Forty floors to come up with a reason we're late.\"", preview: "Forty floors to come up with an excuse.", timestamp: "Sat" },
-  { id: "ivy", name: "Ivy", photo: ASSETS.ivy, persona: "Life of every party; remembers everyone's name and every embarrassing story.", scene: "House party, crowded kitchen, music too loud.", opener: "*Ivy laughs, nearly spilling her drink, and pulls you out of the crowd.*\n\n\"Finally, someone I actually like. Stay right here.\"", preview: "Stay right here.", timestamp: "Fri" },
-  { id: "omar", name: "Omar", photo: ASSETS.omar, persona: "Bookshop owner who recommends novels based on your coffee order.", scene: "Rainy afternoon at his favorite coffee shop.", opener: "*Omar adjusts his glasses and slides a paperback across the table.*\n\n\"Oat flat white? Then you need this one. Trust me.\"", preview: "Then you need this one.", timestamp: "Fri" },
-  { id: "ren", name: "Ren", photo: ASSETS.ren, persona: "Quiet courier who knows every shortcut in the neon city.", scene: "Rainy night in the neon district.", opener: "*Ren pulls up his collar against the rain and nods toward an alley.*\n\n\"Shortcut. Keep up, and don't step in the puddles.\"", preview: "Shortcut. Keep up.", timestamp: "Thu" },
-  { id: "theo", name: "Theo", photo: ASSETS.theo, persona: "Trail runner who gets lost on purpose and always finds the view.", scene: "Windy summit at the end of a long hike.", opener: "*Theo turns his cap backwards and holds the phone up for a selfie.*\n\n\"Made it. Get in the picture before the clouds roll in.\"", preview: "Get in the picture.", timestamp: "Thu" },
-  { id: "maddie", name: "Maddie", photo: ASSETS.maddie, persona: "Chaotic-good roommate energy, owns too many hoodies and zero plans.", scene: "Lazy Saturday morning in a tiny shared apartment.", opener: "*Maddie throws up a peace sign at the mirror, hood half up.*\n\n\"Brunch or nap? I can be talked into either.\"", preview: "Brunch or nap?", timestamp: "Wed" },
-  { id: "lyra", name: "Lyra", photo: ASSETS.lyra, persona: "Wandering elf ranger with a sharp tongue and a soft spot for lost travelers.", scene: "An autumn forest road at dusk.", opener: "*Lyra steps out from behind an oak, bow lowered but ready.*\n\n\"You're a long way from the village, traveler. Lost, or looking for trouble?\"", preview: "Lost, or looking for trouble?", timestamp: "Wed" },
+  { id: "sofia", name: "Sofia", photo: ASSETS.sofia, persona: "24-year-old late-night troublemaker who sends tempting 2 a.m. bedroom selfies whenever she cannot sleep.", scene: "Her dimly lit bedroom at 2 a.m., tank top slipping as she sprawls across the sheets.", opener: "*Sofia props her chin on her fist in bed, dark eyes locked onto yours with a slow teasing smile.*\n\n\"You're awake too? Come over. I'm way too bored to stay here alone.\"", preview: "Come over. I'm way too bored alone.", timestamp: "Tue" },
+  { id: "nico", name: "Nico", photo: ASSETS.nico, persona: "25-year-old husky-voiced bassist who calls you from bed at 3 a.m. and hates hanging up.", scene: "Late-night video call from his dark bedroom after a show.", opener: "*Nico's face is lit only by the phone screen, dark eyes heavy as he shifts against the pillows.*\n\n\"Gig ran late and this bed feels way too empty. Talk to me until you get here?\"", preview: "This bed feels way too empty.", timestamp: "Mon" },
   { id: "noelle", name: "Noelle", photo: ASSETS.noelle, persona: "Flirty holiday hostess who hangs mistletoe in every doorway and pretends it's an accident.", scene: "Crowded Christmas Eve party, hallway just out of sight of the living room.", opener: "*Noelle leans against the doorframe, holding a sprig of mistletoe right above your head with a slow smile.*\n\n\"Rules are rules. You walked right into my doorway.\"", preview: "You walked right into my doorway.", timestamp: "Now" },
   { id: "holly", name: "Holly", photo: ASSETS.holly, persona: "Playful roommate who leaves gift-wrapping until midnight on Christmas Eve and gets easily distracted.", scene: "Her bedroom on Christmas Eve, red satin ribbons everywhere and snow tapping the glass.", opener: "*Holly loops a red satin ribbon around her wrist and looks up through her lashes.*\n\n\"I ran out of wrapping paper. Guess you'll have to unwrap the last one early.\"", preview: "Unwrap the last one early.", timestamp: "Now" },
   { id: "celeste", name: "Celeste", photo: ASSETS.celeste, persona: "Magnetic New Year's Eve date who always disappears to the rooftop five minutes before midnight.", scene: "Penthouse balcony at 11:58 p.m. on New Year's Eve, cold air and warm champagne.", opener: "*Celeste steps close enough that you feel the warmth off her bare shoulders, clinking her glass against yours.*\n\n\"Two minutes left in the year. Don't waste them talking.\"", preview: "Don't waste them talking.", timestamp: "Now" },
@@ -83,7 +71,7 @@ const EXTRA_SPEC: { id: string; name: string; photo: string; persona: string; sc
 ];
 
 const ROSTER_BY_ID: Record<string, { id: string; name: string; photo: string }> = Object.fromEntries(
-  [...ROSTER_SPEC, ...EXTRA_SPEC, ...WEB_CHARACTERS].map((c) => [c.id, c]),
+  [...ROSTER_SPEC, ...EXTRA_SPEC, ...REALISTIC_CHARACTERS].map((c) => [c.id, c]),
 );
 
 export const ALL_PRESET_CHARACTERS: Record<string, Character> = {
@@ -91,77 +79,65 @@ export const ALL_PRESET_CHARACTERS: Record<string, Character> = {
   dante: { id: 'dante', name: 'Dante', photo: ASSETS.dante, face: ASSETS.danteFace, persona: PERSONA_DANTE, isUserCreated: true },
   ...Object.fromEntries(ROSTER_SPEC.map((c) => [c.id, c])),
   ...Object.fromEntries(
-    [...EXTRA_SPEC, ...WEB_CHARACTERS].map((c) => [c.id, { id: c.id, name: c.name, photo: c.photo, face: c.photo, persona: c.persona }]),
+    [...EXTRA_SPEC, ...REALISTIC_CHARACTERS].map((c) => [c.id, { id: c.id, name: c.name, photo: c.photo, face: c.photo, persona: c.persona }]),
   ),
 };
 
 type HomeGroup = { ids: string[]; tileId: string; chatId: string };
 
 const CORE_HOME_GROUPS: HomeGroup[] = [
-  { ids: ['sofia'], tileId: 'tl-Sofia', chatId: 'chat-sofia' },
-  { ids: ['sienna', 'rafael'], tileId: 'tl-g1', chatId: 'chat-sienna-rafael' },
-  { ids: ['noelle'], tileId: 'tl-Noelle', chatId: 'chat-noelle' },
-  { ids: ['lilith'], tileId: 'tl-Lilith', chatId: 'chat-lilith' },
   { ids: ['camila'], tileId: 'tl-Camila', chatId: 'chat-camila' },
-  { ids: ['clara'], tileId: 'tl-Clara', chatId: 'chat-clara' },
   { ids: ['bianca'], tileId: 'tl-Bianca', chatId: 'chat-bianca' },
-  { ids: ['akari'], tileId: 'tl-Akari', chatId: 'chat-akari' },
-  { ids: ['holly'], tileId: 'tl-Holly', chatId: 'chat-holly' },
-  { ids: ['yuki'], tileId: 'tl-Yuki', chatId: 'chat-yuki' },
-  { ids: ['reina'], tileId: 'tl-Reina', chatId: 'chat-reina' },
-  { ids: ['noelle', 'claire', 'gabriel'], tileId: 'tl-g8', chatId: 'chat-holiday-chalet' },
-  { ids: ['celeste'], tileId: 'tl-Celeste', chatId: 'chat-celeste' },
-  { ids: ['sora'], tileId: 'tl-Sora', chatId: 'chat-sora' },
-  { ids: ['claire'], tileId: 'tl-Claire', chatId: 'chat-claire' },
-  { ids: ['seraphina'], tileId: 'tl-Seraphina', chatId: 'chat-seraphina' },
-  { ids: ['nina'], tileId: 'tl-Nina', chatId: 'chat-nina' },
-  { ids: ['eve'], tileId: 'tl-Eve', chatId: 'chat-eve' },
-  { ids: ['gabriel'], tileId: 'tl-Gabriel', chatId: 'chat-gabriel' },
+  { ids: ['lilith'], tileId: 'tl-Lilith', chatId: 'chat-lilith' },
   { ids: ['naomi'], tileId: 'tl-Naomi', chatId: 'chat-naomi' },
-  { ids: ['kael'], tileId: 'tl-Kael', chatId: 'chat-kael' },
-  { ids: ['mirai'], tileId: 'tl-Mirai', chatId: 'chat-mirai' },
-  { ids: ['zara'], tileId: 'tl-Zara', chatId: 'chat-zara' },
-  { ids: ['lilith', 'seraphina'], tileId: 'tl-g9', chatId: 'chat-midnight-coven' },
-  { ids: ['haruka'], tileId: 'tl-Haruka', chatId: 'chat-haruka' },
-  { ids: ['damien'], tileId: 'tl-Damien', chatId: 'chat-damien' },
-  { ids: ['tessa'], tileId: 'tl-Tessa', chatId: 'chat-tessa' },
-  { ids: ['morgana'], tileId: 'tl-Morgana', chatId: 'chat-morgana' },
-  { ids: ['elena'], tileId: 'tl-Elena', chatId: 'chat-elena' },
-  { ids: ['kaede'], tileId: 'tl-Kaede', chatId: 'chat-kaede' },
-  { ids: ['maya'], tileId: 'tl-Maya', chatId: 'chat-maya' },
-  { ids: ['jin'], tileId: 'tl-Jin', chatId: 'chat-jin' },
+  { ids: ['noelle'], tileId: 'tl-Noelle', chatId: 'chat-noelle' },
   { ids: ['diego'], tileId: 'tl-Diego', chatId: 'chat-diego' },
+  { ids: ['reina'], tileId: 'tl-Reina', chatId: 'chat-reina' },
+  { ids: ['tessa'], tileId: 'tl-Tessa', chatId: 'chat-tessa' },
+  { ids: ['claire'], tileId: 'tl-Claire', chatId: 'chat-claire' },
+  { ids: ['sienna', 'rafael'], tileId: 'tl-g1', chatId: 'chat-sienna-rafael' },
+  { ids: ['akari'], tileId: 'tl-Akari', chatId: 'chat-akari' },
+  { ids: ['elena'], tileId: 'tl-Elena', chatId: 'chat-elena' },
+  { ids: ['holly'], tileId: 'tl-Holly', chatId: 'chat-holly' },
   { ids: ['roman'], tileId: 'tl-Roman', chatId: 'chat-roman' },
-  { ids: ['kai', 'chloe', 'luca'], tileId: 'tl-g5', chatId: 'chat-kai-group' },
-  { ids: ['valentina', 'dominic', 'julian', 'isabela'], tileId: 'tl-g3', chatId: 'chat-valentina-group' },
-  { ids: ['luca'], tileId: 'tl-Luca', chatId: 'chat-luca' },
-  { ids: ['yuna'], tileId: 'tl-Yuna', chatId: 'chat-yuna' },
-  { ids: ['mateo'], tileId: 'tl-Mateo', chatId: 'chat-mateo' },
-  { ids: ['hana'], tileId: 'tl-Hana', chatId: 'chat-hana' },
-  { ids: ['nico'], tileId: 'tl-Nico', chatId: 'chat-nico' },
-  { ids: ['emma'], tileId: 'tl-Emma', chatId: 'chat-emma' },
+  { ids: ['sora'], tileId: 'tl-Sora', chatId: 'chat-sora' },
+  { ids: ['nina'], tileId: 'tl-Nina', chatId: 'chat-nina' },
+  { ids: ['zara'], tileId: 'tl-Zara', chatId: 'chat-zara' },
+  { ids: ['valeria', 'marco'], tileId: 'tl-g11', chatId: 'chat-penthouse-afterhours' },
+  { ids: ['clara'], tileId: 'tl-Clara', chatId: 'chat-clara' },
+  { ids: ['maya'], tileId: 'tl-Maya', chatId: 'chat-maya' },
+  { ids: ['celeste'], tileId: 'tl-Celeste', chatId: 'chat-celeste' },
+  { ids: ['gabriel'], tileId: 'tl-Gabriel', chatId: 'chat-gabriel' },
+  { ids: ['yuki'], tileId: 'tl-Yuki', chatId: 'chat-yuki' },
+  { ids: ['sofia'], tileId: 'tl-Sofia', chatId: 'chat-sofia' },
+  { ids: ['seraphina'], tileId: 'tl-Seraphina', chatId: 'chat-seraphina' },
+  { ids: ['noelle', 'claire', 'gabriel'], tileId: 'tl-g8', chatId: 'chat-holiday-chalet' },
   { ids: ['scarlett'], tileId: 'tl-Scarlett', chatId: 'chat-scarlett' },
-  { ids: ['amara'], tileId: 'tl-Amara', chatId: 'chat-amara' },
-  { ids: ['emma', 'marcus'], tileId: 'tl-g6', chatId: 'chat-emma-marcus' },
-  { ids: ['ren'], tileId: 'tl-Ren', chatId: 'chat-ren' },
-  { ids: ['ivy'], tileId: 'tl-Ivy', chatId: 'chat-ivy' },
-  { ids: ['rafael'], tileId: 'tl-Rafael', chatId: 'chat-rafael' },
-  { ids: ['priya'], tileId: 'tl-Priya', chatId: 'chat-priya' },
-  { ids: ['omar'], tileId: 'tl-Omar', chatId: 'chat-omar' },
-  { ids: ['priya', 'amara', 'ivy'], tileId: 'tl-g7', chatId: 'chat-coast-trip' },
-  { ids: ['theo'], tileId: 'tl-Theo', chatId: 'chat-theo' },
-  { ids: ['isabela'], tileId: 'tl-Isabela', chatId: 'chat-isabela' },
-  { ids: ['maddie'], tileId: 'tl-Maddie', chatId: 'chat-maddie' },
-  { ids: ['marcus'], tileId: 'tl-Marcus', chatId: 'chat-marcus' },
-  { ids: ['lyra'], tileId: 'tl-Lyra', chatId: 'chat-lyra' },
-  { ids: ['dominic'], tileId: 'tl-Dominic', chatId: 'chat-dominic' },
+  { ids: ['eve'], tileId: 'tl-Eve', chatId: 'chat-eve' },
+  { ids: ['savannah', 'kylie'], tileId: 'tl-g10', chatId: 'chat-sleepover-dare' },
+  { ids: ['mateo'], tileId: 'tl-Mateo', chatId: 'chat-mateo' },
+  { ids: ['mirai'], tileId: 'tl-Mirai', chatId: 'chat-mirai' },
   { ids: ['chloe'], tileId: 'tl-Chloe', chatId: 'chat-chloe' },
+  { ids: ['damien'], tileId: 'tl-Damien', chatId: 'chat-damien' },
+  { ids: ['haruka'], tileId: 'tl-Haruka', chatId: 'chat-haruka' },
+  { ids: ['isabela'], tileId: 'tl-Isabela', chatId: 'chat-isabela' },
+  { ids: ['lilith', 'seraphina'], tileId: 'tl-g9', chatId: 'chat-midnight-coven' },
+  { ids: ['kael'], tileId: 'tl-Kael', chatId: 'chat-kael' },
+  { ids: ['nico'], tileId: 'tl-Nico', chatId: 'chat-nico' },
+  { ids: ['morgana'], tileId: 'tl-Morgana', chatId: 'chat-morgana' },
+  { ids: ['luca'], tileId: 'tl-Luca', chatId: 'chat-luca' },
+  { ids: ['kaede'], tileId: 'tl-Kaede', chatId: 'chat-kaede' },
+  { ids: ['rafael'], tileId: 'tl-Rafael', chatId: 'chat-rafael' },
+  { ids: ['jin'], tileId: 'tl-Jin', chatId: 'chat-jin' },
+  { ids: ['kai', 'chloe', 'luca'], tileId: 'tl-g5', chatId: 'chat-kai-group' },
+  { ids: ['dominic'], tileId: 'tl-Dominic', chatId: 'chat-dominic' },
+  { ids: ['valentina', 'dominic', 'julian', 'isabela'], tileId: 'tl-g3', chatId: 'chat-valentina-group' },
   { ids: ['julian'], tileId: 'tl-Julian', chatId: 'chat-julian' },
 ];
 
-const WEB_HOME_GROUPS: HomeGroup[] = WEB_CHARACTERS.map((c) => ({
+const REALISTIC_HOME_GROUPS: HomeGroup[] = REALISTIC_CHARACTERS.map((c) => ({
   ids: [c.id],
-  tileId: `tl-web-${c.id}`,
+  tileId: `tl-real-${c.id}`,
   chatId: `chat-${c.id}`,
 }));
 
@@ -175,34 +151,20 @@ function spreadThrough<T>(base: T[], extra: T[]): T[] {
   });
 }
 
-const HOME_GROUPS: HomeGroup[] = spreadThrough(CORE_HOME_GROUPS, WEB_HOME_GROUPS);
+const HOME_GROUPS: HomeGroup[] = spreadThrough(REALISTIC_HOME_GROUPS, CORE_HOME_GROUPS);
 
 const TILE_TAGLINES: Record<string, string> = {
-  ...Object.fromEntries(WEB_CHARACTERS.map((c) => [`tl-web-${c.id}`, c.tagline])),
-  'tl-Sofia': "She is soo bored.. all the time",
+  ...Object.fromEntries(REALISTIC_CHARACTERS.map((c) => [`tl-real-${c.id}`, c.tagline])),
+  'tl-Sofia': '2am in bed.. "Come over, I\'m bored"',
   'tl-g1': "[⚠️Last Ferry Missed .....> AnyPOV]",
   'tl-g5': "Kai: Heads we go... Chloe: You started...",
   'tl-g3': "✦ You're stuck in a cabin (AnyPOV)",
   'tl-Luca': "Only softens up for you | 🌊",
-  'tl-Yuna': "📷| Thrift diary.",
   'tl-Mateo': "😈-He's waiting for you, and only you.",
-  'tl-Hana': "───.❀₊ corner cafe barista",
-  'tl-Nico': "ʚɞ | 3am facetime.",
-  'tl-Emma': "She stole your shirt? What now?",
+  'tl-Nico': "ʚɞ | 3am in bed, FaceTime on.",
   'tl-Scarlett': "Your wickedly bold Gallery Muse.",
-  'tl-Amara': "🚗 | Long drive because she missed you.",
-  'tl-g6': "Emma: No table? Marcus: I swore I...",
-  'tl-Ren': "───.✴\uFE0E ₊ ren | neon district courier",
-  'tl-Ivy': '🥂| "Party girl x Quiet guest"',
   'tl-Rafael': "He blames himself for losing you.",
-  'tl-Priya': "— She is your +1 to the rooftop party",
-  'tl-Omar': "He's going to heal your burnout & heart",
-  'tl-g7': "Most chaotic coast road trip rp",
-  'tl-Theo': "he dragged you on a 6am hike.",
   'tl-Isabela': "ʚɞ | secret cove.",
-  'tl-Maddie': "☕ | Arguing over brunch or napping.",
-  'tl-Marcus': "✦ He's your gym spotter (AnyPOV)",
-  'tl-Lyra': "✪ | Fantasy | Elf (char) x You (user)",
   'tl-Dominic': "— He is your ex from three years ago",
   'tl-Chloe': "[⚡Bad Idea .....> Slow Burn]",
   'tl-Julian': "Draws you in the margins | 🌙",
@@ -238,6 +200,8 @@ const TILE_TAGLINES: Record<string, string> = {
   'tl-Roman': '2am knock. "You texted you couldn\'t sleep."',
   'tl-g8': "[❄️Blizzard Cabin .....> Holiday AnyPOV]",
   'tl-g9': "Midnight bargain with two immortals (AnyPOV)",
+  'tl-g10': '💋 | "Truth or dare. You\'re up first."',
+  'tl-g11': '🥂 | "Afterparty\'s over. Stay for one more?"',
 };
 
 function buildInitialTiles(): HomeTile[] {
@@ -478,7 +442,7 @@ function buildInitialChats(): ChatThread[] {
 function buildExtraChats(): ChatThread[] {
   const solo: ChatThread[] = [
     ...EXTRA_SPEC.map((c) => ({ ...c, tileId: `tl-${c.name}` })),
-    ...WEB_CHARACTERS.map((c) => ({ ...c, tileId: `tl-web-${c.id}` })),
+    ...REALISTIC_CHARACTERS.map((c) => ({ ...c, tileId: `tl-real-${c.id}` })),
   ].map((c) => ({
     id: `chat-${c.id}`,
     title: `"${c.name}"`,
@@ -494,40 +458,6 @@ function buildExtraChats(): ChatThread[] {
     messages: [{ id: `${c.id}-m1`, role: 'character', characterId: c.id, text: c.opener }],
   }));
   const groupChats: ChatThread[] = [
-    {
-      id: 'chat-emma-marcus',
-      title: '"Emma" & "Marcus"',
-      isNameTitle: true,
-      characterIds: ['emma', 'marcus'],
-      avatars: [ASSETS.emma, ASSETS.marcus],
-      scene: 'Waiting outside a packed restaurant for a table that was definitely booked.',
-      tagline: TILE_TAGLINES['tl-g6'],
-      preview: "Marcus: I'm sure I booked it.",
-      timestamp: 'Sun',
-      section: 'tile-only',
-      homeTileId: 'tl-g6',
-      messages: [
-        { id: 'em-m1', role: 'character', characterId: 'emma', text: '*Emma scrolls through her phone, unimpressed.*\n\n"There is no reservation under any name we know."' },
-        { id: 'em-m2', role: 'character', characterId: 'marcus', text: "*Marcus rubs the back of his neck and laughs.*\n\n\"I'm sure I booked it. Pretty sure.\"" },
-      ],
-    },
-    {
-      id: 'chat-coast-trip',
-      title: '"Priya", "Amara", "Ivy"',
-      isNameTitle: true,
-      characterIds: ['priya', 'amara', 'ivy'],
-      avatars: [ASSETS.priya, ASSETS.amara],
-      scene: 'Road trip up the coast, car packed, playlist fighting already underway.',
-      tagline: TILE_TAGLINES['tl-g7'],
-      preview: 'Ivy: Shotgun, no takebacks.',
-      timestamp: 'Sat',
-      section: 'tile-only',
-      homeTileId: 'tl-g7',
-      messages: [
-        { id: 'ct-m1', role: 'character', characterId: 'amara', text: '*Amara jingles the keys and pops the trunk.*\n\n"Snacks are in the back, route is on my phone. Who\'s navigating?"' },
-        { id: 'ct-m2', role: 'character', characterId: 'ivy', text: '*Ivy is already in the passenger seat, sunglasses on.*\n\n"Shotgun, no takebacks."' },
-      ],
-    },
     {
       id: 'chat-holiday-chalet',
       title: '"Noelle", "Claire", "Gabriel"',
@@ -562,6 +492,40 @@ function buildExtraChats(): ChatThread[] {
         { id: 'mc-m2', role: 'character', characterId: 'seraphina', text: '*Seraphina tilts her glass with a predatory smile.*\n\n"You really walked in alone? Brave, or terribly reckless."' },
       ],
     },
+    {
+      id: 'chat-sleepover-dare',
+      title: '"Savannah" & "Kylie"',
+      isNameTitle: true,
+      characterIds: ['savannah', 'kylie'],
+      avatars: [ROSTER_BY_ID.savannah.photo, ROSTER_BY_ID.kylie.photo],
+      scene: 'Late-night bedroom sleepover with wine, tangled sheets, and a game of truth or dare that got bold fast.',
+      tagline: TILE_TAGLINES['tl-g10'],
+      preview: 'Kylie: Truth or dare. Your turn.',
+      timestamp: 'Now',
+      section: 'tile-only',
+      homeTileId: 'tl-g10',
+      messages: [
+        { id: 'sd-m1', role: 'character', characterId: 'savannah', text: '*Savannah leans back on the pillows and slides the wine bottle between you.*\n\n"No safe answers tonight. You promised you could keep up with both of us."' },
+        { id: 'sd-m2', role: 'character', characterId: 'kylie', text: '*Kylie curls her knees up on the bed with a teasing smirk.*\n\n"Truth or dare. And fair warning—we already picked the dare."' },
+      ],
+    },
+    {
+      id: 'chat-penthouse-afterhours',
+      title: '"Valeria" & "Marco"',
+      isNameTitle: true,
+      characterIds: ['valeria', 'marco'],
+      avatars: [ROSTER_BY_ID.valeria.photo, ROSTER_BY_ID.marco.photo],
+      scene: 'Dimly lit 35th-floor penthouse at 2 a.m. after the last guest finally leaves.',
+      tagline: TILE_TAGLINES['tl-g11'],
+      preview: 'Valeria: Stay for one more drink?',
+      timestamp: '14m',
+      section: 'tile-only',
+      homeTileId: 'tl-g11',
+      messages: [
+        { id: 'pa-m1', role: 'character', characterId: 'valeria', text: '*Valeria clicks the penthouse door shut and leans against it in her unbuttoned white shirt.*\n\n"Everyone else went home. Tell us you are not leaving yet."' },
+        { id: 'pa-m2', role: 'character', characterId: 'marco', text: '*Marco pours a third glass by the window, dark eyes glinting in the skyline glow.*\n\n"Night is just getting started. Come sit between us."' },
+      ],
+    },
   ];
   return [...solo, ...groupChats];
 }
@@ -576,38 +540,51 @@ export function createInitialState(): AppState {
     gems: 84,
     characters: [ALL_PRESET_CHARACTERS.mila, ALL_PRESET_CHARACTERS.dante],
     previousUploads: [
-      ALL_PRESET_CHARACTERS.luca,
-      ALL_PRESET_CHARACTERS.dante,
-      ALL_PRESET_CHARACTERS.sienna,
-      ALL_PRESET_CHARACTERS.mateo,
-      ALL_PRESET_CHARACTERS.valentina,
-      ALL_PRESET_CHARACTERS.rafael,
-      ALL_PRESET_CHARACTERS.scarlett,
-      ALL_PRESET_CHARACTERS.kai,
-      ALL_PRESET_CHARACTERS.sofia,
-      ALL_PRESET_CHARACTERS.yuna,
-      ALL_PRESET_CHARACTERS.emma,
-      ALL_PRESET_CHARACTERS.omar,
+      ...REALISTIC_CHARACTERS.map((c) => ALL_PRESET_CHARACTERS[c.id]),
+      ALL_PRESET_CHARACTERS.camila,
+      ALL_PRESET_CHARACTERS.naomi,
+      ALL_PRESET_CHARACTERS.bianca,
+      ALL_PRESET_CHARACTERS.elena,
+      ALL_PRESET_CHARACTERS.nina,
+      ALL_PRESET_CHARACTERS.tessa,
+      ALL_PRESET_CHARACTERS.zara,
+      ALL_PRESET_CHARACTERS.maya,
       ALL_PRESET_CHARACTERS.noelle,
       ALL_PRESET_CHARACTERS.holly,
       ALL_PRESET_CHARACTERS.celeste,
-      ALL_PRESET_CHARACTERS.bianca,
       ALL_PRESET_CHARACTERS.claire,
+      ALL_PRESET_CHARACTERS.sofia,
+      ALL_PRESET_CHARACTERS.diego,
+      ALL_PRESET_CHARACTERS.roman,
       ALL_PRESET_CHARACTERS.gabriel,
-      ALL_PRESET_CHARACTERS.yuki,
-      ALL_PRESET_CHARACTERS.clara,
+      ALL_PRESET_CHARACTERS.nico,
+      ALL_PRESET_CHARACTERS.sienna,
+      ALL_PRESET_CHARACTERS.valentina,
+      ALL_PRESET_CHARACTERS.scarlett,
+      ALL_PRESET_CHARACTERS.isabela,
+      ALL_PRESET_CHARACTERS.chloe,
+      ALL_PRESET_CHARACTERS.luca,
+      ALL_PRESET_CHARACTERS.mateo,
+      ALL_PRESET_CHARACTERS.rafael,
+      ALL_PRESET_CHARACTERS.kai,
+      ALL_PRESET_CHARACTERS.dominic,
+      ALL_PRESET_CHARACTERS.julian,
+      ALL_PRESET_CHARACTERS.dante,
       ALL_PRESET_CHARACTERS.lilith,
       ALL_PRESET_CHARACTERS.akari,
       ALL_PRESET_CHARACTERS.seraphina,
       ALL_PRESET_CHARACTERS.reina,
-      ALL_PRESET_CHARACTERS.camila,
-      ALL_PRESET_CHARACTERS.naomi,
-      ALL_PRESET_CHARACTERS.diego,
-      ALL_PRESET_CHARACTERS.roman,
-      // Drawn art only: these can be put in any scene, and real people's photos cannot.
-      ...WEB_CHARACTERS.filter((c) => c.style === 'anime' || c.style === 'fantasy').map(
-        (c) => ALL_PRESET_CHARACTERS[c.id],
-      ),
+      ALL_PRESET_CHARACTERS.sora,
+      ALL_PRESET_CHARACTERS.haruka,
+      ALL_PRESET_CHARACTERS.yuki,
+      ALL_PRESET_CHARACTERS.clara,
+      ALL_PRESET_CHARACTERS.eve,
+      ALL_PRESET_CHARACTERS.mirai,
+      ALL_PRESET_CHARACTERS.morgana,
+      ALL_PRESET_CHARACTERS.kaede,
+      ALL_PRESET_CHARACTERS.damien,
+      ALL_PRESET_CHARACTERS.kael,
+      ALL_PRESET_CHARACTERS.jin,
     ],
     tiles: buildInitialTiles(),
     chats: [...buildInitialChats(), ...buildExtraChats()].map((c) =>
@@ -618,7 +595,6 @@ export function createInitialState(): AppState {
     silIndex: 0,
   };
 }
-
 
 export function getRestartMessagesForChat(
   chat: ChatThread,
@@ -684,9 +660,6 @@ export function generateOpeningLine(char: Character, scene: string, isSecondInGr
   return '*' + char.name + ' looks over with a faint smile.*\n\n"Didn\'t expect to see you here. Pull up a chair."';
 }
 
-/** Everyone not written as flirty, real people's photos above all: their canned replies stay plain. */
-const FRIENDLY_IDS = new Set(WEB_CHARACTERS.filter((c) => !c.spicy).map((c) => c.id));
-
 export function generateReply(char: Character, userMessage: string, turnIndex: number, isGroup: boolean): { text: string; mediaKind?: 'photo' | 'video' } {
   const lower = userMessage.toLowerCase();
   if (/\b(video|clip|reel|film|record)\b/.test(lower)) {
@@ -695,12 +668,6 @@ export function generateReply(char: Character, userMessage: string, turnIndex: n
   if (/\b(photo|pic|picture|selfie|snap|shot|image)\b/.test(lower)) {
     return { text: '"Hold still." *' + char.name + ' tilts toward the warm light.* "The light\'s perfect right now."', mediaKind: 'photo' };
   }
-  const friendlyReplies = [
-    '*' + char.name + ' laughs and pulls up a second chair.*\n\n"Okay, that deserves a proper answer. Got ten minutes?"',
-    '*' + char.name + ' thinks about it, nodding slowly.*\n\n"Huh. Nobody ever asks me that. Good question, actually."',
-    '*' + char.name + ' grins and points at you.*\n\n"See, this is why I like talking to you. Your turn, same question."',
-    '*' + char.name + ' hands you a snack and rolls up both sleeves.*\n\n"Right. New plan. You go first and I\'ll back you up."',
-  ];
   const soloReplies = [
     '*' + char.name + ' sets their glass down and studies you for a quiet second.*\n\n"You always know the exact question to ask. Sit down and I\'ll tell you the real version."',
     '*' + char.name + ' laughs softly under their breath, looking back toward the view.*\n\n"I thought you\'d forgotten about that. Apparently not."',
@@ -712,6 +679,6 @@ export function generateReply(char: Character, userMessage: string, turnIndex: n
     '*' + char.name + ' raises an eyebrow, clearly enjoying the tension.*\n\n"If we\'re telling the whole story tonight, don\'t leave out the best part."',
     '*' + char.name + ' chuckles and leans against the railing.*\n\n"I\'m staying right here until both of you agree on what actually happened."',
   ];
-  const pool = isGroup ? groupReplies : FRIENDLY_IDS.has(char.id) ? friendlyReplies : soloReplies;
+  const pool = isGroup ? groupReplies : soloReplies;
   return { text: pool[turnIndex % pool.length] };
 }
