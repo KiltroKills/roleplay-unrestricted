@@ -1,3 +1,7 @@
+import type { AuthProvider } from '../types';
+
+export const AUTH_PROVIDER_NAMES: Record<AuthProvider, string> = { google: 'Google', apple: 'Apple' };
+
 export interface TextSegment {
   text: string;
   italic: boolean;

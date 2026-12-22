@@ -1009,6 +1009,7 @@ export function App() {
             chats={state.chats}
             media={state.media}
             settings={state.settings}
+            accountProvider={state.account.provider}
             silhouette={currentSilhouette}
             onOpenShopSheet={() => setShopOpen(true)}
             onSelectPack={(pack) => setSelectedPack(pack)}

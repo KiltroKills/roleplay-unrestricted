@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type {
   AppSettings,
+  AuthProvider,
   Character,
   ChatThread,
   GemPack,
@@ -10,9 +11,9 @@ import type {
 } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
-import { getImageDims } from '../data/assets';
+import { getImageDims, WEB_CREDITS_URL } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
-import { splitPreviewSpeaker } from '../lib/format';
+import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 
 interface TabsViewProps {
@@ -23,6 +24,7 @@ interface TabsViewProps {
   chats: ChatThread[];
   media: MediaItem[];
   settings: AppSettings;
+  accountProvider: AuthProvider;
   silhouette: SilhouetteId;
   onOpenShopSheet: () => void;
   onSelectPack: (pack: GemPack) => void;
@@ -43,6 +45,7 @@ export function TabsView({
   chats,
   media,
   settings,
+  accountProvider,
   silhouette,
   onOpenShopSheet,
   onSelectPack,
@@ -175,10 +178,7 @@ export function TabsView({
             <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShopSheet} />
           </div>
 
-          <div className="pf-email">
-            <span>you@example.com</span>
-            <span className="pv">(private)</span>
-          </div>
+          <p className="pf-account">Signed in with {AUTH_PROVIDER_NAMES[accountProvider]}</p>
 
           <div className="pf-stats">
             <div className="pf-stat">
@@ -428,6 +428,14 @@ export function TabsView({
               <Icon name="chev" />
             </span>
           </button>
+
+          <a className="set-row" href={WEB_CREDITS_URL} target="_blank" rel="noreferrer">
+            <Icon name="image" />
+            <span>Image credits</span>
+            <span className="v">
+              <Icon name="chev" />
+            </span>
+          </a>
 
           <button
             type="button"

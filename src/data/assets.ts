@@ -3,6 +3,9 @@ const asset = (path: string) => `${BASE}assets/${path}`;
 
 export const webTile = (id: string) => asset(`tiles/web/${id}.jpg`);
 
+/** Several of the art licences require this to be reachable from wherever the art is shown. */
+export const WEB_CREDITS_URL = asset('tiles/web/CREDITS.md');
+
 export const ASSETS = {
   mila: asset('mila.jpg'),
   milaFace: asset('mila-face.jpg'),

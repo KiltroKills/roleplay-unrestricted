@@ -3,6 +3,7 @@ import type { AuthProvider, ChatThread, HomeTile, MediaItem } from '../types';
 import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { LANGUAGES } from '../data/seed';
+import { AUTH_PROVIDER_NAMES } from '../lib/format';
 import { cn } from '../lib/cn';
 
 interface TileMenuModalProps {
@@ -403,7 +404,7 @@ export function TileMenuModal({
           aria-labelledby="acc-title"
         >
           <h3 id="acc-title">Account</h3>
-          <p>Signed in with {accountProvider === 'google' ? 'Google' : 'Apple'}.</p>
+          <p>Signed in with {AUTH_PROVIDER_NAMES[accountProvider]}.</p>
           <div className="al-btns">
             <button type="button" onClick={onResetDemoData}>
               Reset demo
@@ -424,7 +425,7 @@ export function TileMenuModal({
           aria-labelledby="priv-title"
         >
           <h3 id="priv-title">Privacy</h3>
-          <p>Your email, uploaded photos and chats stay private to your account.</p>
+          <p>Your chats and uploaded photos stay on this device.</p>
           <div className="al-btns single">
             <button type="button" className="strong" onClick={onCloseSettingsModal}>
               Done

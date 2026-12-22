@@ -1164,18 +1164,10 @@ svg.gem {
 
 /* Profile Tab */
 
-.pf-email {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 6px;
+.pf-account {
   margin-top: 8px;
   font-size: 16px;
-}
-
-.pf-email .pv {
-  font-size: 14px;
-  color: var(--muted);
+  text-align: center;
 }
 
 .pf-stats {
@@ -2933,11 +2925,16 @@ svg.gem {
 
 /* Previous Uploads Gallery (Characters Pop) */
 
+.pop-scroll {
+  padding: 0 16px;
+  overflow-y: auto;
+}
+
 .pop-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  margin: 6px 0 18px;
+  margin-top: 6px;
 }
 
 .pop-tile {
@@ -3810,13 +3807,9 @@ svg.gem {
     font-size: 12.5px;
   }
 
-  [data-slot="tab-profile"] .pf-email {
+  [data-slot="tab-profile"] .pf-account {
     margin-top: 4px;
     font-size: 17px;
-  }
-
-  [data-slot="tab-profile"] .pf-email .pv {
-    font-size: 15px;
   }
 
   [data-slot="tab-profile"] .pf-stats {
@@ -4054,6 +4047,10 @@ svg.gem {
 
   .sheet-pad {
     padding: 8px 20px 20px;
+  }
+
+  .pop-scroll {
+    padding: 0 20px;
   }
 
   .sheet-foot {

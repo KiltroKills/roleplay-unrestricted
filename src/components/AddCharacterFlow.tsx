@@ -34,6 +34,9 @@ export function AddCharacterFlow({
   const [fadeTop, setFadeTop] = useState(false);
   const [fadeBottom, setFadeBottom] = useState(false);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
+  // The sheet is always in the page, so its photos wait for the first open.
+  const [uploadsOpened, setUploadsOpened] = useState(false);
+  const showUploads = uploadsOpened || mode === 'uploads';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const personaRef = useRef<HTMLTextAreaElement>(null);
   const directFileUploadRef = useRef(false);
@@ -51,6 +54,7 @@ export function AddCharacterFlow({
         setFadeBottom(false);
       }
     } else if (mode === 'uploads') {
+      setUploadsOpened(true);
       setPickedIds([]);
     } else if (mode === 'closed') {
       directFileUploadRef.current = false;
@@ -364,17 +368,17 @@ export function AddCharacterFlow({
         data-slot="uploads-sheet"
       >
         <div className="grabber" aria-hidden="true" />
-        <div className="sheet-pad">
-          <div className="sheet-nav">
-            <button type="button" className="nav-btn" onClick={onCloseAll}>
-              Cancel
-            </button>
-            <h2>Characters</h2>
-            <span />
-          </div>
+        <div className="sheet-nav">
+          <button type="button" className="nav-btn" onClick={onCloseAll}>
+            Cancel
+          </button>
+          <h2>Characters</h2>
+          <span />
+        </div>
 
+        <div className="pop-scroll">
           <div className="pop-grid">
-            {previousUploads.map((ch) => {
+            {showUploads && previousUploads.map((ch) => {
               const dims = getImageDims(ch.photo);
               const isSel = pickedIds.includes(ch.id);
               return (
@@ -400,7 +404,9 @@ export function AddCharacterFlow({
               );
             })}
           </div>
+        </div>
 
+        <div className="sheet-foot">
           <button
             type="button"
             className={cn('btn-primary', pickedIds.length === 0 && 'off')}

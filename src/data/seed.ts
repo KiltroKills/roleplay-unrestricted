@@ -604,6 +604,10 @@ export function createInitialState(): AppState {
       ALL_PRESET_CHARACTERS.naomi,
       ALL_PRESET_CHARACTERS.diego,
       ALL_PRESET_CHARACTERS.roman,
+      // Drawn art only: these can be put in any scene, and real people's photos cannot.
+      ...WEB_CHARACTERS.filter((c) => c.style === 'anime' || c.style === 'fantasy').map(
+        (c) => ALL_PRESET_CHARACTERS[c.id],
+      ),
     ],
     tiles: buildInitialTiles(),
     chats: [...buildInitialChats(), ...buildExtraChats()].map((c) =>

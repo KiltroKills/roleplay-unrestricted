@@ -33,6 +33,14 @@ function addNewPresets(saved: AppState): AppState {
   return { ...saved, tiles, chats, seedVersion: SEED_VERSION };
 }
 
+/** The New chat picker has no delete, so a preset missing from a save is always a new one. */
+function addNewPickerPresets(saved: AppState): AppState {
+  const uploads = saved.previousUploads ?? [];
+  const have = new Set(uploads.map((c) => c.id));
+  const added = createInitialState().previousUploads.filter((c) => !have.has(c.id));
+  return added.length > 0 ? { ...saved, previousUploads: [...uploads, ...added] } : saved;
+}
+
 export function loadState(): AppState {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -46,7 +54,7 @@ export function loadState(): AppState {
     if (!parsed || !Array.isArray(parsed.tiles) || !Array.isArray(parsed.chats)) {
       return createInitialState();
     }
-    return addNewPresets(parsed);
+    return addNewPickerPresets(addNewPresets(parsed));
   } catch {
     return createInitialState();
   }
