@@ -1,6 +1,26 @@
 import type { AppState, Character, ChatThread, GemPack, SilhouetteId } from '../types';
+import { formatPreview } from '../lib/format';
 
 export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25 } as const;
+
+/** Longest text, and most items, the New character form takes. */
+export const CHARACTER_LIMITS = {
+  name: 20,
+  tagline: 50,
+  description: 500,
+  greeting: 4096,
+  greetings: 5,
+  tag: 20,
+  tags: 5,
+} as const;
+
+/** Offered while searching for a tag. Any other word can be added too. */
+export const CHARACTER_TAGS = [
+  'Adventure', 'Anime', 'Comedy', 'Cyberpunk', 'Detective', 'Drama', 'Fantasy', 'Friend', 'Games',
+  'Hero', 'Historical', 'Horror', 'Magic', 'Mentor', 'Monster', 'Mystery', 'Pirate', 'Rival',
+  'Romance', 'Royalty', 'Sci-fi', 'Slice of life', 'Superhero', 'Supernatural', 'Thriller',
+  'Vampire', 'Villain', 'Western',
+];
 
 export const SILHOUETTES: SilhouetteId[] = ['witch', 'knight', 'vampire', 'cowboy', 'elf', 'samurai', 'astronaut'];
 
@@ -36,28 +56,51 @@ export function getRestartMessagesForChat(
     return { messages: [], preview: 'Chat restarted.' };
   }
   const stamp = Date.now();
-  const openers = chars.slice(0, 2).map((ch, idx) => ({
-    id: `${chat.id}-r${stamp}-${idx}`,
-    role: 'character' as const,
-    characterId: ch.id,
-    text: generateOpeningLine(ch, chat.scene, idx > 0),
-  }));
-  const firstText = openers[0].text.replace(/\*[^*]+\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 64);
+  const openers = chars.slice(0, 2).map((ch, idx) => {
+    // Restarting moves on to the opening after the one the chat had.
+    const openings = openingLines(ch, chat.scene, idx > 0);
+    const last = chat.messages.find((m) => m.characterId === ch.id && m.text)?.text ?? '';
+    return {
+      id: `${chat.id}-r${stamp}-${idx}`,
+      role: 'character' as const,
+      characterId: ch.id,
+      text: openings[(openings.indexOf(last) + 1) % openings.length],
+    };
+  });
   return {
     messages: openers,
-    preview: `${chars[0].name}: ${firstText}`,
+    preview: formatPreview(chars[0].name, openers[0].text),
   };
 }
 
-export function generateOpeningLine(char: Character, scene: string, isSecondInGroup: boolean): string {
-  const cleanScene = scene.trim();
-  if (isSecondInGroup) {
-    return '*' + char.name + ' steps closer, catching the shift in the room with an easy half-smile.*\n\n"Looks like I arrived right on time. Are we starting without me?"';
-  }
-  if (cleanScene) {
-    return '*' + char.name + ' takes in the quiet around you, glancing back with an amused spark.*\n\n"So this is where you wanted to meet. Tell me what happens next."';
-  }
-  return '*' + char.name + ' looks over with a faint smile.*\n\n"Didn\'t expect to see you here. Pull up a chair."';
+/**
+ * Every way a character can open a chat, in the order chats go through them:
+ * their saved greetings, or lines written for them when they have none or AI
+ * greeting is on.
+ */
+export function openingLines(char: Character, scene: string, isSecondInGroup: boolean): string[] {
+  if (!char.aiGreeting && char.greetings?.length) return char.greetings;
+  const lines = isSecondInGroup
+    ? [
+        '*' + char.name + ' steps closer, catching the shift in the room with an easy half-smile.*\n\n"Looks like I arrived right on time. Are we starting without me?"',
+        '*' + char.name + ' slips in beside you, reading the faces around the room.*\n\n"Go on, don\'t stop because of me. What did I miss?"',
+        '*' + char.name + ' raises a hand from the doorway.*\n\n"I could hear you two from outside. Start again, slower."',
+      ]
+    : scene.trim()
+      ? [
+          '*' + char.name + ' takes in the quiet around you, glancing back with an amused spark.*\n\n"So this is where you wanted to meet. Tell me what happens next."',
+          '*' + char.name + ' looks the place over, then settles in beside you.*\n\n"I had pictured it differently. Better, actually. What did you want to show me?"',
+          '*' + char.name + ' is already there when you arrive, watching the way you came in.*\n\n"You found it. I was starting to wonder if you would."',
+          '*' + char.name + ' turns at the sound of your steps.*\n\n"Good, it\'s you. We don\'t have long, so tell me everything."',
+        ]
+      : [
+          '*' + char.name + ' looks over with a faint smile.*\n\n"Didn\'t expect to see you here. Pull up a chair."',
+          '*' + char.name + ' glances up, plainly glad of the interruption.*\n\n"There you are. I was hoping someone would save me from my own thoughts."',
+          '*' + char.name + ' waves you over before you can say a word.*\n\n"Perfect timing. I need a second opinion, and yours will do."',
+          '*' + char.name + ' tilts their head, studying you for a moment.*\n\n"You look like you have a story to tell. I\'m listening."',
+        ];
+  // Without AI greeting a character keeps to one opening.
+  return char.aiGreeting ? lines : lines.slice(0, 1);
 }
 
 export function generateReply(char: Character, userMessage: string, turnIndex: number, isGroup: boolean): { text: string; mediaKind?: 'photo' | 'video' } {

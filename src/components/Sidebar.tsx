@@ -4,6 +4,7 @@ import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
+import { characterMatches, chatMatches } from '../lib/search';
 import { getMenuOrder, isMenuItemHidden } from '../lib/theme';
 
 interface SidebarProps {
@@ -47,15 +48,10 @@ export function Sidebar({
   const showSearch = !isMenuItemHidden(theme, 'search');
   const q = showSearch ? query.trim().toLowerCase() : '';
 
-  const filteredChars = q
-    ? characters.filter((c) => c.name.toLowerCase().includes(q))
-    : characters;
+  const filteredChars = q ? characters.filter((c) => characterMatches(c, q)) : characters;
 
   const visibleChats = chats.filter((c) => c.section !== 'tile-only');
-  const matchChat = (c: ChatThread) =>
-    !q ||
-    c.title.toLowerCase().includes(q) ||
-    c.preview.toLowerCase().includes(q);
+  const matchChat = (c: ChatThread) => !q || chatMatches(c, characters, q);
 
   const todayChats = visibleChats.filter((c) => c.section === 'today' && matchChat(c));
   const earlierChats = visibleChats

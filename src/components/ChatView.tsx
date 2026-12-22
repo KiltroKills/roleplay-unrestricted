@@ -6,6 +6,7 @@ import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
 import { formatComposerPlaceholder, formatSeconds, parseNarration } from '../lib/format';
 import { cn } from '../lib/cn';
+import { CAN_SPEAK, findVoice, useVoice } from '../lib/voice';
 
 interface ChatViewProps {
   chat: ChatThread | null;
@@ -246,6 +247,7 @@ export function ChatView({
 }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [mediaMenuOpen, setMediaMenuOpen] = useState(false);
+  const { playing, play, stop } = useVoice();
   const msgsRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -262,6 +264,9 @@ export function ChatView({
     if (!el) return;
     el.scrollTop = el.scrollHeight;
   }, [chat?.id, chat?.messages.length, chat?.messages[chat?.messages.length - 1]?.text]);
+
+  // Leaving a chat stops the line being read out
+  useEffect(() => stop, [chat?.id, stop]);
 
   // Close media popover on outside click
   useEffect(() => {
@@ -396,6 +401,8 @@ export function ChatView({
               const ch = msg.characterId ? charactersById[msg.characterId] : undefined;
               const faceSrc = ch?.face || chat.avatars[0];
               const faceDims = getImageDims(faceSrc);
+              const voice = CAN_SPEAK ? findVoice(ch?.voiceId) : undefined;
+              const spoken = msg.streaming || msg.typing || msg.media ? '' : msg.text;
               return (
                 <div key={msg.id} className={cn('m', msg.typing && 'typing')}>
                   <img
@@ -430,6 +437,20 @@ export function ChatView({
                       </div>
                     )}
                   </div>
+                  {voice && spoken && (
+                    <button
+                      type="button"
+                      className="m-say"
+                      aria-label={
+                        playing === msg.id ? 'Stop reading' : `Hear this in ${ch?.name}'s voice`
+                      }
+                      onClick={() =>
+                        playing === msg.id ? stop() : play(msg.id, voice, spoken)
+                      }
+                    >
+                      <Icon name={playing === msg.id ? 'stop' : 'vol'} />
+                    </button>
+                  )}
                 </div>
               );
             })}
