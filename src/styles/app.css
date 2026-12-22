@@ -425,7 +425,7 @@ svg.gem {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
-  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-top: 0;
   padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
   padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
   padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
@@ -434,7 +434,7 @@ svg.gem {
 .home-top {
   position: absolute;
   top: max(12px, env(safe-area-inset-top, 0px));
-  left: 50%;
+  left: max(var(--gutter), env(safe-area-inset-left, 0px));
   z-index: 4;
   min-height: 44px;
   padding: 0 18px 0 14px;
@@ -449,14 +449,14 @@ svg.gem {
   white-space: nowrap;
   opacity: 0;
   visibility: hidden;
-  transform: translate(-50%, -8px);
+  transform: translateY(-8px);
   transition: opacity 160ms var(--ease-standard), transform 160ms var(--ease-standard), visibility 0s linear 160ms;
 }
 
 .home-top.on {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
+  transform: translateY(0);
   transition-delay: 0s;
 }
 
@@ -465,12 +465,44 @@ svg.gem {
   height: 18px;
 }
 
+.home-gems-rail,
+.tab-gems-rail {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 0;
+  overflow: visible;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.home-gems-rail > .gems-btn,
+.tab-gems-rail > .gems-btn {
+  pointer-events: auto;
+  position: relative;
+}
+
+.home-gems-rail > .gems-btn {
+  top: max(12px, env(safe-area-inset-top, 0px));
+}
+
+.tab-gems-rail > .gems-btn {
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + (56px - var(--target)) / 2);
+}
+
+.home-gems-rail.stuck .gems,
+.tab-gems-rail.stuck .gems {
+  box-shadow: inset 0 0 0 1px var(--line), 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
 .home-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 36px;
+  min-height: calc(var(--target) + max(12px, env(safe-area-inset-top, 0px)));
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-right: 112px;
   margin-bottom: 8px;
 }
 
@@ -481,6 +513,9 @@ svg.gem {
   font-style: normal;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 26px;
   color: var(--text);
 }
@@ -508,7 +543,7 @@ svg.gem {
   padding: 0 5.4px 0 7px;
   border-radius: var(--r-pill);
   background: var(--surface);
-  transition: background-color 120ms var(--ease-standard);
+  transition: background-color 120ms var(--ease-standard), box-shadow 160ms var(--ease-standard);
 }
 
 .gems-btn:hover .gems {
@@ -650,9 +685,7 @@ svg.gem {
   color: #000000;
 }
 
-.home-gems-desk {
-  display: none;
-}
+/* Desktop gem pill now shares .home-gems-rail */
 
 /* Home Tile Grid */
 
@@ -1017,7 +1050,7 @@ svg.gem {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
-  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-top: 0;
   padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
   padding-left: max(14px, env(safe-area-inset-left, 0px));
   padding-right: max(14px, env(safe-area-inset-right, 0px));
@@ -1028,10 +1061,15 @@ svg.gem {
 }
 
 .tab-head {
-  height: 56px;
+  height: calc(56px + max(12px, env(safe-area-inset-top, 0px)));
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.tab-head.has-gems {
+  padding-right: 112px;
 }
 
 .tab-head h2 {
@@ -1039,6 +1077,10 @@ svg.gem {
   font-weight: 700;
   letter-spacing: -0.5px;
   text-wrap: balance;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tab-label {
@@ -3694,14 +3736,15 @@ svg.gem {
     display: none;
   }
 
-  .home-gems-desk {
-    display: inline-flex;
+  .home-gems-rail > .gems-btn {
+    top: calc(20px + max(0px, (40px - var(--target)) / 2));
   }
 
   .home-scroll {
-    padding: 20px clamp(24px, 2.5vw, 40px) 48px;
+    padding: 0 clamp(24px, 2.5vw, 40px) 48px;
   }
 
+  .home-gems-rail,
   .home-search-wrap,
   .home-grid,
   .home-scroll > .empty-state {
@@ -3711,7 +3754,10 @@ svg.gem {
   }
 
   .home-search-wrap {
+    padding-top: 20px;
+    padding-right: 116px;
     margin-bottom: 20px;
+    min-height: calc(20px + max(40px, var(--target)));
   }
 
   .home-search-wrap .search {
@@ -3737,7 +3783,7 @@ svg.gem {
   }
 
   .tab-layer {
-    padding: 24px clamp(28px, 3vw, 48px) 64px;
+    padding: 0 clamp(28px, 3vw, 48px) 64px;
   }
 
   .tab-inner {
@@ -3750,8 +3796,13 @@ svg.gem {
     max-width: 1680px;
   }
 
+  .tab-gems-rail > .gems-btn {
+    top: calc(24px + (60px - var(--target)) / 2);
+  }
+
   .tab-head {
-    height: 60px;
+    height: 84px;
+    padding-top: 24px;
     margin-bottom: 12px;
   }
 

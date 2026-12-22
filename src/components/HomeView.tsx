@@ -115,6 +115,7 @@ export function HomeView({
   const [splice, setSplice] = useState<Splice | null>(null);
   const [listed, setListed] = useState({ q, ids: visible.map((t) => t.id) });
   const [offerTop, setOfferTop] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const pinnedTile = useRef<string | null>(null);
 
   // The list changed while scrolled into the grid: keep the view in place.
@@ -235,6 +236,7 @@ export function HomeView({
     const scroll = scrollRef.current;
     if (!scroll) return;
     // Phones have no Home button: offer the way back once they head up again.
+    setIsScrolled(scroll.scrollTop > 4);
     const moved = scroll.scrollTop - lastScrollTop.current;
     if (scroll.scrollTop < scroll.clientHeight * 2 || moved > 4) setOfferTop(false);
     else if (moved < -4) setOfferTop(true);
@@ -273,13 +275,17 @@ export function HomeView({
       inert={behind}
     >
       <div ref={scrollRef} className="home-scroll" onScroll={handleScroll}>
-        {/* Mobile header: wordmark + gem pill */}
+        {/* Pinned gem pill: stays in place while content scrolls beneath */}
+        <div className={cn('home-gems-rail', isScrolled && 'stuck')}>
+          <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShop} />
+        </div>
+
+        {/* Mobile header: wordmark */}
         <header className="home-topbar">
           <h1 className="wordmark">(anycharacter.ai)</h1>
-          <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShop} />
         </header>
 
-        {/* Search bar (+ desktop gem pill) */}
+        {/* Search bar */}
         <div className="home-search-wrap">
           <label className="search">
             <Icon name="search" />
@@ -304,12 +310,6 @@ export function HomeView({
               </button>
             )}
           </label>
-          <GemPill
-            gems={gems}
-            pulseKey={gemPulseKey}
-            onClick={onOpenShop}
-            className="home-gems-desk"
-          />
         </div>
 
         {/* Portrait Grid */}

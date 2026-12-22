@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   AppSettings,
   AuthProvider,
@@ -59,6 +59,11 @@ export function TabsView({
 }: TabsViewProps) {
   const [chatQuery, setChatQuery] = useState('');
   const [profilePane, setProfilePane] = useState<'chars' | 'media'>('chars');
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    setIsScrolled(false);
+  }, [activeTab]);
 
   const visibleChats = chats.filter((c) => c.section !== 'tile-only');
   const q = chatQuery.trim().toLowerCase();
@@ -72,11 +77,19 @@ export function TabsView({
 
   if (activeTab === 'chat') {
     return (
-      <section className="tab-layer" aria-label="Chats" data-slot="tab-chat">
+      <section
+        key="chat"
+        className="tab-layer"
+        aria-label="Chats"
+        data-slot="tab-chat"
+        onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 4)}
+      >
         <div className="tab-inner">
-          <div className="tab-head">
-            <h2>Chats</h2>
+          <div className={cn('tab-gems-rail', isScrolled && 'stuck')}>
             <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShopSheet} />
+          </div>
+          <div className="tab-head has-gems">
+            <h2>Chats</h2>
           </div>
 
           <label className="dr-search">
@@ -171,11 +184,19 @@ export function TabsView({
 
   if (activeTab === 'profile') {
     return (
-      <section className="tab-layer" aria-label="Profile" data-slot="tab-profile">
+      <section
+        key="profile"
+        className="tab-layer"
+        aria-label="Profile"
+        data-slot="tab-profile"
+        onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 4)}
+      >
         <div className="tab-inner">
-          <div className="tab-head">
-            <h2>Profile</h2>
+          <div className={cn('tab-gems-rail', isScrolled && 'stuck')}>
             <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShopSheet} />
+          </div>
+          <div className="tab-head has-gems">
+            <h2>Profile</h2>
           </div>
 
           <p className="pf-account">Signed in with {AUTH_PROVIDER_NAMES[accountProvider]}</p>
@@ -306,11 +327,19 @@ export function TabsView({
 
   if (activeTab === 'shop') {
     return (
-      <section className="tab-layer" aria-label="Shop" data-slot="tab-shop">
+      <section
+        key="shop"
+        className="tab-layer"
+        aria-label="Shop"
+        data-slot="tab-shop"
+        onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 4)}
+      >
         <div className="tab-inner">
-          <div className="tab-head">
-            <h2>Shop</h2>
+          <div className={cn('tab-gems-rail', isScrolled && 'stuck')}>
             <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShopSheet} />
+          </div>
+          <div className="tab-head has-gems">
+            <h2>Shop</h2>
           </div>
 
           <div className="tab-label">Gem packs</div>
@@ -340,7 +369,7 @@ export function TabsView({
   }
 
   return (
-    <section className="tab-layer" aria-label="Settings" data-slot="tab-settings">
+    <section key="settings" className="tab-layer" aria-label="Settings" data-slot="tab-settings">
       <div className="tab-inner">
         <div className="tab-head">
           <h2>Settings</h2>
