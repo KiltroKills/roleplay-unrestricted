@@ -40,14 +40,21 @@ const REMOVED_CHAT_IDS = new Set([
   'chat-coast-trip',
 ]);
 
+const REMOVED_ASSET_RE = new RegExp('(?:^|/)assets/tiles/(?:web/|(?:yuna|hana|emma|marcus|amara|priya|ivy|omar|ren|theo|maddie|lyra)\\.jpg$)', 'i');
+
+function isRetiredAsset(src: string | undefined): boolean {
+  return Boolean(src && REMOVED_ASSET_RE.test(src));
+}
+
 function isRemovedTile(tileId: string): boolean {
   return tileId.startsWith('tl-web-') || REMOVED_TILE_IDS.has(tileId);
 }
 
 /**
  * Migrates returning visitors onto the refreshed preset roster: removes retired
- * preset tiles/chats, inserts newly added presets in order, and preserves custom
- * user-created chats, characters, pins, gems and settings.
+ * preset tiles/chats (and any custom entries referencing deleted tile assets),
+ * inserts newly added presets in order, and preserves valid user-created chats,
+ * characters, pins, gems and settings.
  */
 function syncPresets(saved: AppState): AppState {
   if ((saved.seedVersion ?? 1) >= SEED_VERSION) return saved;
@@ -59,9 +66,14 @@ function syncPresets(saved: AppState): AppState {
     saved.tiles.filter((t) => t.id.startsWith('tl-web-')).map((t) => t.chatId),
   );
 
-  // Preserve custom tiles and pin state from kept tiles
+  // Preserve valid custom tiles and pin/label state from kept preset tiles
   const savedTileById = new Map(saved.tiles.map((t) => [t.id, t]));
-  const customTiles = saved.tiles.filter((t) => !freshTileIds.has(t.id) && !isRemovedTile(t.id));
+  const customTiles = saved.tiles.filter(
+    (t) =>
+      !freshTileIds.has(t.id) &&
+      !isRemovedTile(t.id) &&
+      !t.photos.some((p) => isRetiredAsset(p)),
+  );
 
   // Rebuild tiles: user's custom tiles first, then fresh preset tiles (preserving any pin/rename)
   const mergedPresetTiles = fresh.tiles.map((t) => {
@@ -71,12 +83,13 @@ function syncPresets(saved: AppState): AppState {
   });
   const tiles = [...customTiles, ...mergedPresetTiles];
 
-  // Keep user-created and active chats while stripping removed preset chats
+  // Keep valid user-created and active chats while stripping retired preset or broken-asset chats
   const keptChats = saved.chats.filter(
     (c) =>
       !REMOVED_CHAT_IDS.has(c.id) &&
       !removedWebChatIds.has(c.id) &&
-      !(c.homeTileId && isRemovedTile(c.homeTileId)),
+      !(c.homeTileId && isRemovedTile(c.homeTileId)) &&
+      !c.avatars.some((a) => isRetiredAsset(a)),
   );
   const keptChatIds = new Set(keptChats.map((c) => c.id));
   const addedChats = fresh.chats.filter((c) => !keptChatIds.has(c.id));
@@ -88,17 +101,38 @@ function syncPresets(saved: AppState): AppState {
     ...addedChats,
   ];
 
-  // Keep user-created characters + refresh preset picker uploads
-  const customUploads = (saved.previousUploads ?? []).filter((c) => c.isUserCreated && !ALL_PRESET_CHARACTERS[c.id]);
+  // Prune any retired-asset entries from characters and previousUploads
+  const characters = (saved.characters ?? []).filter(
+    (c) => !isRetiredAsset(c.photo) && !isRetiredAsset(c.face),
+  );
+  const customUploads = (saved.previousUploads ?? []).filter(
+    (c) =>
+      c.isUserCreated &&
+      !ALL_PRESET_CHARACTERS[c.id] &&
+      !isRetiredAsset(c.photo) &&
+      !isRetiredAsset(c.face),
+  );
   const previousUploads = [...customUploads, ...fresh.previousUploads];
 
-  return { ...saved, tiles, chats, previousUploads, seedVersion: SEED_VERSION };
+  return {
+    ...saved,
+    characters: characters.length > 0 ? characters : fresh.characters,
+    tiles,
+    chats,
+    previousUploads,
+    seedVersion: SEED_VERSION,
+  };
 }
 
-/** Keeps the New chat picker in sync with current presets while preserving user-created uploads. */
+/** Keeps the New chat picker in sync with current presets while preserving valid user-created uploads. */
 function syncPickerPresets(saved: AppState): AppState {
   const uploads = saved.previousUploads ?? [];
-  const validExisting = uploads.filter((c) => c.isUserCreated || Boolean(ALL_PRESET_CHARACTERS[c.id]));
+  const validExisting = uploads.filter(
+    (c) =>
+      (c.isUserCreated || Boolean(ALL_PRESET_CHARACTERS[c.id])) &&
+      !isRetiredAsset(c.photo) &&
+      !isRetiredAsset(c.face),
+  );
   const have = new Set(validExisting.map((c) => c.id));
   const added = createInitialState().previousUploads.filter((c) => !have.has(c.id));
   if (validExisting.length === uploads.length && added.length === 0) return saved;
