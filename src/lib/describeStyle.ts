@@ -216,15 +216,21 @@ const PART_NAMES: Record<keyof Theme, string> = {
 /**
  * Turns a typed description into theme changes. It reads colours, sizes,
  * fonts, moods and menu items by keyword, on the device: nothing is sent out.
+ * Colours read from a picture come first, so anything typed is laid over them.
  */
-export function describeStyle(input: string, current: Theme, sizes: CurrentSizes): StyleResult {
+export function describeStyle(
+  input: string,
+  current: Theme,
+  sizes: CurrentSizes,
+  picture?: Partial<Theme>,
+): StyleResult {
   const text = input
     .toLowerCase()
     .replace(/[’']/g, '')
     .replace(/(\w)-(\w)/g, '$1 $2')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!text) return { kind: 'unknown' };
+  if (!text && !picture) return { kind: 'unknown' };
   if (/^(please )?(reset|start over|undo everything|(go )?back to (normal|default|the original))\b/.test(text)) {
     return { kind: 'reset' };
   }
@@ -244,7 +250,9 @@ export function describeStyle(input: string, current: Theme, sizes: CurrentSizes
     return true;
   };
 
-  // A mood first, so anything named on top of it wins.
+  if (picture) set(picture);
+
+  // A mood next, so anything named on top of it wins.
   const withoutColors = text.replace(COLOR_WORD, ' ');
   const mood = MOODS.find(([words]) => words.test(words.source.includes('mode') ? text : withoutColors));
   if (mood) set(mood[1]);
@@ -373,10 +381,10 @@ export function describeStyle(input: string, current: Theme, sizes: CurrentSizes
   }
 
   // Colours with no part named: one tints the app, more fill it in order.
-  if (bare.length === 1 && colored.size === 0 && !mood) set(paletteFrom(bare[0]));
+  if (bare.length === 1 && colored.size === 0 && !mood && !picture) set(paletteFrom(bare[0]));
   else {
     const open = (['background', 'buttons', 'text'] as const).filter(
-      (k) => !colored.has(k) && !(mood && k === 'background'),
+      (k) => !colored.has(k) && !((mood || picture) && k === 'background'),
     );
     bare.slice(0, open.length).forEach((color, i) => set({ [open[i]]: color }));
   }

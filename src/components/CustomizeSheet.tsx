@@ -5,6 +5,7 @@ import { MENU_ITEMS } from './Sidebar';
 import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
+import { readPictureStyle, type PictureStyle } from '../lib/pictureStyle';
 import {
   cleanTheme,
   countChanges,
@@ -102,7 +103,7 @@ function focusWhenShown(get: () => HTMLElement | null): () => void {
 function trapTab(e: React.KeyboardEvent, dialog: HTMLElement | null) {
   if (e.key !== 'Tab' || !dialog) return;
   const stops = [...dialog.querySelectorAll<HTMLElement>('button, input, textarea')].filter(
-    (el) => !el.matches(':disabled, [tabindex="-1"]'),
+    (el) => !el.matches(':disabled, [hidden], [tabindex="-1"]'),
   );
   const first = stops[0];
   const last = stops[stops.length - 1];
@@ -135,6 +136,7 @@ export function CustomizeSheet({
 }: CustomizeSheetProps) {
   const [tab, setTab] = useState<ThemeSection>('layout');
   const [text, setText] = useState('');
+  const [picture, setPicture] = useState<PictureStyle | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [measured, setMeasured] = useState<CurrentSizes>({
@@ -151,6 +153,10 @@ export function CustomizeSheet({
   const resetButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const applyTimer = useRef<number | null>(null);
+  const pictureInputRef = useRef<HTMLInputElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  /** Counts picks and closes, so a slow picture cannot land after either. */
+  const pictureTurn = useRef(0);
 
   // Read back what the page now shows, so an untouched slider tells the truth.
   useLayoutEffect(() => {
@@ -176,6 +182,8 @@ export function CustomizeSheet({
       applyTimer.current = null;
       setBusy(false);
       setText('');
+      pictureTurn.current++;
+      setPicture(null);
       setNote(null);
       if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
     };
@@ -215,13 +223,28 @@ export function CustomizeSheet({
     onChange(cleanTheme({ ...draft, ...patch }));
   };
 
+  const handlePickPicture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const turn = ++pictureTurn.current;
+    const found = await readPictureStyle(file).catch(() => null);
+    if (turn !== pictureTurn.current) return;
+    if (found) {
+      setPicture(found);
+      setNote(null);
+    } else {
+      setNote({ text: 'That file could not be opened. Try a JPG or PNG.', bad: true });
+    }
+  };
+
   const handleApply = () => {
     if (busy) return;
-    if (!text.trim()) {
+    if (!text.trim() && !picture) {
       sheetRef.current?.querySelector('textarea')?.focus();
       return;
     }
-    const result = describeStyle(text, draft, sizes);
+    const result = describeStyle(text, draft, sizes, picture?.colors);
     if (result.kind === 'unknown') {
       setNote({
         text: 'No style found in that. Name a colour, size, font or mood, like "navy background with pink buttons".',
@@ -236,6 +259,7 @@ export function CustomizeSheet({
     if (result.kind === 'reset') {
       onChange({});
       setText('');
+      setPicture(null);
       noteReset('Everything', {});
       return;
     }
@@ -250,6 +274,7 @@ export function CustomizeSheet({
       applyTimer.current = null;
       setBusy(false);
       setText('');
+      setPicture(null);
       setNote({ text: `Changed ${listParts(result.parts)}.` });
       onApply(result.theme);
     }, 520);
@@ -407,6 +432,51 @@ export function CustomizeSheet({
               />
               <div role="status">
                 {note && <p className={cn('cz-note', note.bad && 'bad')}>{note.text}</p>}
+              </div>
+              <input
+                ref={pictureInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                aria-label="Add an image to take the style from"
+                onChange={handlePickPicture}
+              />
+              <div className="cz-attach">
+                {picture && (
+                  <>
+                    <img
+                      className="cz-thumb"
+                      src={picture.thumb}
+                      alt="Image to take the style from"
+                      width={44}
+                      height={44}
+                    />
+                    <button
+                      type="button"
+                      className="cz-unpick"
+                      aria-label="Remove image"
+                      disabled={busy}
+                      onClick={() => {
+                        setPicture(null);
+                        setNote(null);
+                        addButtonRef.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      <Icon name="x" />
+                    </button>
+                  </>
+                )}
+                <button
+                  ref={addButtonRef}
+                  type="button"
+                  className="cz-add"
+                  aria-label={picture ? 'Change image' : undefined}
+                  disabled={busy}
+                  onClick={() => pictureInputRef.current?.click()}
+                >
+                  <Icon name="image" />
+                  {picture ? 'Change' : 'Add image'}
+                </button>
               </div>
             </div>
             <button
