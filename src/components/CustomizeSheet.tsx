@@ -5,6 +5,8 @@ import { MENU_ITEMS } from './Sidebar';
 import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
+import { readPhoto, readPixels } from '../lib/photo';
+import { colorsFromPixels } from '../lib/pictureColors';
 import {
   cleanTheme,
   countChanges,
@@ -131,6 +133,8 @@ export function CustomizeSheet({
 }: CustomizeSheetProps) {
   const [tab, setTab] = useState<ThemeSection>('layout');
   const [text, setText] = useState('');
+  /** An attached picture and the colours read from it. */
+  const [picture, setPicture] = useState<{ src: string; colors: Partial<Theme> } | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [measured, setMeasured] = useState<CurrentSizes>({
@@ -147,6 +151,10 @@ export function CustomizeSheet({
   const resetButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const applyTimer = useRef<number | null>(null);
+  const pictureInputRef = useRef<HTMLInputElement>(null);
+  const pictureButtonRef = useRef<HTMLButtonElement>(null);
+  /** Goes up with each picked file and on closing, so a slow read cannot land late. */
+  const pictureTurn = useRef(0);
 
   // Read back what the page now shows, so an untouched slider tells the truth.
   useLayoutEffect(() => {
@@ -172,6 +180,8 @@ export function CustomizeSheet({
       applyTimer.current = null;
       setBusy(false);
       setText('');
+      pictureTurn.current += 1;
+      setPicture(null);
       setNote(null);
       if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
     };
@@ -205,13 +215,29 @@ export function CustomizeSheet({
     onChange(cleanTheme({ ...draft, ...patch }));
   };
 
+  const handleAddPicture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const turn = ++pictureTurn.current;
+    setNote(null);
+    try {
+      const src = await readPhoto(file);
+      const colors = colorsFromPixels(await readPixels(src));
+      if (turn === pictureTurn.current) setPicture({ src, colors });
+    } catch {
+      if (turn !== pictureTurn.current) return;
+      setNote({ text: 'That file could not be opened. Try a JPG or PNG.', bad: true });
+    }
+  };
+
   const handleApply = () => {
     if (busy) return;
-    if (!text.trim()) {
+    if (!text.trim() && !picture) {
       sheetRef.current?.querySelector('textarea')?.focus();
       return;
     }
-    const result = describeStyle(text, draft, sizes);
+    const result = describeStyle(text, draft, sizes, picture?.colors);
     if (result.kind === 'unknown') {
       setNote({
         text: 'No style found in that. Name a colour, size, font or mood, like "navy background with pink buttons".',
@@ -226,6 +252,7 @@ export function CustomizeSheet({
     if (result.kind === 'reset') {
       onChange({});
       setText('');
+      setPicture(null);
       setNote({ text: 'Back to the original look. Press Save to keep it. No gems used.' });
       return;
     }
@@ -240,6 +267,7 @@ export function CustomizeSheet({
       applyTimer.current = null;
       setBusy(false);
       setText('');
+      setPicture(null);
       setNote({ text: `Changed ${listParts(result.parts)}.` });
       onApply(result.theme);
     }, 520);
@@ -395,8 +423,49 @@ export function CustomizeSheet({
                   setNote(null);
                 }}
               />
-              <div role="status">
-                {note && <p className={cn('cz-note', note.bad && 'bad')}>{note.text}</p>}
+              <div className="cz-well-foot">
+                <div role="status">
+                  {note && <p className={cn('cz-note', note.bad && 'bad')}>{note.text}</p>}
+                </div>
+                {picture && (
+                  <button
+                    type="button"
+                    className="cz-thumb"
+                    aria-label="Remove image"
+                    title="Remove image"
+                    disabled={busy}
+                    onClick={() => {
+                      setPicture(null);
+                      setNote(null);
+                      pictureButtonRef.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    <img src={picture.src} alt="" width={48} height={48} />
+                    <span className="cz-thumb-x" aria-hidden="true">
+                      <Icon name="x" />
+                    </span>
+                  </button>
+                )}
+                <button
+                  ref={pictureButtonRef}
+                  type="button"
+                  className="cz-picture"
+                  aria-label={picture ? 'Change image' : 'Add image'}
+                  title={picture ? 'Change image' : 'Add image'}
+                  disabled={busy}
+                  onClick={() => pictureInputRef.current?.click()}
+                >
+                  <Icon name="image-plus" />
+                </button>
+                <input
+                  ref={pictureInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  aria-label="Upload an image to take colours from"
+                  tabIndex={-1}
+                  onChange={handleAddPicture}
+                />
               </div>
             </div>
             <button

@@ -25,6 +25,20 @@ export async function readPhoto(file: File): Promise<string> {
   }
 }
 
+/** The colours of a picture as RGBA bytes, shrunk to a small square. */
+export async function readPixels(src: string, side = 64): Promise<Uint8ClampedArray> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = side;
+  canvas.height = side;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('unreadable image');
+  ctx.drawImage(img, 0, 0, side, side);
+  return ctx.getImageData(0, 0, side, side).data;
+}
+
 /** Draws one of the app's silhouettes as a 3:4 portrait. Null when it cannot. */
 export function drawPortrait(id: SilhouetteId): string | null {
   const outline = document.querySelector(`#sil-${id} path`)?.getAttribute('d');
