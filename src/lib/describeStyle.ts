@@ -213,10 +213,14 @@ const PART_NAMES: Record<keyof Theme, string> = {
   hiddenMenu: 'menu items',
 };
 
+/** "More like this photo" points at the picture; it is not a size or a tile. */
+const PICTURE_WORDS =
+  /\b(?:(?:much|way|more|bit)\s+)*(?:like|as|match(?:es|ing)?|from|of|in|on|with|use|using)\s+(?:(?:this|that|the|my|attached|uploaded)\s+)*(?:pictures?|photos?|images?|pics?|screenshots?)\b|\b(?:(?:much|way|more|bit)\s+)*like\s+(?:this|that)\b/g;
+
 /**
  * Turns a typed description into theme changes. It reads colours, sizes,
  * fonts, moods and menu items by keyword, on the device: nothing is sent out.
- * Colours read from a picture come first, so anything typed is laid over them.
+ * `picture` holds the colours of an attached picture; anything typed wins over it.
  */
 export function describeStyle(
   input: string,
@@ -224,7 +228,7 @@ export function describeStyle(
   sizes: CurrentSizes,
   picture?: Partial<Theme>,
 ): StyleResult {
-  const text = input
+  let text = input
     .toLowerCase()
     .replace(/[’']/g, '')
     .replace(/(\w)-(\w)/g, '$1 $2')
@@ -235,8 +239,10 @@ export function describeStyle(
     return { kind: 'reset' };
   }
 
-  const next: Theme = { ...current };
-  let understood = false;
+  if (picture) text = text.replace(PICTURE_WORDS, ' ');
+
+  const next: Theme = { ...current, ...picture };
+  let understood = !!picture;
   const set = (patch: Partial<Theme>) => {
     Object.assign(next, patch);
     understood = true;
@@ -250,9 +256,7 @@ export function describeStyle(
     return true;
   };
 
-  if (picture) set(picture);
-
-  // A mood next, so anything named on top of it wins.
+  // A mood first, so anything named on top of it wins.
   const withoutColors = text.replace(COLOR_WORD, ' ');
   const mood = MOODS.find(([words]) => words.test(words.source.includes('mode') ? text : withoutColors));
   if (mood) set(mood[1]);

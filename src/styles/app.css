@@ -3493,6 +3493,7 @@ svg.gem {
 }
 
 .cz {
+  --thumb: 20px;
   --cz-well: color-mix(in srgb, var(--text) 9%, transparent);
   --cz-on: color-mix(in srgb, var(--text) 40%, transparent);
   outline: none;
@@ -3568,27 +3569,41 @@ svg.gem {
   outline: none;
 }
 
-.cz-note {
-  flex: none;
-  padding: 0 14px 12px;
-  font-size: 14px;
-  line-height: 20px;
-  color: color-mix(in srgb, var(--text) 78%, transparent);
-  text-wrap: pretty;
-}
-
-.cz-note.bad {
-  color: var(--danger);
-}
-
-.cz-attach {
+.cz-well-foot {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
   padding: 0 14px 14px;
 }
 
+/* Sits on the well, so it takes less ink than a tab to reach the same grey. */
+.cz-picture {
+  height: 44px;
+  margin-left: auto;
+  padding: 0 13px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: color-mix(in srgb, var(--text) 34%, transparent);
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.cz-picture:hover:not(:disabled) {
+  background: var(--cz-on);
+}
+
+.cz-picture svg.i {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.6;
+}
+
 .cz-thumb {
+  flex: none;
   width: 44px;
   height: 44px;
   object-fit: cover;
@@ -3613,32 +3628,23 @@ svg.gem {
   height: 18px;
 }
 
-.cz-add {
-  height: 44px;
-  margin-left: auto;
-  padding: 0 13px 0 10px;
-  background: color-mix(in srgb, var(--text) 34%, transparent);
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  font-size: 16px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background-color 120ms var(--ease-standard), opacity 120ms var(--ease-standard);
+.cz-picture:disabled,
+.cz-unpick:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
-.cz-add:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 42%, transparent);
+.cz-note {
+  flex: none;
+  padding: 0 14px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+  text-wrap: pretty;
 }
 
-.cz-add:active:not(:disabled) {
-  opacity: 0.72;
-}
-
-.cz-add svg.i {
-  width: 34px;
-  height: 34px;
-  stroke-width: 1.6;
+.cz-note.bad {
+  color: var(--danger);
 }
 
 .cz-btn.btn-primary {
@@ -3771,16 +3777,16 @@ svg.gem {
 
 .cz-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
-  margin-top: -9px;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc(1px - var(--thumb) / 2);
   border-radius: 50%;
   background: var(--text);
 }
 
 .cz-range::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
+  width: var(--thumb);
+  height: var(--thumb);
   border: 0;
   border-radius: 50%;
   background: var(--text);
@@ -4075,6 +4081,233 @@ svg.gem {
   .cz-reset-btn,
   .cz-btn.cz-save {
     flex: none;
+  }
+}
+
+/* Phones: everything around the describe box is kept small, and the box takes
+   whatever height is left. */
+@media (max-width: 839px), (max-height: 519px) {
+  .cz {
+    --thumb: 18px;
+  }
+
+  .sheet.page.cz {
+    top: max(12px, env(safe-area-inset-top, 0px));
+  }
+
+  .cz .grabber {
+    margin-top: 6px;
+  }
+
+  .cz-head {
+    height: 40px;
+    padding: 0 10px;
+  }
+
+  .cz-head h2 {
+    font-size: 16px;
+  }
+
+  .cz-head .nav-btn {
+    font-size: 15px;
+  }
+
+  .cz-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0 max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
+  }
+
+  .cz-say {
+    flex: 1 0 auto;
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+
+  .cz-well {
+    min-height: 160px;
+  }
+
+  .cz-text {
+    padding: 9px 12px;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .cz-note {
+    padding: 0 12px 8px;
+    line-height: 18px;
+  }
+
+  .cz-well-foot {
+    padding: 0 10px 10px;
+  }
+
+  .cz-picture {
+    height: 32px;
+    gap: 7px;
+    padding: 0 10px 0 7px;
+    font-size: 14px;
+  }
+
+  .cz-picture svg.i {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.7;
+  }
+
+  .cz-thumb {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cz-unpick {
+    width: 36px;
+    height: 32px;
+  }
+
+  .cz-unpick svg.i {
+    width: 16px;
+    height: 16px;
+  }
+
+  .cz-btn.btn-primary,
+  .cz-reset-btn {
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .cz-btn .cost svg.gem {
+    width: 18px;
+    height: 17px;
+  }
+
+  .cz-reset-btn {
+    gap: 7px;
+  }
+
+  .cz-reset-btn svg.i {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.7;
+  }
+
+  .cz-panel {
+    flex: none;
+    padding-top: 12px;
+  }
+
+  .cz-tab {
+    height: 36px;
+    font-size: 15px;
+  }
+
+  /* As tall as the longest tab, so the box above does not jump between tabs. */
+  .cz-rows {
+    min-height: 248px;
+    padding: 4px 2px 0;
+  }
+
+  .cz-rows.items {
+    padding-top: 2px;
+  }
+
+  .cz-row {
+    min-height: 50px;
+    padding-top: 4px;
+  }
+
+  .cz-name,
+  .cz-value {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .cz-range {
+    height: 28px;
+  }
+
+  .cz-row.beside {
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .cz-seg-btn {
+    flex-basis: 72px;
+    width: 72px;
+    height: 34px;
+    font-size: 14px;
+  }
+
+  .cz-undo svg.i {
+    width: 18px;
+    height: 18px;
+  }
+
+  .cz-swatch {
+    width: 64px;
+    height: 32px;
+  }
+
+  .cz-item {
+    gap: 10px;
+    min-height: 40px;
+  }
+
+  .cz-move,
+  .cz-switch {
+    height: 40px;
+    min-height: 0;
+  }
+
+  .cz-item > svg.i {
+    width: 18px;
+    height: 18px;
+  }
+
+  .cz .tg {
+    width: 42px;
+    height: 25px;
+  }
+
+  .cz .tg::after {
+    width: 21px;
+    height: 21px;
+  }
+
+  .cz .tg.on::after {
+    transform: translateX(17px);
+  }
+
+  .cz-foot {
+    gap: 8px;
+    padding: 8px 0 max(14px, env(safe-area-inset-bottom, 0px));
+  }
+
+  /* They look small but still take a thumb: the touch area reaches past the edge. */
+  .cz-tab,
+  .cz-picture,
+  .cz-unpick,
+  .cz-seg-btn,
+  .cz-btn.btn-primary,
+  .cz-reset-btn {
+    position: relative;
+  }
+
+  .cz-tab::after,
+  .cz-picture::after,
+  .cz-unpick::after,
+  .cz-seg-btn::after,
+  .cz-btn.btn-primary::after,
+  .cz-reset-btn::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  .cz-picture::after,
+  .cz-unpick::after {
+    inset: -6px -4px;
   }
 }
 
