@@ -28,7 +28,7 @@ export interface Character {
   greetings?: string[];
   /** Open each chat with a newly written line instead of a saved greeting. */
   aiGreeting?: boolean;
-  /** One of VOICES in lib/voice.ts. */
+  /** One of VOICES in data/voices.ts. */
   voiceId?: string;
   tags?: string[];
   isUserCreated?: boolean;
@@ -55,6 +55,13 @@ export interface ChatMessage {
   };
 }
 
+/** A background a chat can have, named after the place it shows. */
+export interface ChatPlace {
+  name: string;
+  /** An image or a video among the uploads on this device, its average colour, and its width over its height. */
+  picture: { id: string; tone: string; ratio?: number };
+}
+
 export interface ChatThread {
   id: string;
   title: string;
@@ -62,6 +69,10 @@ export interface ChatThread {
   characterIds: string[];
   avatars: string[];
   scene: string;
+  /** Its own backgrounds. Without any it has the one of its page. */
+  places?: ChatPlace[];
+  /** Which of them it is at. Missing for the first one. */
+  placeAt?: number;
   tagline?: string;
   messages: ChatMessage[];
   preview: string;

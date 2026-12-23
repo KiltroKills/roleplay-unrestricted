@@ -11,7 +11,7 @@ import { Icon, SilhouetteSvg } from './Icons';
 import { PhotoSource } from './PhotoSource';
 import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
-import { filmPhoto, readArt, type CharacterArt, type ReadArt } from '../lib/characterArt';
+import { makeArt, readArt, type Art, type ReadArt } from '../lib/art';
 import { cn } from '../lib/cn';
 import { focusWhenShown } from '../lib/dialog';
 import { pickMedia, useFileDrop } from '../lib/fileDrop';
@@ -67,7 +67,7 @@ export function AddCharacterFlow({
   onSaveCharacter,
   onPickExisting,
 }: AddCharacterFlowProps) {
-  const [art, setArt] = useState<CharacterArt | null>(null);
+  const [art, setArt] = useState<Art | null>(null);
   const [isReading, setIsReading] = useState(false);
   /** What is wrong with a photo or video, and the sheet that says so. */
   const [problem, setProblem] = useState<{ at: AddCharacterMode; text: string } | null>(null);
@@ -131,7 +131,7 @@ export function AddCharacterFlow({
     const run = ++reading.current;
     setProblem(null);
     setIsReading(true);
-    const read = await readArt(file);
+    const read = await readArt(file, 'character');
     if (run !== reading.current) return;
     if ('problem' in read) {
       setIsReading(false);
@@ -143,7 +143,9 @@ export function AddCharacterFlow({
   };
 
   // A photo or video can be dropped on any step before Generate, which takes reference photos.
-  useFileDrop(mode === 'closed' ? !!onDropOpen : mode !== 'generate', (files) => {
+  // While closed, what lands on the backgrounds of the New chat sheet is theirs.
+  useFileDrop(mode === 'closed' ? !!onDropOpen : mode !== 'generate', (files, at) => {
+    if (mode === 'closed' && at?.closest('.place-row')) return;
     if (mode === 'closed') onDropOpen?.();
     else if (mode === 'choose' || mode === 'existing') onModeChange('form');
     void takeFile(pickMedia(files));
@@ -400,9 +402,9 @@ export function AddCharacterFlow({
             ? {
                 make: async (reference, _description, signal) => {
                   // Without a reference it films the photo the form has.
-                  const photo = reference ?? art?.photo ?? drawPortrait(silhouette);
-                  if (!photo) throw new Error('nothing to film');
-                  return filmPhoto(photo, signal);
+                  const src = art?.photo ?? drawPortrait(silhouette);
+                  if (!reference && !src) throw new Error('nothing to film');
+                  return makeArt(reference ?? (src ? { src } : undefined), [], signal, 'character');
                 },
                 onVideo: (made) => {
                   wear(made);

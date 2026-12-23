@@ -1,5 +1,6 @@
 import type { AppState, Character, ChatThread, HomeTile } from '../types';
 import { formatTileLabel, sceneTitle } from './format';
+import { placesOf, type PlaceDraft } from './places';
 
 /** What Edit chat hands over when it is saved. */
 export interface ChatEdit {
@@ -9,6 +10,7 @@ export interface ChatEdit {
   wish: string;
   /** The page its tile is on. */
   pageId: string;
+  places: PlaceDraft[];
 }
 
 const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/)[0].trim();
@@ -29,6 +31,9 @@ export function chatName(chat: ChatThread, tiles: HomeTile[]): string {
 export function plainName(title: string): string {
   return title.replace(/"/g, '').trim();
 }
+
+/** A name that was typed, in the quotes it is shown in. */
+export const typedName = (name: string) => (name.startsWith('"') ? name : `"${name}"`);
 
 /** The name for a copy of a chat, numbered when there is a copy already. */
 export function copyName(name: string, taken: string[]): string {
@@ -55,7 +60,7 @@ const castOf = (ids: string[], known: Character[]) =>
 
 const allCharacters = (state: AppState) => [...state.characters, ...state.previousUploads];
 
-/** Saves the name, the cast and the wish of a chat, on its tile too. */
+/** Saves the name, the cast, the wish and the backgrounds of a chat, on its tile too. */
 export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppState {
   const chat = state.chats.find((c) => c.id === chatId);
   const { characters } = edit;
@@ -76,7 +81,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
     if (!isRenamed) return relabel(label, before, after);
     // Without a name a chat goes by its characters again.
     if (!typed) return formatTileLabel(after);
-    return typed.startsWith('"') ? typed : `"${typed}"`;
+    return typedName(typed);
   };
 
   const line = (now: string | undefined) => {
@@ -92,6 +97,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
     avatars: characters.slice(0, 2).map((c) => c.face),
     scene,
     tagline: line(chat.tagline),
+    ...placesOf(edit.places, chat.placeAt),
   };
   const editTile = (tile: HomeTile): HomeTile => {
     const label = nameFor(tile.label);

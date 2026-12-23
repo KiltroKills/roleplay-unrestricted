@@ -4,13 +4,14 @@ import type { DropPlace } from './ColourRows';
 import { Icon } from './Icons';
 import { ColourField, GradientEditor, Segments, Slider, UploadStrip } from './LookControls';
 import { FONTS, fontStack, getFont, previewStack } from '../data/fonts';
+import { isVideo, MEDIA_TYPES, takeUpload } from '../lib/art';
 import { cn } from '../lib/cn';
 import { pickMedia } from '../lib/fileDrop';
 import type { Live } from '../lib/live';
 import { firstGradient } from '../lib/looks';
 import { MAX_CORNER, OWN_RANGE, SAYS_LIMIT } from '../lib/own';
 import { SWAP_ICONS, type Part, type Piece } from '../lib/parts';
-import { removeUpload, takeUpload, useUploads, type Upload } from '../lib/uploads';
+import { removeUpload, useUploads } from '../lib/uploads';
 
 type Corners = [number, number, number, number];
 type SliderKey = keyof typeof OWN_RANGE;
@@ -195,13 +196,16 @@ function FillOptions({
     else if (last.current[next]) wear({ fill: last.current[next] });
   };
 
-  const takeFile = async (file: File, as: Upload['kind']) => {
+  /** Goes to Image or Video, whichever the file is. */
+  const takeFile = async (file: File) => {
     const thisVisit = visit.current;
+    setProblem('');
+    setAhead(isVideo(file) ? 'video' : 'image');
     setIsBusy(true);
-    const { upload, problem: trouble = '' } = await takeUpload(file, as);
+    const { upload, problem: trouble = '' } = await takeUpload(file);
     setIsBusy(false);
     if (thisVisit !== visit.current) return;
-    if (upload) wear({ fill: { kind: as, id: upload.id, tone: upload.tone } });
+    if (upload) wear({ fill: { kind: upload.kind, id: upload.id, tone: upload.tone } });
     setProblem(trouble);
   };
 
@@ -210,11 +214,7 @@ function FillOptions({
   useEffect(() => {
     if (!isFile) return;
     dropPlace.current = (files) => {
-      if (isBusy) return;
-      const file = pickMedia(files);
-      const as = file.type.startsWith('video/') ? 'video' : 'image';
-      setAhead(as);
-      void takeFile(file, as);
+      if (!isBusy) void takeFile(pickMedia(files));
     };
     return () => {
       dropPlace.current = null;
@@ -244,19 +244,19 @@ function FillOptions({
           <input
             ref={input}
             type="file"
-            accept={`${kind}/*`}
+            accept={MEDIA_TYPES}
             className="sr-only"
-            aria-label={kind === 'image' ? 'Upload an image' : 'Upload a video'}
+            aria-label="Upload an image or a video"
             tabIndex={-1}
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
-              if (file) void takeFile(file, kind);
+              if (file) void takeFile(file);
             }}
           />
           <UploadStrip
             kind={kind}
-            uploads={uploads.filter((u) => u.kind === kind && !u.isCharacter)}
+            uploads={uploads.filter((u) => u.kind === kind && !u.isCharacter && !u.isPlace)}
             pickedId={fill && fill.kind !== 'gradient' ? fill.id : undefined}
             busy={isBusy}
             canRemove={(id) => !isKept(id)}

@@ -6,6 +6,9 @@ import './styles/app.css';
 import './styles/looks.css';
 import './styles/pick.css';
 import { App } from './App';
+import { moveToLatestVersion } from './lib/latestVersion';
+
+void moveToLatestVersion();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

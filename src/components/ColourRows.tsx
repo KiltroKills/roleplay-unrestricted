@@ -11,13 +11,14 @@ import {
 } from './LookPreviews';
 import { Icon } from './Icons';
 import { fontStack, getFont } from '../data/fonts';
+import { isVideo, MEDIA_TYPES, takeUpload } from '../lib/art';
 import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
 import { pickMedia } from '../lib/fileDrop';
 import { CHAT_PARTS, fillCss, firstGradient, levelOf, lookVars, optionOf, PARTS } from '../lib/looks';
 import { usesUpload, withoutUpload } from '../lib/own';
 import { resolveColors } from '../lib/theme';
-import { findUpload, removeUpload, takeUpload, useUploads, type Upload } from '../lib/uploads';
+import { findUpload, removeUpload, useUploads, type Upload } from '../lib/uploads';
 
 type Kind = 'colour' | Fill['kind'];
 
@@ -105,8 +106,7 @@ export function ColourRows({
   const [kinds, setKinds] = useState<Partial<Record<LookPart, Kind>>>({});
   const [busyPart, setBusyPart] = useState<LookPart | null>(null);
   const [problem, setProblem] = useState('');
-  const imageInput = useRef<HTMLInputElement>(null);
-  const videoInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   /** The part a chosen file is for. */
   const target = useRef<LookPart>('background');
   /** The last fill of each kind, to come back to when switching around. */
@@ -179,25 +179,21 @@ export function ColourRows({
     }
   };
 
-  const chooseFile = (part: LookPart, kind: 'image' | 'video') => {
+  const chooseFile = (part: LookPart) => {
     setProblem('');
     target.current = part;
-    (kind === 'image' ? imageInput : videoInput).current?.click();
+    fileInput.current?.click();
   };
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>, kind: 'image' | 'video') => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (file) void takeFile(target.current, kind, file);
-  };
-
-  const takeFile = async (part: LookPart, kind: 'image' | 'video', file: File) => {
+  /** Goes to Image or Video, whichever the file is. */
+  const takeFile = async (part: LookPart, file: File) => {
     const thisVisit = visit.current;
+    handleKind(part, isVideo(file) ? 'video' : 'image');
     setBusyPart(part);
-    const { upload, problem: trouble = '' } = await takeUpload(file, kind);
+    const { upload, problem: trouble = '' } = await takeUpload(file);
     setBusyPart(null);
     if (thisVisit !== visit.current) return;
-    if (upload) wear(part, { kind, id: upload.id, tone: upload.tone });
+    if (upload) wear(part, { kind: upload.kind, id: upload.id, tone: upload.tone });
     setProblem(trouble);
   };
 
@@ -208,10 +204,7 @@ export function ColourRows({
       openPart && (only || isFile)
         ? (files) => {
             if (busyPart) return;
-            const file = pickMedia(files);
-            const kind = file.type.startsWith('video/') ? 'video' : 'image';
-            handleKind(openPart, kind);
-            void takeFile(openPart, kind, file);
+            void takeFile(openPart, pickMedia(files));
           }
         : null;
     return () => {
@@ -254,7 +247,7 @@ export function ColourRows({
     const isBox = CHAT_PARTS.includes(part);
     const hasRim = isBox && ['line', 'glow'].includes(optionOf(part, look, 'edge'));
     const isFile = kind === 'image' || kind === 'video';
-    const files = uploads.filter((u) => u.kind === kind && !u.isCharacter);
+    const files = uploads.filter((u) => u.kind === kind && !u.isCharacter && !u.isPlace);
 
     const strip = isFile && (
       <UploadStrip
@@ -264,7 +257,7 @@ export function ColourRows({
         picture={picture}
         busy={busyPart === part}
         canRemove={(id) => !isSavedLook(id)}
-        onUpload={() => chooseFile(part, kind)}
+        onUpload={() => chooseFile(part)}
         onGenerate={
           part === 'background' && (kind === 'image' || canMakeClips) ? () => onGenerateBackground(kind) : undefined
         }
@@ -287,7 +280,7 @@ export function ColourRows({
         {part === 'background' && kind !== 'colour' && isWorn && (
           <BackgroundPreview
             theme={draft}
-            onReplace={isFile ? () => chooseFile(part, kind) : undefined}
+            onReplace={isFile ? () => chooseFile(part) : undefined}
             onRemove={() => handleKind(part, 'colour')}
           />
         )}
@@ -402,22 +395,17 @@ export function ColourRows({
   return (
     <>
       <input
-        ref={imageInput}
+        ref={fileInput}
         type="file"
-        accept="image/*"
+        accept={MEDIA_TYPES}
         className="sr-only"
-        aria-label="Upload an image"
+        aria-label="Upload an image or a video"
         tabIndex={-1}
-        onChange={(e) => handleFile(e, 'image')}
-      />
-      <input
-        ref={videoInput}
-        type="file"
-        accept="video/*"
-        className="sr-only"
-        aria-label="Upload a video"
-        tabIndex={-1}
-        onChange={(e) => handleFile(e, 'video')}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void takeFile(target.current, file);
+        }}
       />
       {(only ? [only] : parts).map((part) => {
         const label = LABELS[part];

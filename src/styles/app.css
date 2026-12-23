@@ -2166,6 +2166,21 @@ svg.gem {
   height: 18px;
 }
 
+.m-wait {
+  margin: 6px 0 0;
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(18px * var(--text-scale));
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The face and the button stay beside the bubble while the line is under it. */
+.m:has(.m-wait) > .av,
+.m:has(.m-wait) > .m-say {
+  margin-bottom: calc(6px + 18px * var(--text-scale));
+}
+
 .typing .bubble {
   display: flex;
   gap: 5px;
@@ -2789,6 +2804,18 @@ svg.gem {
   display: block;
 }
 
+/* A photo of a place keeps its own shape. */
+.char-card.whole {
+  width: auto;
+  max-width: 100%;
+}
+
+.char-card.whole img {
+  position: static;
+  width: auto;
+  max-width: 100%;
+}
+
 .char-card .nm {
   position: absolute;
   left: 0;
@@ -2816,6 +2843,20 @@ svg.gem {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* On the still of a video, which looks like a photo. */
+.is-video {
+  position: absolute;
+  left: 7px;
+  bottom: 5px;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.is-video svg.i {
+  width: 18px;
+  height: 18px;
 }
 
 .char-remove svg.i {
@@ -2849,6 +2890,72 @@ svg.gem {
 
 .field-textarea.short {
   height: 92px;
+}
+
+/* New chat: a lower box, so the backgrounds fit above the button. */
+.field-textarea.nc-scene {
+  height: 68px;
+}
+
+/* A chat's backgrounds: each in the shape of its own picture, all equally high. */
+.place-row {
+  --place-h: 93px;
+  row-gap: 18px;
+  margin-top: 0;
+  padding-bottom: 0;
+}
+
+.place {
+  flex: none;
+  min-width: 108px;
+  max-width: 100%;
+}
+
+.place-pic {
+  width: calc(var(--place-h) * var(--ratio));
+  max-width: 100%;
+  height: var(--place-h);
+  margin: 0 auto;
+}
+
+.place-change {
+  position: absolute;
+  inset: 0;
+}
+
+.place-pic .sil :is(img, video) {
+  object-position: center;
+}
+
+.place-pic .char-remove {
+  z-index: 2;
+}
+
+.place-pic .char-remove::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.place .field-input {
+  width: 0;
+  min-width: 100%;
+  height: 36px;
+  margin-top: 16px;
+  padding: 7px 10px;
+  font-size: calc(14px * var(--text-scale));
+}
+
+.place-add {
+  width: 124px;
+  height: var(--place-h);
+  flex: none;
+}
+
+/* Its shapes overlap, so the drawing is faded as a whole. */
+.place-add .sil svg {
+  color: var(--text);
+  opacity: 0.26;
 }
 
 .field-input::placeholder,
@@ -2906,6 +3013,11 @@ svg.gem {
 .btn-primary .cost svg.gem {
   width: 17px;
   height: 16px;
+}
+
+.btn-primary .with-cost {
+  display: inline-flex;
+  align-items: center;
 }
 
 .btn-primary .ok {
@@ -3470,8 +3582,22 @@ svg.gem {
   background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
-.cv-list {
+.cv-group {
   flex: none;
+  margin-bottom: 14px;
+}
+
+.cv-group h3 {
+  font-weight: 400;
+}
+
+.cv-play .spin,
+.m-say .spin {
+  width: 18px;
+  height: 18px;
+}
+
+.cv-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -4000,6 +4126,10 @@ svg.gem {
 
 .ec-add b {
   margin-top: 10px;
+}
+
+.ec-body .place-row {
+  margin-bottom: 30px;
 }
 
 .field-textarea.ec-wish {
@@ -6019,6 +6149,15 @@ svg.gem {
     transition-delay: 0s, 0s, 0s;
   }
 
+  /* Solid from the start, so New chat never shows through it. */
+  .sheet[data-slot^="place-"] {
+    opacity: 1;
+  }
+
+  .sheet[data-slot^="place-"]:not(.open) {
+    transition: none;
+  }
+
   .sheet.page {
     top: 50%;
     bottom: auto;
@@ -6101,6 +6240,11 @@ svg.gem {
   .field-input,
   .field-textarea {
     font-size: max(16px, 1em);
+  }
+
+  .place .field-input {
+    height: 44px;
+    font-size: 16px;
   }
 }
 

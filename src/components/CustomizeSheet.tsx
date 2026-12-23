@@ -8,6 +8,7 @@ import { PickLayer } from './PickLayer';
 import { PictureStrip, type Picture } from './PictureStrip';
 import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
+import { MEDIA_TYPES, readStill } from '../lib/art';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
 import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
@@ -16,7 +17,7 @@ import { moreGems } from '../lib/format';
 import { nextId } from '../lib/id';
 import { countOwn, withRowsLast } from '../lib/own';
 import type { PickPage } from '../lib/parts';
-import { readPhoto, readPixels } from '../lib/photo';
+import { readPixels } from '../lib/photo';
 import { colorsFromPixels } from '../lib/pictureColors';
 import {
   cleanTheme,
@@ -283,7 +284,7 @@ export function CustomizeSheet({
     // One at a time: a phone can run out of memory opening many photos at once.
     for (const file of files) {
       try {
-        const src = await readPhoto(file);
+        const src = await readStill(file);
         const pixels = await readPixels(src);
         if (thisVisit !== visit.current) return;
         setPictures((prev) => [...prev, { id: nextId(), src, pixels }]);
@@ -293,7 +294,7 @@ export function CustomizeSheet({
     }
     if (failed === 0 || thisVisit !== visit.current) return;
     const which = files.length === 1 ? 'That file' : `${failed} of ${files.length} files`;
-    setSpoken(`${which} could not be opened. Try a JPG or PNG.`);
+    setSpoken(`${which} could not be opened. Try a JPG, PNG or MP4.`);
   };
 
   // Dropped files go to the open colour row when it takes one, else they are pictures to take colours from.
@@ -587,15 +588,15 @@ export function CustomizeSheet({
                   onClick={() => pictureInputRef.current?.click()}
                 >
                   <Icon name="image" />
-                  Add image
+                  Add image or video
                 </button>
                 <input
                   ref={pictureInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={MEDIA_TYPES}
                   multiple
                   className="sr-only"
-                  aria-label="Upload images to take colours from"
+                  aria-label="Upload images or videos to take colours from"
                   tabIndex={-1}
                   onChange={(e) => {
                     const files = [...(e.target.files ?? [])];

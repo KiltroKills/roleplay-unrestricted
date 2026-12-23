@@ -1,5 +1,6 @@
 import type { AppState, HomePage, HomeTile, Theme } from '../types';
 import { FIRST_PAGE } from '../data/seed';
+import { chatPageLook } from './own';
 import { cleanTheme, isSameTheme, resolveColors } from './theme';
 
 /** Longest name a page takes. */
@@ -28,6 +29,10 @@ export function isPageChanged({ name, look, start }: PageDraft): boolean {
 
 const backgroundOf = ({ background, backgroundImage, looks }: Theme): Theme =>
   cleanTheme({ background, backgroundImage, looks: { background: looks?.background } });
+
+/** Whether a page has the same background, and the chats on it. */
+export const isSameBackground = (a: Theme, b: Theme): boolean =>
+  isSameTheme(backgroundOf(a), backgroundOf(b)) && JSON.stringify(chatPageLook(a)) === JSON.stringify(chatPageLook(b));
 
 /** What all pages have in common: a look without its background. */
 const sharedOf = (look: Theme): Theme =>

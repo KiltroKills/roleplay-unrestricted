@@ -4,9 +4,10 @@ import { changeSpeed, joinFrames } from './animated';
 import { BACKGROUND_SIDE, readPhoto, readPixels } from './photo';
 
 /**
- * The images and videos the visitor adds under Customize, and the videos of
- * their characters. They are far too big for localStorage, so they live in
- * IndexedDB on this device and the theme or the character only keeps their ids.
+ * The images and videos the visitor adds under Customize, the videos of their
+ * characters and the backgrounds of their chats. They are far too big for
+ * localStorage, so they live in IndexedDB on this device, and the theme, the
+ * character or the chat only keeps their ids.
  * Without IndexedDB they last until the page closes.
  */
 interface StoredUpload {
@@ -21,6 +22,8 @@ interface StoredUpload {
   moving?: Blob;
   /** A character's own video, which Customize does not offer. */
   isCharacter?: boolean;
+  /** A chat's background, which Customize does not offer either. */
+  isPlace?: boolean;
 }
 
 export interface Upload {
@@ -31,6 +34,7 @@ export interface Upload {
   video?: string;
   moving?: string;
   isCharacter?: boolean;
+  isPlace?: boolean;
 }
 
 export const MAX_VIDEO_MB = 80;
@@ -79,7 +83,7 @@ function publish(next: Upload[]) {
   listeners.forEach((listener) => listener());
 }
 
-function show({ id, kind, tone, still, video, moving, isCharacter }: StoredUpload): Upload {
+function show({ id, kind, tone, still, video, moving, isCharacter, isPlace }: StoredUpload): Upload {
   if (moving) movingBlobs.set(id, moving);
   return {
     id,
@@ -89,6 +93,7 @@ function show({ id, kind, tone, still, video, moving, isCharacter }: StoredUploa
     still: URL.createObjectURL(still),
     video: video && URL.createObjectURL(video),
     moving: moving && URL.createObjectURL(moving),
+    isPlace,
   };
 }
 
@@ -103,15 +108,15 @@ export function useUploads(): Upload[] {
 }
 
 /**
- * Reads the saved uploads once, when the app starts. A character's video that no
- * character has, from a form that was never saved, is deleted after a day: until
- * then the form can still be open in another tab.
+ * Reads the saved uploads once, when the app starts. A character's video or a chat's
+ * background that is not in use, from a form that was never saved, is deleted after
+ * a day: until then the form can still be open in another tab.
  */
-export async function loadUploads(characterVideoIds: Set<string>): Promise<void> {
+export async function loadUploads(usedIds: Set<string>): Promise<void> {
   const saved: StoredUpload[] = await inStore('readonly', (store) => store.getAll()).catch(() => []);
   const known = new Set(uploads.map((u) => u.id));
   const isLeftOver = (u: StoredUpload) =>
-    !!u.isCharacter && !characterVideoIds.has(u.id) && Date.now() - madeAt(u.id) > 24 * 60 * 60 * 1000;
+    !!(u.isCharacter || u.isPlace) && !usedIds.has(u.id) && Date.now() - madeAt(u.id) > 24 * 60 * 60 * 1000;
   for (const { id } of saved.filter(isLeftOver)) {
     void inStore('readwrite', (store) => store.delete(id)).catch(() => undefined);
   }
@@ -121,8 +126,10 @@ export async function loadUploads(characterVideoIds: Set<string>): Promise<void>
   if (added.length > 0) publish([...uploads, ...added.map(show)]);
 }
 
+export const uploadById = (id: string): Upload | undefined => uploads.find((u) => u.id === id);
+
 export function findUpload(fill: Fill | undefined): Upload | undefined {
-  return fill && fill.kind !== 'gradient' ? uploads.find((u) => u.id === fill.id) : undefined;
+  return fill && fill.kind !== 'gradient' ? uploadById(fill.id) : undefined;
 }
 
 /**
@@ -204,7 +211,7 @@ function isBlack(frame: HTMLCanvasElement): boolean {
 
 export type Clip = Pick<StoredUpload, 'still' | 'video' | 'moving'>;
 
-async function readVideo(file: File, wantsMoving: boolean): Promise<Clip> {
+export async function readVideo(file: File, wantsMoving: boolean): Promise<Clip> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   try {
@@ -259,33 +266,23 @@ export async function addUpload(file: File): Promise<{ upload: Upload; isKept: b
     : keep('image', { still: await (await fetch(await readPhoto(file, BACKGROUND_SIDE))).blob() });
 }
 
-/** Adds a file that was chosen as an image or as a video. What went wrong comes back as words to show. */
-export async function takeUpload(file: File, kind: Upload['kind']): Promise<{ upload?: Upload; problem?: string }> {
-  if (!file.type.startsWith(`${kind}/`)) {
-    return { problem: kind === 'image' ? 'That is not an image. Try a JPG or PNG.' : 'That is not a video. Try an MP4.' };
-  }
-  if (kind === 'video' && file.size > MAX_VIDEO_MB * 1024 * 1024) {
-    return { problem: `That video is over ${MAX_VIDEO_MB} MB. Try a shorter one.` };
-  }
-  try {
-    const { upload, isKept } = await addUpload(file);
-    return { upload, problem: isKept ? undefined : 'This browser has no room to keep it. It lasts until you close the page.' };
-  } catch {
-    return {
-      problem:
-        kind === 'image'
-          ? 'That image could not be opened. Try a JPG or PNG.'
-          : 'That video could not be opened. Try an MP4.',
-    };
-  }
-}
-
 /** Adds a video that was made here. */
 export const addClip = (clip: Clip) => keep('video', clip);
 
-/** Adds a character's video: a file, or one that was made here. Throws when it cannot be read. */
-export const addCharacterVideo = async (video: File | Clip) =>
-  keep('video', video instanceof File ? await readVideo(video, false) : video, true);
+/** Who an upload is for that Customize does not offer. */
+export type Owner = 'character' | 'place';
+
+/** Adds the video of a character or a chat's background: a file, or one that was made here. Throws when it cannot be read. */
+export const addVideoFor = async (owner: Owner, video: File | Clip) =>
+  keep(
+    'video',
+    video instanceof File ? await readVideo(video, false) : video,
+    owner === 'place' ? { isPlace: true } : { isCharacter: true },
+  );
+
+/** Adds the picture of a chat's background. */
+export const addPlacePicture = async (src: string) =>
+  keep('image', { still: await (await fetch(src)).blob() }, { isPlace: true });
 
 /** An id starts with the time it was made at, so ids sort by age. */
 const TIME_DIGITS = 8;
@@ -295,11 +292,11 @@ const madeAt = (id: string) => parseInt(id.slice(0, TIME_DIGITS), 36);
 async function keep(
   kind: Upload['kind'],
   read: Clip,
-  isCharacter?: boolean,
+  whose?: Pick<StoredUpload, 'isCharacter' | 'isPlace'>,
 ): Promise<{ upload: Upload; isKept: boolean }> {
   const url = URL.createObjectURL(read.still);
   const tone = await toneOf(url).finally(() => URL.revokeObjectURL(url));
-  const stored: StoredUpload = { id: newUploadId(), kind, tone, isCharacter, ...read };
+  const stored: StoredUpload = { id: newUploadId(), kind, tone, ...whose, ...read };
   const isKept = await inStore('readwrite', (store) => store.put(stored)).then(
     () => true,
     () => false,
