@@ -8,6 +8,7 @@ const SCROLL_SPEED = 10;
 
 interface Press {
   pointer: number;
+  /** It is dragged as soon as it moves. Otherwise it has to be held first, and moving scrolls. */
   isMouse: boolean;
   item: HTMLElement;
   start: { x: number; y: number };
@@ -22,9 +23,11 @@ interface Press {
 }
 
 interface MenuDragOptions {
-  /** The menu, which scrolls. */
+  /** The menu, or another place with lists in it, which scrolls. */
   root: RefObject<HTMLElement | null>;
   isOn: boolean;
+  /** What an item is dragged by, where it is not all of it. A finger does not have to hold it first. */
+  handle?: string;
   /** What of that list is on show, in its new order. */
   onMove: (list: string, order: string[], movedId: string) => void;
 }
@@ -35,7 +38,7 @@ export const inList = (list: string, id: string) => ({ 'data-list': list, 'data-
 const keyOf = (item: HTMLElement) => `${item.dataset.list}/${item.dataset.id}`;
 
 /**
- * Moves the parts of the menu up and down. A mouse drags one straight away, a
+ * Moves the parts of the menu up and down, and the greetings of a form. A mouse drags one straight away, a
  * finger after a short hold, so a swipe still scrolls. Shift and an arrow key do
  * the same one step at a time. Lists can be inside one another: a character moves
  * among the characters, and their title takes the whole list along.
@@ -245,11 +248,12 @@ export function useMenuDrag(options: MenuDragOptions) {
       onPointerDown(e: PointerEvent) {
         const item = itemAt(e.target);
         if (!options.isOn || !item || e.button !== 0 || !e.isPrimary || e.ctrlKey) return;
+        if (options.handle && !(e.target instanceof Element && e.target.closest(options.handle))) return;
         // What is typed in the search box can still be selected.
         if (e.target instanceof HTMLInputElement && e.target.value) return;
         letGo(false);
         const start = { x: e.clientX, y: e.clientY };
-        const isMouse = e.pointerType === 'mouse';
+        const isMouse = e.pointerType === 'mouse' || !!options.handle;
         press.current = {
           pointer: e.pointerId,
           isMouse,
@@ -280,6 +284,7 @@ export function useMenuDrag(options: MenuDragOptions) {
         const item = itemAt(e.target);
         if (!options.isOn || !step || !e.shiftKey || !item || press.current?.isLifted) return;
         if (e.target instanceof HTMLInputElement) return;
+        if (options.handle && !(e.target instanceof Element && e.target.closest(options.handle))) return;
         const list = listOf(item);
         const from = list.indexOf(item);
         if (!list[from + step]) return;

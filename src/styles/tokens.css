@@ -33,24 +33,30 @@
   --radius-pill: 9999px;
 }
 
-/* .default-look puts the app's own look back inside a themed app. */
+/* .default-look puts the app's own look back inside a themed app. An .area is what a page,
+   a tab or a chat fills: it starts from the same colours, and its own look sets the rest. */
 :root,
-.default-look {
+.default-look,
+.area {
   --bg: #000000;
-  --sidebar-bg: #0b0c0e;
   --surface: #1a1c20;
   --alert-bg: #2c2c2e;
   --text: #ffffff;
   --muted: #9c9fa9;
-  --menu-text: #ffffff;
-  --menu-muted: #9c9fa9;
   --card-text: #ffffff;
   --card-muted: #9c9fa9;
   --accent: #ffffff;
   --on-accent: #000000;
-  --pink: #f33289;
   --ring: #a7acb8;
   --danger: #ff7b72;
+}
+
+:root,
+.default-look {
+  --sidebar-bg: #0b0c0e;
+  --menu-text: #ffffff;
+  --menu-muted: #9c9fa9;
+  --pink: #f33289;
   --text-scale: 1;
   --text-weight: 400;
   --name-font: "Albert Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -104,6 +110,7 @@
 :root,
 .app-shell,
 .default-look,
+.area,
 .sidebar,
 .sheet,
 .alert-dialog,

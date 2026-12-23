@@ -15,6 +15,7 @@ import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 import { focusWhenShown } from '../lib/dialog';
 import { pickMedia, useFileDrop } from '../lib/fileDrop';
+import { textsOf } from '../lib/greetings';
 import { drawPortrait } from '../lib/photo';
 import { characterMatches } from '../lib/search';
 
@@ -137,14 +138,14 @@ export function AddCharacterFlow({
       form.say('Add a photo first.');
       return;
     }
-    const greetings = draft.greetings.map((g) => g.text.trim()).filter(Boolean);
+    const greetings = textsOf(draft.greetings);
     const fields = {
       name,
       photo,
       videoId: art?.videoId,
       persona: draft.description.trim() || plainPersona(name),
       tagline: draft.tagline.trim() || undefined,
-      greetings: greetings.length > 0 ? [...new Set(greetings)] : undefined,
+      greetings: greetings.length > 0 ? greetings : undefined,
       aiGreeting: draft.aiGreeting || undefined,
       voiceId: draft.voiceId,
       tags: draft.tags.length > 0 ? draft.tags : undefined,

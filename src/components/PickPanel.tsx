@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { Character, ChatBit, MenuPart, OwnLook, SavedLook, SilhouetteId, Theme } from '../types';
+import type { Character, ChatBit, MenuPart, OwnLook, SilhouetteId, Theme } from '../types';
 import { ColourRows, type DropPlace } from './ColourRows';
 import { Icon } from './Icons';
 import { Segments, Slider } from './LookControls';
-import { findLooks, LooksStrip } from './LooksStrip';
 import { OwnControls, Section } from './OwnControls';
 import { SearchField } from './SearchField';
 import { moveItem } from '../lib/arrange';
@@ -25,7 +24,7 @@ import {
   type Scope,
 } from '../lib/own';
 import { PARTS, PLACES, type Part, type Piece } from '../lib/parts';
-import { DEFAULT_MENU_ORDER, getDrawerParts, getMenuParts, listsOf, SIZE_RANGE } from '../lib/theme';
+import { DEFAULT_MENU_ORDER, getDrawerParts, getMenuParts, SIZE_RANGE } from '../lib/theme';
 
 /** What is being changed: a part, which one of it was pointed at, and how far the changes go. */
 export interface Picked {
@@ -63,14 +62,14 @@ interface PickPanelProps {
   isDesktop: boolean;
   draft: Theme;
   canSave: boolean;
-  looks: SavedLook[];
   steps: Steps;
   character?: Character;
   silhouette: SilhouetteId;
   visit: RefObject<number>;
   dropPlace: DropPlace;
   onChange: (update: (now: Theme) => Theme) => void;
-  onChangeLooks: (update: (looks: SavedLook[]) => SavedLook[]) => void;
+  /** The box to describe a style in, for under the search. */
+  describe: ReactNode;
   onPicked: (picked: Picked | null) => void;
   onOpen: (part: Part) => void;
   /** Outlines a part, or the ones a scope goes for, while the pointer is on its name. */
@@ -134,7 +133,7 @@ function CompareButton({ isOff, onCompare }: { isOff: boolean; onCompare: (isCom
 
 /* ---------- The list ---------- */
 
-function Everything({ isDesktop, draft, looks, onChange, onChangeLooks, onOpen, onPoint }: PickPanelProps) {
+function Everything({ isDesktop, draft, describe, onOpen, onPoint }: PickPanelProps) {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const isShown = (part: Part) =>
@@ -152,13 +151,8 @@ function Everything({ isDesktop, draft, looks, onChange, onChangeLooks, onOpen, 
       </div>
       <div className="pp-body">
         <SearchField className="pp-find" label="Find anything" value={query} onChange={setQuery} />
-        <LooksStrip
-          draft={draft}
-          q={q}
-          looks={looks}
-          onWear={(look) => onChange((now) => ({ ...look, ...listsOf(now) }))}
-          onChangeLooks={onChangeLooks}
-        />
+        {/* What is searched for comes right under the search. */}
+        {!q && describe}
         {places.map(({ place, parts }) => (
           <section key={place} className="pp-list" aria-label={place}>
             <h3>{place}</h3>
@@ -181,7 +175,7 @@ function Everything({ isDesktop, draft, looks, onChange, onChangeLooks, onOpen, 
             })}
           </section>
         ))}
-        {places.length === 0 && findLooks(looks, q).length === 0 && (
+        {places.length === 0 && (
           <div className="pp-none">
             <p>Nothing has that name.</p>
             <button type="button" className="pp-button" onClick={() => setQuery('')}>

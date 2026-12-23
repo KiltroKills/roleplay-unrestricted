@@ -212,7 +212,7 @@ function wordsStyle(look: OwnLook, part: Part, piece: Piece, moves: boolean): St
     style['font-style'] = look.form === 'italic' ? 'italic' : 'normal';
     style['text-transform'] = look.form === 'capitals' ? 'uppercase' : 'none';
   }
-  if (look.effect) Object.assign(style, effectStyle(look.effect, (look.strength ?? 50) / 100, tone));
+  if (look.effect) Object.assign(style, effectStyle(look.effect, (look.strength ?? 50) / 100, tone, !!paint || !!look.color));
   return style;
 }
 
@@ -275,13 +275,14 @@ function chatPageRules(theme: Theme): string {
   });
 }
 
-export function ownCss(theme: Theme, moves: boolean): string {
+/** `chat` is the look in the open chat, which leaves out the background all chats have when it has its own. */
+export function ownCss(theme: Theme, moves: boolean, chat: Theme): string {
   const places = Object.entries(theme.own ?? {}).flatMap(([key, look]) => {
     const place = readOwnKey(key);
     return place && place.part !== 'chat-page' ? [{ ...place, look }] : [];
   });
   return (
-    chatPageRules(theme) +
+    chatPageRules(chat) +
     places
       .sort((a, b) => rankOf(a) - rankOf(b))
       .map(({ look, at, inside, scope, state }) => {

@@ -1,7 +1,7 @@
 import type { AppState, Character, ChatMessage, ChatThread, GemPack, HomePage, SilhouetteId } from '../types';
 import { formatPreview } from '../lib/format';
 
-export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25 } as const;
+export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25, behavior: 5 } as const;
 
 /** Most characters one chat can have. Home tiles need a `.tile-col` layout in app.css for each number up to it. */
 export const MAX_CHAT_CHARACTERS = 16;
@@ -47,7 +47,7 @@ export const GEM_PACKS: GemPack[] = [
 export const LANGUAGES = ['English', 'Español', 'Français', 'Italiano', 'Deutsch', '日本語'] as const;
 
 /** The page a visitor starts with. It can be renamed and removed like any other. */
-export const FIRST_PAGE: HomePage = { id: 'home', name: 'Home', background: {} };
+export const FIRST_PAGE: HomePage = { id: 'home', name: 'Home' };
 
 export function createInitialState(): AppState {
   return {
@@ -64,9 +64,11 @@ export function createInitialState(): AppState {
   };
 }
 
+/** `isFresh` is for greetings that were just changed: they start over with the first. */
 export function getRestartMessagesForChat(
   chat: ChatThread,
   charactersById: Record<string, Character>,
+  isFresh = false,
 ): { messages: ChatThread['messages']; preview: string } {
   const chars = chat.characterIds
     .map((id) => charactersById[id])
@@ -75,8 +77,11 @@ export function getRestartMessagesForChat(
     return { messages: [], preview: 'Chat reset.' };
   }
   const stamp = Date.now();
-  if (chat.greeting !== undefined) {
-    const { greeting } = chat;
+  if (chat.greetings) {
+    // Restarting moves on to the greeting after the one the chat had.
+    const { greetings } = chat;
+    const last = isFresh ? -1 : greetings.indexOf(chat.messages[0]?.text);
+    const greeting = greetings[(last + 1) % greetings.length] ?? '';
     const opener = { id: `${chat.id}-r${stamp}-0`, role: 'character' as const, characterId: chars[0].id, text: greeting };
     return {
       messages: greeting ? [opener] : [],
@@ -205,9 +210,9 @@ export function anotherLine(chat: ChatThread, message: ChatMessage, char: Charac
   const written = asked
     ? repliesOf(char, asked.text ?? '', chat.characterIds.length > 1).lines
     : openingLines({ ...char, greetings: undefined, aiGreeting: true }, chat.scene, at > 0);
-  // Their saved greetings come round again too, and so does one that was typed for this chat.
-  const own = asked ? [] : [at === 0 ? chat.greeting : '', ...(char.greetings ?? [])].filter((line) => !!line);
-  const lines = [...new Set([...(own as string[]), ...written])];
+  // The greetings that were typed for this chat come round too, and so do the character's own.
+  const own = asked ? [] : [...((at === 0 && chat.greetings) || []), ...(char.greetings ?? [])];
+  const lines = [...new Set([...own, ...written])];
   const others = chat.messages.filter((m) => m.id !== message.id).map((m) => m.text);
   return freshLine(lines, lines.indexOf(message.text ?? '') + 1, [message.text, ...others]);
 }

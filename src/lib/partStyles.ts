@@ -100,7 +100,8 @@ function boxStyle(theme: Theme, part: LookPart, moves: boolean): Style {
 
 /* ---------- Names ---------- */
 
-export function effectStyle(effect: string, strength: number, tone: string): Style {
+/** Words without a colour of their own have the one of wherever they are, and so does their outline. */
+export function effectStyle(effect: string, strength: number, tone: string, hasOwnColor: boolean): Style {
   const dark = mix(tone, '#000000', 0.55);
   switch (effect) {
     case 'shadow':
@@ -118,7 +119,7 @@ export function effectStyle(effect: string, strength: number, tone: string): Sty
     case 'outline':
       return {
         '-webkit-text-fill-color': 'transparent',
-        '-webkit-text-stroke': `${0.015 + 0.05 * strength}em ${tone}`,
+        '-webkit-text-stroke': `${0.015 + 0.05 * strength}em ${hasOwnColor ? tone : 'currentColor'}`,
         'text-shadow': 'none',
       };
     default:
@@ -149,7 +150,7 @@ export function namesStyle(theme: Theme, moves: boolean): Style {
     Object.assign(style, { color, '-webkit-text-fill-color': color, '-webkit-text-stroke': '0', filter: 'none' });
   }
   const tone = lit(paint && fill ? toneOf(fill) : color);
-  Object.assign(style, effectStyle(effect, levelOf('names', look, 'strength') / 100, tone));
+  Object.assign(style, effectStyle(effect, levelOf('names', look, 'strength') / 100, tone, !!paint || !!theme.names));
   // The paint and the effect end where the words do.
   if (paint || effect !== 'none') Object.assign(style, { width: 'fit-content', 'max-width': '100%' });
 
@@ -218,13 +219,14 @@ function chatSizes({ messageSize, messageWidth, messageGap, faceSize, faceShape,
   return css;
 }
 
-export function themeCss(theme: Theme, moves: boolean): string {
+/** `chat` is the look in the open chat, whose boxes stand on its own background. */
+export function themeCss(theme: Theme, moves: boolean, chat: Theme): string {
   let css = menuRules(theme) + chatSizes(theme);
   if (theme.names || theme.looks?.names) css += namesRules(theme, moves);
   for (const part of CHAT_PARTS) {
     if (!theme[part] && !theme.looks?.[part]) continue;
     const where = WHERE[part as keyof typeof WHERE];
-    const style = boxStyle(theme, part, moves);
+    const style = boxStyle(chat, part, moves);
     css += rule(where, style);
     // An edge takes the place of the line that shows where the cursor is.
     if (part === 'composer' && style['box-shadow']) {

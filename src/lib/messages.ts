@@ -1,5 +1,5 @@
 import type { AppState, Character, ChatMessage, ChatThread } from '../types';
-import { allCharacters, castOf, chatTagline, copyName, openerOf, withGreeting } from './cast';
+import { allCharacters, castOf, chatTagline, copyName, openerOf, withOpening } from './cast';
 import { settleChat } from './chats';
 import { formatPreview } from './format';
 import { memoriesWith, rememberAgain } from './memories';
@@ -63,6 +63,10 @@ export const removeMessage = (state: AppState, chatId: string, messageId: string
     withOnly(chat, chat.messages.filter((m) => m.id !== messageId), allCharacters(state)),
   );
 
+/** A chat's greetings once the one it opened with reads like this. Another line it opened with is none of them. */
+const greetingsWith = ({ greetings }: ChatThread, was: string | undefined, text: string): string[] =>
+  greetings ? [...new Set(greetings.map((g) => (g === was ? text : g)))] : [text];
+
 /** Another text for a message, and for the scene above it where it is the first one. */
 export function editMessage(
   state: AppState,
@@ -77,11 +81,11 @@ export function editMessage(
   if (!chat || !before || !text) return state;
   const characters = allCharacters(state);
 
-  // The first line is the greeting too, which Edit chat shows and a restart goes back to.
-  const isGreeting = chat.greeting !== '' && openerOf(chat)?.id === messageId;
+  // The first line is one of the greetings too, which Edit chat shows and a reset goes through.
+  const isGreeting = chat.greetings?.length !== 0 && openerOf(chat)?.id === messageId;
   const after = { ...before, text };
   const changed = isGreeting
-    ? withGreeting(chat, text, characters)
+    ? { ...withOpening(chat, text, characters), greetings: greetingsWith(chat, before.text, text) }
     : { ...chat, messages: chat.messages.map((m) => (m.id === messageId ? after : m)) };
 
   const nextScene = scene?.trim() ?? chat.scene;

@@ -162,7 +162,7 @@ export const PARTS: Part[] = [
     sizes: 'block',
   }),
 
-  home('page', 'Page background', '.home-layer, .tab-layer', [], { row: 'background', stays: true }),
+  home('page', 'App background', '.home-layer, .tab-layer', [], { row: 'background', stays: true }),
   home('gems', 'Gem counter', '.gems', [box('Box'), words('Number', '.gem-count'), picture('Heart', 'svg.gem', { id: 'heart' }), icon('Plus', '.gem-plus svg.i')], { isPressed: true, page: undefined }),
   home('search', 'Search bar', '.home-layer .search', [box('Box'), words('Words', '.search-input::placeholder', { says: true, isPlain: true }), icon('Icon', ':scope > svg.i', { swaps: true })], {
     likes: [LIKES.searches],
@@ -282,7 +282,7 @@ export const PARTS: Part[] = [
   editChat('window-row', 'Rows in a window', '.ec-row', [box('Row'), words('Words', 'span'), icon('Icon', 'svg.i')], { isPressed: true, sizes: 'block' }),
   newCharacter('form-tab', 'Tabs in New character', '.cf-tab', [box('Tab'), words('Words')], { isPressed: true, open: '.on', stays: true }),
   newCharacter('form-title', 'Titles above typing boxes', '.cf-head', [words('Words', ':is(label, span:first-child)'), words('Count', '.cf-count', { id: 'count', ...DIRECT })]),
-  newCharacter('form-row', 'Rows in New character', '.cf-row', [box('Row'), words('Words', 'span:not(.tg)'), icon('Icon', 'svg.i'), box('Switch', '.tg.on', { id: 'switch', ...DIRECT })], { isPressed: true, sizes: 'block', stays: true }),
+  newCharacter('form-row', 'Rows in a form', '.cf-row', [box('Row'), words('Words', 'span:not(.tg)'), icon('Icon', 'svg.i'), box('Switch', '.tg.on', { id: 'switch', ...DIRECT })], { isPressed: true, sizes: 'block', stays: true }),
   newCharacter('form-hint', 'Hints in New character', '.cf-hint', [words('Words')]),
   newCharacter('form-tag', 'Tags', '.cf-tags button', [box('Tag'), words('Words'), icon('Icon', 'svg.i')], { isPressed: true, sizes: 'text', stays: true }),
   getGems('gems-title', 'Get gems heading', '.shop-head', [words('Title', 'h2'), words('Words', 'p', { id: 'body', ...DIRECT }), picture('Heart', 'svg.gem', { id: 'heart', ...DIRECT })]),

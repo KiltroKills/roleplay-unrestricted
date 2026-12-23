@@ -1,80 +1,97 @@
-import type { AppState, ChatThread, HomePage, HomeTile, Theme } from '../types';
+import type { AppState, ChatThread, HomePage, HomeTile, TabId, Theme } from '../types';
 import { FIRST_PAGE } from '../data/seed';
-import { chatPageLook, withoutPicksFor, type Scope } from './own';
+import { withoutPicksFor, type Scope } from './own';
 import { cleanTheme, isSameTheme, resolveColors } from './theme';
 
 /** Longest name a page takes. */
 export const PAGE_NAME_LIMIT = 24;
 
-/** What the page dialog is filling in, and what it started from. */
+/** Something in the main area that can have a background of its own: a page of Home by its id, or a tab. */
+export type Spot = string;
+
+const TAB = 'tab:';
+/** Home itself only counts while it has no page. */
+export const tabSpot = (tab: TabId): Spot => `${TAB}${tab}`;
+const tabAt = (spot: Spot): TabId | undefined => (spot.startsWith(TAB) ? (spot.slice(TAB.length) as TabId) : undefined);
+
+/** What a page's dialog is filling in, and what it started from. */
 export interface PageDraft {
-  id: string;
+  /** The page. While only a background is changed it can be a tab too. */
+  id: Spot;
   isNew: boolean;
   name: string;
-  /** The whole look with this page's background in it. Only the background is kept. */
+  /** The whole look with this background in it. Only the background is kept. */
   look: Theme;
-  start: { name: string; look: Theme };
+  /** It has a background of its own, and does not go along with the app's. */
+  isOwn: boolean;
+  /** Opened by a right click, for the background alone. */
+  isBackgroundOnly?: boolean;
+  start: { name: string; look: Theme; isOwn: boolean };
 }
 
 export function draftPage(page: Omit<PageDraft, 'start'>): PageDraft {
-  const { name, look } = page;
-  return { ...page, start: { name, look } };
+  const { name, look, isOwn } = page;
+  return { ...page, start: { name, look, isOwn } };
 }
 
-export function isPageChanged({ name, look, start }: PageDraft): boolean {
-  return name.trim() !== start.name || !isSameTheme(look, start.look);
+export function isPageChanged({ name, look, isOwn, start }: PageDraft): boolean {
+  return name.trim() !== start.name || isOwn !== start.isOwn || !isSameTheme(look, start.look);
 }
+
+/** The draft with another background, which is its own from then on. */
+export const withDraftLook = (draft: PageDraft, update: (now: Theme) => Theme): PageDraft => ({
+  ...draft,
+  look: update(draft.look),
+  isOwn: true,
+});
 
 /* ---------- Background ---------- */
 
-const backgroundOf = ({ background, backgroundImage, looks }: Theme): Theme =>
+export const backgroundOf = ({ background, backgroundImage, looks }: Theme): Theme =>
   cleanTheme({ background, backgroundImage, looks: { background: looks?.background } });
 
-/** Whether a page has the same background, and the chats on it. */
-export const isSameBackground = (a: Theme, b: Theme): boolean =>
-  isSameTheme(backgroundOf(a), backgroundOf(b)) && JSON.stringify(chatPageLook(a)) === JSON.stringify(chatPageLook(b));
-
-/** What all pages have in common: a look without its background. */
-const sharedOf = (look: Theme): Theme =>
-  cleanTheme(
-    { ...look, background: undefined, backgroundImage: undefined, looks: { ...look.looks, background: undefined } },
-    true,
-  );
+export const isSameBackground = (a: Theme, b: Theme): boolean => isSameTheme(backgroundOf(a), backgroundOf(b));
 
 /** The page with this id, else the first one, else a blank stand-in for when there is none. */
-export function pageOf(
-  { pages, blankBackground }: Pick<AppState, 'pages' | 'blankBackground'>,
-  pageId: string | undefined,
-): HomePage {
-  return pages.find((p) => p.id === pageId) ?? pages[0] ?? { id: '', name: '', background: blankBackground ?? {} };
+export const pageOf = (pages: HomePage[], pageId: string | undefined): HomePage =>
+  pages.find((p) => p.id === pageId) ?? pages[0] ?? { id: '', name: '' };
+
+/** The background of its own that a page or a tab has. */
+export function ownBackground({ pages, tabBackgrounds }: Pick<AppState, 'pages' | 'tabBackgrounds'>, spot: Spot): Theme | undefined {
+  const tab = tabAt(spot);
+  return tab ? tabBackgrounds?.[tab] : pages.find((p) => p.id === spot)?.background;
 }
 
-/** The look all pages share, with this page's background. */
-export function wearPage(shared: Theme, { background: own }: Pick<HomePage, 'background'>): Theme {
+/** Gives a page or a tab a background of its own. Without one it has the app's again. */
+export function withOwnBackground(state: AppState, spot: Spot, background: Theme | undefined): AppState {
+  const tab = tabAt(spot);
+  if (tab) return { ...state, tabBackgrounds: { ...state.tabBackgrounds, [tab]: background } };
+  return { ...state, pages: state.pages.map((p) => (p.id === spot ? { ...p, background } : p)) };
+}
+
+/** The look of the app with another background, where there is one. */
+export function wearBackground(app: Theme, own: Theme | undefined): Theme {
+  if (!own) return app;
   const { background, backgroundImage, looks } = own;
-  return cleanTheme({ ...shared, background, backgroundImage, looks: { ...shared.looks, background: looks?.background } });
+  return cleanTheme({ ...app, background, backgroundImage, looks: { ...app.looks, background: looks?.background } });
 }
 
-/** Saves a look picked on a page: its background stays there, the rest is for all of them. */
-export function saveLook(state: AppState, pageId: string, look: Theme): AppState {
-  const page = pageOf(state, pageId);
-  if (page.id !== pageId) return state;
+/**
+ * Saves the look of the whole app. A new background is also what the page or tab it was
+ * picked on shows from then on. The others keep what they have of their own.
+ */
+export function saveLook(state: AppState, look: Theme, front?: Spot): AppState {
   const shared = state.theme ?? {};
   const rest: Theme = { ...look };
-  // A look leaves out colours that follow from its background, which another page does
-  // not have. So what did not change here stays as it was picked.
-  const before = resolveColors(wearPage(shared, page));
+  // A look leaves out colours that follow from its background, and pages and chats can
+  // have another. So what did not change here stays as it was picked.
+  const before = resolveColors(shared);
   const now = resolveColors(look);
   for (const key of ['menu', 'cards', 'text', 'buttons'] as const) {
     if (now[key] === before[key]) rest[key] = shared[key];
   }
-  return {
-    ...state,
-    theme: sharedOf(rest),
-    ...(state.pages.length > 0
-      ? { pages: state.pages.map((p) => (p === page ? { ...p, background: backgroundOf(look) } : p)) }
-      : { blankBackground: backgroundOf(look) }),
-  };
+  const saved = { ...state, theme: cleanTheme(rest, true) };
+  return front && !isSameBackground(look, shared) ? withOwnBackground(saved, front, undefined) : saved;
 }
 
 /* ---------- Pages and what is on them ---------- */
@@ -89,10 +106,12 @@ export function savePage(state: AppState, draft: PageDraft): AppState {
   const { id } = draft;
   const { pages } = state;
   const name = draft.name.trim();
-  const background = backgroundOf(draft.look);
+  const background = draft.isOwn ? backgroundOf(draft.look) : undefined;
+  if (draft.isBackgroundOnly) return withOwnBackground(state, id, background);
   return {
     ...state,
-    blankBackground: undefined,
+    // Home has a page now, which keeps its background.
+    tabBackgrounds: { ...state.tabBackgrounds, home: undefined },
     tiles: pages.length > 0 ? state.tiles : state.tiles.map((t) => ({ ...t, pageId: id })),
     pages: pages.some((p) => p.id === id)
       ? pages.map((p) => (p.id === id ? { ...p, name, background } : p))
@@ -100,10 +119,9 @@ export function savePage(state: AppState, draft: PageDraft): AppState {
   };
 }
 
-/** The look in use and the ones that were kept, without what was picked for these alone. */
-export const forgetPicks = ({ theme, savedLooks }: AppState, scopes: Scope[]): Pick<AppState, 'theme' | 'savedLooks'> => ({
+/** The look in use, without what was picked for these alone. */
+export const forgetPicks = ({ theme }: AppState, scopes: Scope[]): Pick<AppState, 'theme'> => ({
   theme: theme && withoutPicksFor(theme, scopes),
-  savedLooks: savedLooks?.map((l) => ({ ...l, look: withoutPicksFor(l.look, scopes) })),
 });
 
 /** The same for the messages of a chat, and for its tile and its rows in the lists once it is gone itself. */
@@ -141,27 +159,40 @@ export function arrangeTiles(tiles: HomeTile[], order: string[]): HomeTile[] {
 
 /**
  * Makes saved pages safe to use. A tile whose page is gone shows on the first one.
- * Home was once apart from the pages: it had a name of its own, and wore the
- * background of the whole app. `isHomeApart` puts it among them.
+ * Home was once apart from the pages, with a name of its own: `isHomeApart` puts it
+ * among them. Later the background of the open page was behind the whole app, and every
+ * page had one: `isSpread` leaves those on their pages, and the rest to the app.
  */
-export function cleanPages(saved: AppState, isHomeApart: boolean): AppState {
-  const { home, ...state } = saved as AppState & { home?: { name?: unknown } };
-  const appBackground = backgroundOf(state.theme ?? {});
+export function cleanPages(saved: AppState, { isHomeApart, isSpread }: { isHomeApart: boolean; isSpread: boolean }): AppState {
+  const { home, blankBackground, ...state } = saved as AppState & { home?: { name?: unknown }; blankBackground?: Theme };
+  const clean = (background: Theme | undefined): Theme | undefined => {
+    if (!background || typeof background !== 'object') return undefined;
+    const own = backgroundOf(background);
+    // An empty one is black. Before, that was a page nobody had given a background.
+    return isSpread && Object.keys(own).length === 0 ? undefined : own;
+  };
   const known = (Array.isArray(state.pages) ? state.pages : []).flatMap((p: Partial<HomePage> | null) =>
     typeof p?.id === 'string' && typeof p.name === 'string'
-      ? [{ id: p.id, name: p.name, background: p.background ? cleanTheme(p.background) : appBackground }]
+      ? [{ id: p.id, name: p.name, background: clean(p.background) }]
       : [],
   );
   const homeName = typeof home?.name === 'string' ? home.name.slice(0, PAGE_NAME_LIMIT) : '';
-  const first: HomePage = { ...FIRST_PAGE, name: homeName || FIRST_PAGE.name, background: appBackground };
+  const first: HomePage = { ...FIRST_PAGE, name: homeName || FIRST_PAGE.name };
   const isWithout = Array.isArray(state.pages) && state.pages.length === 0;
   const pages = isHomeApart || (known.length === 0 && !isWithout) ? [first, ...known] : known;
   const ids = new Set(pages.map((p) => p.id));
+  const { chat, profile, shop, settings } = state.tabBackgrounds ?? {};
   return {
     ...state,
-    theme: state.theme && sharedOf(state.theme),
+    theme: state.theme && cleanTheme(state.theme, true),
     pages,
-    blankBackground: state.blankBackground && backgroundOf(state.blankBackground),
+    tabBackgrounds: {
+      home: pages.length > 0 ? undefined : clean(state.tabBackgrounds?.home ?? blankBackground),
+      chat: clean(chat),
+      profile: clean(profile),
+      shop: clean(shop),
+      settings: clean(settings),
+    },
     tiles: state.tiles.map((t) => (ids.has(t.pageId) || pages.length === 0 ? t : { ...t, pageId: pages[0].id })),
   };
 }

@@ -1,18 +1,17 @@
 import type { AppState, Character } from '../types';
 import { createInitialState } from '../data/seed';
 import { allCharacters, withoutLeftOvers } from './cast';
-import { settleChat, withBehavior, withTime } from './chats';
+import { settleChat, withBehavior, withGreetings, withTime } from './chats';
 import { formatTileLabel } from './format';
 import { withMemories } from './memories';
 import { withNamesApart } from './looks';
 import { cleanPages } from './pages';
 import { withPlaceLooks } from './places';
-import { cleanSavedLooks } from './theme';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
 /** Raise this whenever saved state from an older version needs cleaning up on load. */
-const SEED_VERSION = 7;
+const SEED_VERSION = 8;
 /** From this one on, the built-in characters are gone. */
 const NO_BUILT_INS = 4;
 /** From this one on, names have a look of their own. */
@@ -21,6 +20,8 @@ const NAMES_APART = 5;
 const HOME_IS_A_PAGE = 6;
 /** From this one on, a chat's backgrounds can be a colour or a gradient too. */
 const PLACES_HAVE_LOOKS = 7;
+/** From this one on, a page's background is on that page alone, and the app has one too. */
+const PAGES_STAND_ALONE = 8;
 
 /** Chats started without a scene used to be saved with this one, about two built-in characters. */
 const BUILT_IN_SCENE = 'Summer party at a cliffside villa in Positano.';
@@ -156,13 +157,13 @@ export function loadState(): AppState {
     const version = parsed.seedVersion ?? 1;
     const state = removeBuiltInCharacters(parsed);
     const chats = state.chats
-      .map((c) => withMemories(withBehavior(withTime(c, state.characters))))
+      .map((c) => withMemories(withGreetings(withBehavior(withTime(c, state.characters)))))
       .map((c) => (version < PLACES_HAVE_LOOKS ? withPlaceLooks(c) : c));
-    // Cleaned with the pages, which take the background out of it.
+    // Cleaned with the pages.
     const theme = version < NAMES_APART ? (withNamesApart(state.theme) as AppState['theme']) : state.theme;
     return cleanPages(
-      withoutLeftOvers({ ...state, personas: state.personas ?? [], chats, theme, savedLooks: cleanSavedLooks(state.savedLooks) }),
-      version < HOME_IS_A_PAGE,
+      withoutLeftOvers({ ...state, personas: state.personas ?? [], chats, theme }),
+      { isHomeApart: version < HOME_IS_A_PAGE, isSpread: version >= HOME_IS_A_PAGE && version < PAGES_STAND_ALONE },
     );
   } catch {
     return createInitialState();

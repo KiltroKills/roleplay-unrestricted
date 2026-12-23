@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { ChatBit, HideableMenuItem, LookPart, MenuPart, SavedLook, TabId, Theme } from '../types';
+import type { ChatBit, HideableMenuItem, LookPart, MenuPart, TabId, Theme } from '../types';
 import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
 import { contrast, inkOn, mix } from './color';
 import { CHAT_PARTS, cleanLooks, fillCss, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
@@ -124,10 +124,6 @@ export const arrangementOf = ({ menuOrder, drawerOrder, characterOrder, chatOrde
   chatOrder,
 });
 
-/** The visitor's own characters and chats. They are no part of a look that is kept or put on. */
-export const listsOf = ({ characterOrder, chatOrder }: Theme): Theme => ({ characterOrder, chatOrder });
-export const withoutLists = (theme: Theme): Theme => cleanTheme({ ...theme, ...listsOf({}) });
-
 /** The pages in the visitor's own order. Nothing until one of them is moved. */
 export function getOwnPageOrder(theme: Theme): TabId[] | undefined {
   const usual = DEFAULT_MENU_ORDER.filter(isPage);
@@ -212,14 +208,24 @@ export function themeStyle(theme: Theme, moves = true): CSSProperties {
   return vars as CSSProperties;
 }
 
-/** Switches the stylesheet reads where a custom property alone cannot do it. */
-export function themeAttributes(theme: Theme): Record<string, string | undefined> {
+/**
+ * What a part of the app with a background of its own takes from its look: every colour
+ * that follows from that background, and whether there is a picture behind it.
+ */
+export function areaProps(theme: Theme, moves: boolean) {
   const chatPage = chatPageLook(theme);
   return {
-    ...lookAttributes(wornLooks(theme)),
-    // A chat's own background, in place of the page's.
+    style: themeStyle(theme, moves),
+    // The background all chats have, in place of the app's.
     'data-chat-page': chatPage?.fill && chatPage.fill !== 'none' ? 'cover' : chatPage?.color ? 'plain' : undefined,
     'data-wallpaper': theme.backgroundImage || theme.looks?.background?.fill ? 'set' : undefined,
+  };
+}
+
+/** Switches the stylesheet reads where a custom property alone cannot do it. */
+export function themeAttributes(theme: Theme): Record<string, string | undefined> {
+  return {
+    ...lookAttributes(wornLooks(theme)),
     'data-tile-size': theme.tileSize !== undefined ? 'set' : undefined,
     'data-tile-gap': theme.tileSpacing !== undefined ? 'set' : undefined,
     'data-name-size': theme.tileNameSize !== undefined ? 'set' : undefined,
@@ -273,13 +279,6 @@ export function withoutSection(theme: Theme, section: ThemeSection): Theme {
 
 /* ---------- Keeping it valid ---------- */
 
-/** The looks the visitor kept, without any that cannot be read. */
-export function cleanSavedLooks(raw: unknown): SavedLook[] {
-  return (Array.isArray(raw) ? raw : []).flatMap((l: Partial<SavedLook> | null) =>
-    typeof l?.id === 'string' && typeof l.name === 'string' ? [{ id: l.id, name: l.name, look: cleanTheme(l.look) }] : [],
-  );
-}
-
 /** Whether two themes give the app the same look. */
 export function isSameTheme(a: Theme, b: Theme): boolean {
   // cleanTheme writes its keys in a fixed order, so the text form can be compared.
@@ -307,8 +306,8 @@ function withCustomizeMoved(raw: Record<string, unknown>): unknown {
 
 /**
  * Drops anything unknown or out of range, and anything equal to the app's own look.
- * `isShared` is for what all pages have in common. Colours follow a page's background
- * and each page has another one, so a picked colour is kept whatever it matches.
+ * `isShared` is for the look of the whole app. Colours follow the background, and pages
+ * and chats can have another one, so a picked colour is kept whatever it matches.
  */
 export function cleanTheme(input: unknown, isShared = false): Theme {
   if (!input || typeof input !== 'object') return {};

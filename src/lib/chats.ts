@@ -40,6 +40,11 @@ export function withBehavior({ intro, ...chat }: ChatThread & { intro?: string }
   return intro === undefined ? chat : { ...chat, scene: intro, behavior: chat.scene };
 }
 
+/** A chat once had one greeting at most. */
+export function withGreetings({ greeting, ...chat }: ChatThread & { greeting?: string }): ChatThread {
+  return greeting === undefined ? chat : { ...chat, greetings: greeting ? [greeting] : [] };
+}
+
 /** Today's chats and the ones before, each in the order they came in. */
 export function splitByDay(chats: ChatThread[], now: number): { today: ChatThread[]; earlier: ChatThread[] } {
   const isToday = (chat: ChatThread) => isSameDay(chat.updatedAt, now);
