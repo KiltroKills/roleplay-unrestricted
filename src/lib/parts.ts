@@ -211,7 +211,7 @@ export const PARTS: Part[] = [
   chat('who', 'Names above messages', '.m .who', [words('Words')]),
   chat('face', 'Faces beside messages', '.m .av', [picture('Face')]),
   chat('your', 'Your messages', '.m.me .bubble', [box('Bubble'), words('Speech', 'span')], { one: 'Message', likes: [LIKES.messages], sizes: 'text' }),
-  chat('say', 'Read aloud button', '.m-say', [icon('Icon', 'svg.i'), box('Button')], { isPressed: true }),
+  chat('say', 'Play button', '.m-say', [icon('Icon', 'svg.i'), box('Button')], { isPressed: true }),
   chat('refresh', 'Refresh button', '.m-redo', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   chat('more', 'Three dots beside a message', '.m-more', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   chat('pin-mark', 'Pin beside your name', '.m-pin', [icon('Icon', 'svg.i')]),

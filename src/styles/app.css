@@ -2280,6 +2280,11 @@ svg.gem {
   filter: drop-shadow(0 0 3px var(--bg));
 }
 
+/* Its own blue can be close to the picture's colour, so it gets an edge to stand out by. */
+.area:is([data-wallpaper], [data-chat-page="cover"]) .m-say svg.i {
+  filter: drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 3px var(--bg));
+}
+
 /* Who the visitor plays as here, under the tagline. */
 .ch-you {
   display: inline-flex;
@@ -2724,17 +2729,20 @@ svg.gem {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted);
-  transition: color 120ms var(--ease-standard);
+  color: var(--play);
+  transition: opacity 120ms var(--ease-standard);
 }
 
 .m-say:hover {
-  color: var(--text);
+  opacity: 0.8;
 }
 
+/* Filled, and the line around it rounds the corners off. */
 .m-say svg.i {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+  stroke-width: 3;
 }
 
 .m-wait {

@@ -17,6 +17,9 @@ export interface ChatEdit {
   places: PlaceDraft[];
 }
 
+/** Stands in for a description that was left empty. */
+export const plainPersona = (name: string) => `Expressive, distinct character named ${name}.`;
+
 const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/)[0].trim();
 
 /** The line under a chat's name: a character's own when they are alone, else the scene. */
