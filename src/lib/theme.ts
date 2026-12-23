@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { HideableMenuItem, TabId, Theme } from '../types';
 import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
 import { contrast, inkOn, mix } from './color';
-import { cleanLooks, coveredColor, fillCss, LOOK_PARTS, lookAttributes, lookVars } from './looks';
+import { cleanLooks, fillCss, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
 
 export { contrast, inkOn, luminance, mix } from './color';
 
@@ -60,7 +60,7 @@ export function resolveColors(theme: Theme): Record<ColorKey, string> {
 function isTextNeeded(theme: Theme): boolean {
   const c = resolveColors(theme);
   const unpicked = { ...theme, text: undefined };
-  const menu = coveredColor('menu', theme.looks?.menu, c.menu) ?? c.menu;
+  const menu = menuSurface(theme.looks?.menu, c.menu) ?? c.menu;
   return [c.background, menu, c.cards].some((surface) => textOn(surface, unpicked) !== c.text);
 }
 
@@ -124,7 +124,7 @@ export function themeStyle(theme: Theme, moves = true): CSSProperties {
     const c = resolveColors(theme);
     Object.assign(vars, lookVars(theme.looks, c, moves));
     // Words on the menu follow what the menu is covered with.
-    const surface = coveredColor('menu', theme.looks.menu, c.menu);
+    const surface = menuSurface(theme.looks.menu, c.menu);
     if (surface && fillCss(theme.looks.menu?.fill, false)) {
       const onMenu = textOn(surface, theme);
       vars['--menu-text'] = onMenu;

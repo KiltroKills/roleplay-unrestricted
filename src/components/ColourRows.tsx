@@ -49,8 +49,6 @@ interface ColourRowsProps {
   onOpenPart?: (part: LookPart | null) => void;
   /** Shows this part alone. */
   only?: LookPart;
-  /** The colour Reset goes back to. Left out for the app's own. */
-  base?: string;
   /** Starts the ids of its controls: more than one set of rows can be on the page. */
   ids?: string;
   /** What changes, given the look at that moment: a file can still be loading while other things are picked. */
@@ -68,7 +66,6 @@ export function ColourRows({
   openPart,
   onOpenPart,
   only,
-  base,
   ids = 'cz',
   onUpdate,
   onGenerateBackground,
@@ -221,7 +218,7 @@ export function ColourRows({
     onUpdate((now) => {
       const looks = { ...now.looks };
       delete looks[part];
-      return { [part]: base, looks, ...(part === 'background' ? { backgroundImage: undefined } : {}) };
+      return { [part]: undefined, looks, ...(part === 'background' ? { backgroundImage: undefined } : {}) };
     });
   };
 
@@ -388,7 +385,7 @@ export function ColourRows({
         const isOpen = openPart === part;
         const kind = kindOf(part);
         const isChanged =
-          (base ? colors[part] !== base : !!draft[part]) || !!draft.looks?.[part] || (part === 'background' && !!draft.backgroundImage);
+          !!draft[part] || !!draft.looks?.[part] || (part === 'background' && !!draft.backgroundImage);
         const cover = fillCss(draft.looks?.[part]?.fill, false) ??
           (part === 'background' && draft.backgroundImage ? `url("${draft.backgroundImage}")` : null);
         const toggle = () => onOpenPart?.(isOpen ? null : part);
