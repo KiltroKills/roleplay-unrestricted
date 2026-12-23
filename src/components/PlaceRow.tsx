@@ -1,35 +1,45 @@
 import type { CSSProperties } from 'react';
 import { Icon, ScenerySvg } from './Icons';
 import { Portrait } from './Portrait';
+import { pickMedia, useFileDrop } from '../lib/fileDrop';
+import { gradientCss } from '../lib/looks';
 import type { PlaceDraft } from '../lib/places';
-import { uploadById } from '../lib/uploads';
+import { findUpload } from '../lib/uploads';
 
 interface PlaceRowProps {
   places: PlaceDraft[];
   /** The id of the words above it. */
   labelledBy: string;
-  /** Asks for a picture: another one for the place with this id, or one for a new place. */
-  onPicture: (id?: string) => void;
+  /** A file dropped on it goes to the place it lands on, or to a new one. */
+  takesDrops: boolean;
+  /** Changes the background with this id, or adds one. */
+  onOpen: (id?: string, file?: File) => void;
   onChange: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
 }
 
 /** A chat's backgrounds, each in the shape of its picture, and a slot to add one. */
-export function PlaceRow({ places, labelledBy, onPicture, onChange }: PlaceRowProps) {
+export function PlaceRow({ places, labelledBy, takesDrops, onOpen, onChange }: PlaceRowProps) {
+  useFileDrop(takesDrops, (files, at) => {
+    if (!at?.closest('.place-row')) return;
+    onOpen(at.closest<HTMLElement>('[data-place]')?.dataset.place, pickMedia(files));
+  });
+
   return (
     <div className="char-row place-row" role="group" aria-labelledby={labelledBy}>
-      {places.map(({ id, name, picture }, i) => {
+      {places.map(({ id, name, color, look, ratio = 4 / 3 }, i) => {
         const called = name.trim() || `background ${i + 1}`;
-        const upload = uploadById(picture.id);
+        const upload = findUpload(look?.fill);
+        const paint = look?.fill?.kind === 'gradient' ? gradientCss(look.fill) : color;
         return (
           <div key={id} className="place" data-place={id}>
-            <div className="place-pic addf sm" style={{ '--ratio': picture.ratio ?? 4 / 3 } as CSSProperties}>
+            <div className="place-pic addf sm" style={{ '--ratio': ratio } as CSSProperties}>
               <button
                 type="button"
                 className="place-change"
-                aria-label={`Change the picture of ${called}`}
-                onClick={() => onPicture(id)}
+                aria-label={`Change ${called}`}
+                onClick={() => onOpen(id)}
               >
-                <span className="sil">
+                <span className="sil" style={{ background: paint }}>
                   {upload?.kind === 'video' ? (
                     <Portrait photo={upload.still} videoId={upload.id} />
                   ) : (
@@ -65,7 +75,7 @@ export function PlaceRow({ places, labelledBy, onPicture, onChange }: PlaceRowPr
         );
       })}
 
-      <button type="button" className="place-add addf" aria-label="Add a background" onClick={() => onPicture()}>
+      <button type="button" className="place-add addf" aria-label="Add a background" onClick={() => onOpen()}>
         <span className="sil">
           <ScenerySvg turn={places.length} />
         </span>

@@ -47,7 +47,7 @@ export function pageOf(
 }
 
 /** The look all pages share, with this page's background. */
-export function wearPage(shared: Theme, { background: own }: HomePage): Theme {
+export function wearPage(shared: Theme, { background: own }: Pick<HomePage, 'background'>): Theme {
   const { background, backgroundImage, looks } = own;
   return cleanTheme({ ...shared, background, backgroundImage, looks: { ...shared.looks, background: looks?.background } });
 }

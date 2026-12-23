@@ -62,7 +62,7 @@ interface ColourRowsProps {
   /** The rows to show, in order. */
   parts?: LookPart[];
   draft: Theme;
-  /** Every look that is saved, the app's and its pages', so nothing they need is deleted. */
+  /** Every look that is saved, the app's, its pages' and its chats', so nothing they need is deleted. */
   kept: Theme[];
   character?: Character;
   silhouette: SilhouetteId;
@@ -77,6 +77,10 @@ interface ColourRowsProps {
   only?: LookPart;
   /** Starts the ids of its controls: more than one set of rows can be on the page. */
   ids?: string;
+  /** The background is a chat's own. Its files go with the chat, so Customize does not offer them. */
+  isPlace?: boolean;
+  /** Taken as soon as the rows are there: it was dropped on what the dialog is for. */
+  startFile?: File;
   /** What changes, given the look at that moment: a file can still be loading while other things are picked. */
   onUpdate: (change: (now: Theme) => Partial<Theme>) => void;
   onGenerateBackground: (kind: 'image' | 'video') => void;
@@ -96,6 +100,8 @@ export function ColourRows({
   onOpenPart,
   only,
   ids = 'cz',
+  isPlace,
+  startFile,
   onUpdate,
   onGenerateBackground,
   onChooseNamesFont,
@@ -196,7 +202,7 @@ export function ColourRows({
     }
     setBusyPart(part);
     try {
-      const { upload, isKept } = await addUpload(file);
+      const { upload, isKept } = await addUpload(file, isPlace ? 'place' : undefined);
       if (thisVisit !== visit.current) return;
       wear(part, { kind, id: upload.id, tone: upload.tone });
       if (!isKept) setProblem('This browser has no room to keep it. It lasts until you close the page.');
@@ -226,6 +232,13 @@ export function ColourRows({
       dropPlace.current = null;
     };
   });
+
+  const hasStarted = useRef(false);
+  useEffect(() => {
+    if (!startFile || hasStarted.current) return;
+    hasStarted.current = true;
+    void takeFile('background', startFile);
+  }, []);
 
   const isSavedLook = (id: string) =>
     kept.some(({ looks }) =>
@@ -275,7 +288,7 @@ export function ColourRows({
     const isBox = CHAT_PARTS.includes(part);
     const hasRim = isBox && ['line', 'glow'].includes(optionOf(part, look, 'edge'));
     const isFile = kind === 'image' || kind === 'video';
-    const files = uploads.filter((u) => u.kind === kind && !u.isCharacter && !u.isPlace);
+    const files = uploads.filter((u) => u.kind === kind && !u.isCharacter && (isPlace || !u.isPlace));
 
     const strip = isFile && (
       <UploadStrip

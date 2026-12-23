@@ -259,30 +259,22 @@ export async function readVideo(file: File, wantsMoving: boolean): Promise<Clip>
   }
 }
 
-/** Adds a file from the visitor's device. Throws when it cannot be read. */
-export async function addUpload(file: File): Promise<{ upload: Upload; isKept: boolean }> {
-  return file.type.startsWith('video/')
-    ? keep('video', await readVideo(file, true))
-    : keep('image', { still: await (await fetch(await readPhoto(file, BACKGROUND_SIDE))).blob() });
-}
-
-/** Adds a video that was made here. */
-export const addClip = (clip: Clip) => keep('video', clip);
-
 /** Who an upload is for that Customize does not offer. */
 export type Owner = 'character' | 'place';
 
-/** Adds the video of a character or a chat's background: a file, or one that was made here. Throws when it cannot be read. */
-export const addVideoFor = async (owner: Owner, video: File | Clip) =>
-  keep(
-    'video',
-    video instanceof File ? await readVideo(video, false) : video,
-    owner === 'place' ? { isPlace: true } : { isCharacter: true },
-  );
+/** Adds a file from the visitor's device. Throws when it cannot be read. */
+export async function addUpload(file: File, owner?: Owner): Promise<{ upload: Upload; isKept: boolean }> {
+  return file.type.startsWith('video/')
+    ? keep('video', await readVideo(file, !owner), owner)
+    : keep('image', { still: await (await fetch(await readPhoto(file, BACKGROUND_SIDE))).blob() }, owner);
+}
 
-/** Adds the picture of a chat's background. */
-export const addPlacePicture = async (src: string) =>
-  keep('image', { still: await (await fetch(src)).blob() }, { isPlace: true });
+/** Adds a video that was made here. */
+export const addClip = (clip: Clip, owner?: Owner) => keep('video', clip, owner);
+
+/** Adds a photo that was made here, for a chat's background. */
+export const addPlacePhoto = async (src: string) =>
+  keep('image', { still: await (await fetch(src)).blob() }, 'place');
 
 /** An id starts with the time it was made at, so ids sort by age. */
 const TIME_DIGITS = 8;
@@ -292,11 +284,18 @@ const madeAt = (id: string) => parseInt(id.slice(0, TIME_DIGITS), 36);
 async function keep(
   kind: Upload['kind'],
   read: Clip,
-  whose?: Pick<StoredUpload, 'isCharacter' | 'isPlace'>,
+  owner?: Owner,
 ): Promise<{ upload: Upload; isKept: boolean }> {
   const url = URL.createObjectURL(read.still);
   const tone = await toneOf(url).finally(() => URL.revokeObjectURL(url));
-  const stored: StoredUpload = { id: newUploadId(), kind, tone, ...whose, ...read };
+  const stored: StoredUpload = {
+    id: newUploadId(),
+    kind,
+    tone,
+    isCharacter: owner === 'character' || undefined,
+    isPlace: owner === 'place' || undefined,
+    ...read,
+  };
   const isKept = await inStore('readwrite', (store) => store.put(stored)).then(
     () => true,
     () => false,

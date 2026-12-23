@@ -17,7 +17,8 @@ interface CreateChatSheetProps {
   onClose: () => void;
   onOpenAddCharacter: () => void;
   onRemoveCharacter: (characterId: string) => void;
-  onPlacePicture: (id?: string) => void;
+  /** Changes the background with this id, or adds one. */
+  onOpenPlace: (id?: string, file?: File) => void;
   onChangePlaces: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
   onCreateChat: (name: string, scene: string) => void;
 }
@@ -31,7 +32,7 @@ export function CreateChatSheet({
   onClose,
   onOpenAddCharacter,
   onRemoveCharacter,
-  onPlacePicture,
+  onOpenPlace,
   onChangePlaces,
   onCreateChat,
 }: CreateChatSheetProps) {
@@ -152,7 +153,8 @@ export function CreateChatSheet({
           <PlaceRow
             places={places}
             labelledBy="create-places-label"
-            onPicture={onPlacePicture}
+            takesDrops={open && !behind}
+            onOpen={onOpenPlace}
             onChange={onChangePlaces}
           />
         </div>

@@ -1,13 +1,13 @@
 import { makeClip } from './clip';
-import { BACKGROUND_SIDE, readPhoto } from './photo';
-import { addVideoFor, MAX_VIDEO_MB, readVideo, type Clip, type Owner } from './uploads';
+import { readPhoto } from './photo';
+import { addClip, addUpload, MAX_VIDEO_MB, readVideo, type Clip } from './uploads';
 
 /** What a file input takes wherever a picture goes. */
 export const MEDIA_TYPES = 'image/*,video/*';
 
 export const isVideo = (file: File) => file.type.startsWith('video/');
 
-/** How a character or a chat's background looks. With a video, the photo is a still from it. */
+/** How a character looks. With a video, the photo is a still from it. */
 export interface Art {
   photo: string;
   videoId?: string;
@@ -26,13 +26,10 @@ export interface Reference {
   video?: File;
 }
 
-/** Longest side of the photo. A character's is kept with the saved state, so it is small. */
-const SIDE: Record<Owner, number | undefined> = { character: undefined, place: BACKGROUND_SIDE };
-
-async function fromVideo(video: File | Clip, owner: Owner): Promise<ReadArt> {
-  const { upload, isKept } = await addVideoFor(owner, video);
+async function fromVideo(video: File | Clip): Promise<ReadArt> {
+  const { upload, isKept } = await (video instanceof File ? addUpload(video, 'character') : addClip(video, 'character'));
   const still = await (await fetch(upload.still)).blob();
-  return { art: { photo: await readPhoto(still, SIDE[owner]), videoId: upload.id }, isKept };
+  return { art: { photo: await readPhoto(still), videoId: upload.id }, isKept };
 }
 
 /** What is wrong with a file before it is opened. */
@@ -46,13 +43,11 @@ export const readStill = async (file: File, maxSide?: number) =>
   readPhoto(isVideo(file) ? (await readVideo(file, false)).still : file, maxSide);
 
 /** Reads a photo or a video from the visitor's device, or says what is wrong with it. */
-export async function readArt(file: File, owner: Owner): Promise<ReadArt | { problem: string }> {
+export async function readArt(file: File): Promise<ReadArt | { problem: string }> {
   const problem = tooBig(file);
   if (problem) return { problem };
   try {
-    return isVideo(file)
-      ? await fromVideo(file, owner)
-      : { art: { photo: await readPhoto(file, SIDE[owner]) }, isKept: true };
+    return isVideo(file) ? await fromVideo(file) : { art: { photo: await readPhoto(file) }, isKept: true };
   } catch {
     return { problem: isVideo(file) ? 'That video could not be opened. Try an MP4.' : 'That file could not be opened. Try a JPG, PNG or MP4.' };
   }
@@ -62,5 +57,5 @@ export async function readArt(file: File, owner: Owner): Promise<ReadArt | { pro
  * Makes a video: the reference when that is one, else one of the photo, else light in
  * the given colours. Rejects when it cannot, or once `signal` says to stop.
  */
-export const makeArt = async (reference: Reference | undefined, colors: string[], signal: AbortSignal, owner: Owner) =>
-  fromVideo(reference?.video ?? (await makeClip(reference?.src, colors, signal, false)), owner);
+export const makeArt = async (reference: Reference | undefined, colors: string[], signal: AbortSignal) =>
+  fromVideo(reference?.video ?? (await makeClip(reference?.src, colors, signal, false)));

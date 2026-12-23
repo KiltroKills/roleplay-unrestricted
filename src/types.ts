@@ -58,8 +58,12 @@ export interface ChatMessage {
 /** A background a chat can have, named after the place it shows. */
 export interface ChatPlace {
   name: string;
-  /** An image or a video among the uploads on this device, its average colour, and its width over its height. */
-  picture: { id: string; tone: string; ratio?: number };
+  /** Its colour. Missing when it is covered and the page's own colour is under that. */
+  color?: string;
+  /** The gradient, image or video over the colour, and its options. */
+  look?: Look;
+  /** Width over height of that image or video. */
+  ratio?: number;
 }
 
 export interface ChatThread {
