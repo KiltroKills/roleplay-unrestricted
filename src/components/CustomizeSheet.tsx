@@ -54,8 +54,6 @@ interface CustomizeSheetProps {
   draft: Theme;
   /** The look that is kept if the dialog is cancelled. */
   saved: Theme;
-  /** Every look that is saved. Their images and videos cannot be deleted. */
-  kept: Theme[];
   onChange: (update: (now: Theme) => Theme) => void;
   /** Closes the dialog, or asks first when there are unsaved changes. */
   onCancel: () => void;
@@ -185,7 +183,6 @@ export function CustomizeSheet({
   silhouette,
   draft,
   saved,
-  kept,
   onChange,
   onCancel,
   isLeaving,
@@ -311,7 +308,7 @@ export function CustomizeSheet({
     setSpoken(`${which} could not be opened. Try a JPG, PNG or MP4.`);
   };
 
-  // Dropped files go to the open colour row when it takes one, else they are pictures to take colours from.
+  // Dropped and pasted files go to the open colour row when it takes one, else they are pictures to take colours from.
   useFileDrop(open && !isGenerating, (files) => {
     if (isLeaving || resetOpen || fontFor || busy) return;
     if (dropPlace.current) dropPlace.current(files);
@@ -414,7 +411,6 @@ export function CustomizeSheet({
       key={section}
       parts={SECTION_PARTS[section]}
       draft={draft}
-      kept={kept}
       character={character}
       silhouette={silhouette}
       visit={visit}
@@ -928,7 +924,6 @@ export function CustomizeSheet({
           isDesktop={isDesktop}
           draft={draft}
           canSave={!isSameTheme(draft, saved)}
-          kept={kept}
           looks={looks}
           steps={steps}
           character={character}

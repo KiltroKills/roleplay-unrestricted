@@ -47,6 +47,9 @@ export const canHide = (part: Part, piece: Piece, scope: Scope): boolean =>
   // The menu says which of its rows show.
   !(piece === part.pieces[0] && (part.stays || part.id === 'rows'));
 
+/** Whether it takes a height of its own. Cards stand in even rows, so a single one does not. */
+export const canBeTall = (part: Part, scope: Scope): boolean => !(part.isOnPages && scope.startsWith('one:'));
+
 /* ---------- What each kind takes ---------- */
 
 type NumberOption = {
@@ -142,6 +145,7 @@ export function cleanOwn(raw: unknown): Theme['own'] {
       if (value !== undefined) look[option] = value;
     }
     if (place.state !== 'normal' || !canHide(place.at, place.inside, place.scope)) delete look.hide;
+    if (place.state !== 'normal' || !canBeTall(place.at, place.scope)) delete look.tall;
     if (Object.keys(look).length > 0) out[key] = look as OwnLook;
   }
   return Object.keys(out).length > 0 ? out : undefined;
@@ -179,15 +183,25 @@ export function lookOfScope(theme: Theme, part: string, scope: Scope): Record<st
   );
 }
 
-/** Where picking starts: with a page's own look for a part, since that is the one on show there. */
-export const firstScope = (theme: Theme, part: Part, page: string | undefined): Scope =>
-  part.isOnPages && page && Object.keys(lookOfScope(theme, part.id, `page:${page}`)).length > 0 ? `page:${page}` : 'all';
+/** Where picking starts: with the narrowest look the part has there, since that is the one on show. */
+export function firstScope(theme: Theme, part: Part, { own, page }: { own?: string; page?: string }): Scope {
+  const narrow: Scope[] = [
+    ...(part.one && own ? [`one:${own}` as const] : []),
+    ...(part.isOnPages && page ? [`page:${page}` as const] : []),
+  ];
+  // Other words or another icon always belong to a single one, and say nothing about the rest.
+  const isWorn = ({ says, icon, ...look }: OwnLook) => Object.keys(look).length > 0;
+  return narrow.find((scope) => Object.values(lookOfScope(theme, part.id, scope)).some(isWorn)) ?? 'all';
+}
 
-/** The theme without what was picked for one page only, for when that page is gone. */
-export const withoutPagePicks = (theme: Theme, page: string): Theme => ({
-  ...theme,
-  own: theme.own && Object.fromEntries(Object.entries(theme.own).filter(([key]) => key.split('|')[1] !== `page:${page}`)),
-});
+/** The theme without what was picked for these alone, for when they are gone. */
+export function withoutPicksFor(theme: Theme, scopes: Scope[]): Theme {
+  const gone = new Set<string>(scopes);
+  return {
+    ...theme,
+    own: theme.own && Object.fromEntries(Object.entries(theme.own).filter(([key]) => !gone.has(key.split('|')[1]))),
+  };
+}
 
 /** Moves what was picked for one scope over to another, on top of what that had. */
 export function moveScope(theme: Theme, part: string, from: Scope, to: Scope): Theme {

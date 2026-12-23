@@ -165,7 +165,7 @@ export function PickLayer({ page, missing, startsAt, isAway, onGo, onCancel, ...
   const pick = ({ part, piece, element }: Spot) => {
     const ids = idsOf(element);
     // Another one of the same kind keeps to how far the last choice went.
-    let scope = picked?.part === part ? picked.scope : firstScope(theme, part, ids.page);
+    let scope = picked?.part === part ? picked.scope : firstScope(theme, part, ids);
     if (scope.startsWith('one:')) scope = ids.own ? `one:${ids.own}` : 'all';
     if (scope.startsWith('page:')) scope = ids.page ? `page:${ids.page}` : 'all';
     setPicked({ part, piece, element, ...ids, state: 'normal', scope });
@@ -202,7 +202,7 @@ export function PickLayer({ page, missing, startsAt, isAway, onGo, onCancel, ...
       const ids = idsOf(element);
       setPicked((now) => {
         if (now?.part !== picked.part) return now;
-        return { ...now, element, ...ids, scope: now.scope === 'all' ? firstScope(theme, now.part, ids.page) : now.scope };
+        return { ...now, element, ...ids, scope: now.scope === 'all' ? firstScope(theme, now.part, ids) : now.scope };
       });
       settle(element);
     }, 60);

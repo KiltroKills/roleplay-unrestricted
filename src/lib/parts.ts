@@ -218,7 +218,7 @@ export const PARTS: Part[] = [
   profile('account', 'Signed in line', '.pf-account', [words('Words')]),
   profile('stats', 'Profile numbers', '.pf-stat', [words('Number', 'b'), words('Label', 'span', { id: 'label', ...DIRECT })], { one: 'Profile number' }),
   profile('profile-tabs', 'Profile tabs', '.tab-layer .seg', [box('Bar'), box('Open tab', '.seg-indicator', { id: 'mark' }), words('Words', '.seg-btn')], { sizes: 'none' }),
-  profile('character-card', 'Character cards', '.pf-cell:not(.new)', [box('Card'), picture('Photo', 'img, video', { id: 'photo' }), words('Name', '.nm', DIRECT)], {
+  profile('character-card', 'Character cards', '.pf-cell:not(.new)', [box('Card'), picture('Photo', 'img, video', { id: 'photo' }), words('Name', '.nm', DIRECT), icon('Corner icons', '.tile-act-btn svg.i', DIRECT)], {
     one: 'Character card',
     isPressed: true,
     sizes: 'card',

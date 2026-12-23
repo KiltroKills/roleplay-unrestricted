@@ -15,6 +15,8 @@ interface LookSheetProps {
   canSave: boolean;
   onCancel: () => void;
   onSave: () => void;
+  /** Asked first about dropped and pasted files. True when it took them, else they go to the options. */
+  onDrop?: (files: File[], at: Element | null) => boolean;
   /** Goes above the button, where it is in view however long the rest is. */
   aboveAction?: ReactNode;
   /**
@@ -35,6 +37,7 @@ export function LookSheet({
   canSave,
   onCancel,
   onSave,
+  onDrop,
   aboveAction,
   children,
 }: LookSheetProps) {
@@ -55,7 +58,9 @@ export function LookSheet({
     };
   }, [open]);
 
-  useFileDrop(open && !behind, (files) => dropPlace.current?.(files));
+  useFileDrop(open && !behind, (files, at) => {
+    if (!onDrop?.(files, at)) dropPlace.current?.(files);
+  });
 
   return (
     <>

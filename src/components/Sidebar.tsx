@@ -91,7 +91,7 @@ export function Sidebar({
   const filteredChars = q ? characters.filter((c) => characterMatches(c, q)) : characters;
 
   const now = useNow();
-  const foundChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
+  const foundChats = q ? chats.filter((c) => chatMatches(c, Object.values(charactersById), q)) : chats;
   const { today, earlier } = splitByDay(foundChats, now);
 
   const parts = isDesktop ? getMenuParts(theme) : getDrawerParts(theme);
@@ -107,7 +107,7 @@ export function Sidebar({
       if (list === 'menu') {
         const next = mergeOrder(parts, order as MenuPart[]);
         onArrange(isDesktop ? 'menuOrder' : 'drawerOrder', next, `${nameOfPart(movedId as MenuPart)} ${place}`);
-      } else if (list === 'characters') {
+      } else if (list === 'characters' || list === 'pinned') {
         const ids = characters.map((c) => c.id);
         onArrange('characterOrder', mergeOrder(ids, order), `${charactersById[movedId]?.name} ${place}`);
       } else {
@@ -285,7 +285,8 @@ export function Sidebar({
                   type="button"
                   className="dr-row"
                   data-own={ch.id}
-                  {...inList('characters', ch.id)}
+                  // Pinned ones stay in front, so each moves only among its own kind.
+                  {...inList(ch.pinned ? 'pinned' : 'characters', ch.id)}
                   onClick={() => {
                     onCloseDrawer();
                     onOpenQuickChat(ch.id);

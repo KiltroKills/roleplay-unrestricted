@@ -238,7 +238,7 @@ export function PhotoSource<Video>({
                   <span className="src-tx">
                     <b>Photo Library</b>
                     <span>
-                      {source.isDesktop ? 'Upload a photo or video, or drag one in' : 'Upload a photo or video'}
+                      {source.isDesktop ? 'Upload, drag in or paste a photo or video' : 'Upload a photo or video'}
                     </span>
                   </span>
                   {source.isReading ? <span className="spin lt" aria-label="Opening the file" /> : <Icon name="chev" />}
