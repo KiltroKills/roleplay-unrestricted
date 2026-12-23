@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Character, HideableMenuItem, LookPart, SilhouetteId, Theme } from '../types';
+import type { Character, ChatBit, HideableMenuItem, LookPart, SilhouetteId, Theme } from '../types';
 import { ColourRows } from './ColourRows';
 import { GemIcon, Icon } from './Icons';
 import { FontSheet } from './FontSheet';
 import { MenuRows } from './MenuRows';
+import { PickLayer, type PickPage } from './PickLayer';
 import { PictureStrip, type Picture } from './PictureStrip';
 import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
@@ -11,6 +12,8 @@ import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
 import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
 import { nextId } from '../lib/id';
+import { LOOK_PARTS } from '../lib/looks';
+import type { Pickable } from '../lib/onPage';
 import { readPhoto, readPixels } from '../lib/photo';
 import { colorsFromPixels } from '../lib/pictureColors';
 import {
@@ -18,7 +21,9 @@ import {
   countChanges,
   isMenuItemHidden,
   isSameTheme,
+  SECTION_PARTS,
   SIZE_RANGE,
+  START_SIZE,
   withoutSection,
   type SizeKey,
   type ThemeSection,
@@ -51,14 +56,58 @@ interface CustomizeSheetProps {
   /** Generate is open on top. */
   isGenerating: boolean;
   onGenerateBackground: () => void;
+  /** Something on the page is being picked, so the dialog is out of the way. */
+  isPicking: boolean;
+  onPicking: (isPicking: boolean) => void;
+  /** What is in view to pick from, and what there is none of. */
+  page: PickPage;
+  missingPages: PickPage[];
+  onGo: (page: PickPage) => void;
 }
 
 const TABS: { id: ThemeSection; label: string; icon: string; covers: string }[] = [
-  { id: 'colours', label: 'Colours', icon: 'palette', covers: 'Background, menu, cards, text, buttons' },
+  { id: 'colours', label: 'Colours', icon: 'palette', covers: 'Background, menu, cards, text, names, buttons' },
   { id: 'layout', label: 'Layout', icon: 'layout', covers: 'Tile size, corners, spacing, menu' },
   { id: 'text', label: 'Text', icon: 'type', covers: 'Sizes, font, weight, tile names' },
   { id: 'menu', label: 'Menu', icon: 'menu', covers: 'Order and hidden items' },
+  { id: 'chat', label: 'Chat', icon: 'msg', covers: 'Messages, message box, top bar, faces' },
 ];
+
+/** Changes closer together than this are one step back: a slider moves many times in one drag. */
+const ONE_EDIT = 500;
+const MOST_STEPS = 50;
+
+/** Every look since the dialog opened, to go back through one edit at a time. */
+function useSteps(open: boolean, draft: Theme, onChange: (update: () => Theme) => void) {
+  const [steps, setSteps] = useState<Theme[]>([]);
+  const shown = useRef(draft);
+  const editedAt = useRef(0);
+
+  useEffect(() => {
+    const before = shown.current;
+    shown.current = draft;
+    if (!open) {
+      setSteps([]);
+      editedAt.current = 0;
+      return;
+    }
+    if (before === draft || isSameTheme(before, draft)) return;
+    const now = Date.now();
+    if (now - editedAt.current > ONE_EDIT) setSteps((all) => [...all.slice(1 - MOST_STEPS), before]);
+    editedAt.current = now;
+  }, [open, draft]);
+
+  const undo = () => {
+    const last = steps[steps.length - 1];
+    if (!last) return;
+    // Already the one on show, so going back is not an edit itself.
+    shown.current = last;
+    editedAt.current = 0;
+    setSteps(steps.slice(0, -1));
+    onChange(() => last);
+  };
+  return { canUndo: steps.length > 0, undo };
+}
 
 /** Sizes the app is using on this screen, for the sliders nobody has moved yet. */
 function readSizes(previous: CurrentSizes): CurrentSizes {
@@ -112,6 +161,11 @@ export function CustomizeSheet({
   onNeedGems,
   isGenerating,
   onGenerateBackground,
+  isPicking,
+  onPicking,
+  page,
+  missingPages,
+  onGo,
 }: CustomizeSheetProps) {
   const [tab, setTab] = useState<ThemeSection>('layout');
   const [text, setText] = useState('');
@@ -120,18 +174,18 @@ export function CustomizeSheet({
   /** What just happened, for screen readers only: the box itself stays clear. */
   const [spoken, setSpoken] = useState('');
   const [measured, setMeasured] = useState<CurrentSizes>({
+    ...START_SIZE,
     tileSize: 230,
-    tileCorners: 12,
     tileSpacing: 12,
     menuWidth: 248,
-    textSize: 16,
     tileNameSize: 16,
   });
   /** The colour row whose dropdown is open. */
   const [openPart, setOpenPart] = useState<LookPart | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
-  const [fontsOpen, setFontsOpen] = useState(false);
-  const fontButtonRef = useRef<HTMLButtonElement>(null);
+  /** What a font is being chosen for. */
+  const [fontFor, setFontFor] = useState<'app' | 'names' | null>(null);
+  const fontOpener = useRef<Element | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const resetRef = useRef<HTMLElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
@@ -166,7 +220,7 @@ export function CustomizeSheet({
     return () => {
       stopFocus();
       setResetOpen(false);
-      setFontsOpen(false);
+      setFontFor(null);
       setOpenPart(null);
       if (applyTimer.current) window.clearTimeout(applyTimer.current);
       applyTimer.current = null;
@@ -178,6 +232,8 @@ export function CustomizeSheet({
       if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
     };
   }, [open]);
+
+  const { canUndo, undo } = useSteps(open, draft, onChange);
 
   const sizes = Object.fromEntries(
     (Object.keys(measured) as SizeKey[]).map((k) => [k, draft[k] ?? measured[k]]),
@@ -278,9 +334,28 @@ export function CustomizeSheet({
     back?.focus({ preventScroll: true });
   };
   useSheetOnTop(isLeaving, stayRef, stay);
+  const chooseFont = (what: 'app' | 'names') => {
+    fontOpener.current = document.activeElement;
+    setFontFor(what);
+  };
   const closeFonts = () => {
-    setFontsOpen(false);
-    fontButtonRef.current?.focus({ preventScroll: true });
+    setFontFor(null);
+    if (fontOpener.current instanceof HTMLElement) fontOpener.current.focus({ preventScroll: true });
+  };
+  const setNamesFont = (id: Theme['font']) =>
+    updateWith(({ looks }) => ({ looks: { ...looks, names: { ...looks?.names, font: id } } }));
+
+  const openPick = (pick: Pickable) => {
+    onPicking(false);
+    setTab(pick.tab);
+    const isPart = (LOOK_PARTS as string[]).includes(pick.row);
+    setOpenPart(isPart ? (pick.row as LookPart) : null);
+    // Once the dialog is back and its tab is drawn.
+    requestAnimationFrame(() => {
+      const control = document.getElementById(isPart ? `cz-arrow-${pick.row}` : `cz-${pick.row}`);
+      if (!isPart) control?.scrollIntoView({ block: 'center' });
+      control?.focus({ preventScroll: true });
+    });
   };
   const handleReset = (next: Theme, what: string) => {
     onChange(() => cleanTheme(next));
@@ -300,7 +375,24 @@ export function CustomizeSheet({
     document.getElementById(`cz-tab-${next}`)?.focus();
   };
 
-  const slider = (key: SizeKey, label: string, range = SIZE_RANGE[key]) => {
+  const rows = (section: ThemeSection) => (
+    <ColourRows
+      key={section}
+      parts={SECTION_PARTS[section]}
+      draft={draft}
+      kept={kept}
+      character={character}
+      silhouette={silhouette}
+      visit={visit}
+      openPart={openPart}
+      onOpenPart={setOpenPart}
+      onUpdate={updateWith}
+      onGenerateBackground={onGenerateBackground}
+      onChooseNamesFont={() => chooseFont('names')}
+    />
+  );
+
+  const slider = (key: SizeKey, label: string, range = SIZE_RANGE[key], unit = '') => {
     const value = Math.min(range.max, Math.max(range.min, sizes[key]));
     const at = (value - range.min) / (range.max - range.min);
     return (
@@ -309,7 +401,10 @@ export function CustomizeSheet({
           <label className="cz-name" htmlFor={`cz-${key}`}>
             {label}
           </label>
-          <span className="cz-value">{value}</span>
+          <span className="cz-value">
+            {value}
+            {unit}
+          </span>
         </div>
         <input
           id={`cz-${key}`}
@@ -352,6 +447,28 @@ export function CustomizeSheet({
     </div>
   );
 
+  const showChatBit = (id: ChatBit, label: string) => {
+    const hidden = draft.hiddenChat ?? [];
+    const shown = !hidden.includes(id);
+    return (
+      <div className="cz-row beside" key={id}>
+        <div className="cz-line">
+          <span className="cz-name">{label}</span>
+          <button
+            type="button"
+            role="switch"
+            className="cz-switch"
+            aria-checked={shown}
+            aria-label={label}
+            onClick={() => update({ hiddenChat: shown ? [...hidden, id] : hidden.filter((x) => x !== id) })}
+          >
+            <span className={cn('tg', shown && 'on')} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const toggleItem = (id: HideableMenuItem) => {
     const hidden = draft.hiddenMenu ?? [];
     update({
@@ -377,7 +494,7 @@ export function CustomizeSheet({
   return (
     <>
       <div
-        className={cn('scrim', open && 'on')}
+        className={cn('scrim', open && !isPicking && 'on')}
         style={{ zIndex: 33 }}
         aria-hidden="true"
         onClick={onCancel}
@@ -386,15 +503,15 @@ export function CustomizeSheet({
         ref={sheetRef}
         className={cn(
           'sheet page cz default-look',
-          open && 'open',
-          tab === 'colours' && openPart && 'tall',
+          open && !isPicking && 'open',
+          openPart && SECTION_PARTS[tab]?.includes(openPart) && 'tall',
         )}
         style={{ zIndex: 34 }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cz-title"
-        aria-hidden={!open}
-        inert={!open || isGenerating}
+        aria-hidden={!open || isPicking}
+        inert={!open || isPicking || isGenerating}
         tabIndex={-1}
         data-slot="customize-sheet"
         onKeyDown={(e) => trapTab(e, sheetRef.current)}
@@ -405,7 +522,12 @@ export function CustomizeSheet({
             Cancel
           </button>
           <h2 id="cz-title">Customize Anything</h2>
-          <span />
+          <button type="button" className="nav-btn cz-pickbtn" aria-label="Pick on page" onClick={() => onPicking(true)}>
+            <Icon name="pick" />
+            <span>
+              Pick<i> on page</i>
+            </span>
+          </button>
         </div>
 
         <div className="cz-body">
@@ -504,19 +626,7 @@ export function CustomizeSheet({
               aria-labelledby={`cz-tab-${tab}`}
               className={cn('cz-rows', tab === 'menu' && 'items')}
             >
-              {tab === 'colours' && (
-                <ColourRows
-                  draft={draft}
-                  kept={kept}
-                  character={character}
-                  silhouette={silhouette}
-                  visit={visit}
-                  openPart={openPart}
-                  onOpenPart={setOpenPart}
-                  onUpdate={updateWith}
-                  onGenerateBackground={onGenerateBackground}
-                />
-              )}
+              {SECTION_PARTS[tab] && rows(tab)}
 
               {tab === 'layout' && (
                 <>
@@ -544,12 +654,11 @@ export function CustomizeSheet({
                     <div className="cz-line">
                       <span className="cz-name">Font</span>
                       <button
-                        ref={fontButtonRef}
                         type="button"
                         className="cz-font-btn"
                         aria-haspopup="dialog"
                         aria-label={`Font: ${getFont(font).label}`}
-                        onClick={() => setFontsOpen(true)}
+                        onClick={() => chooseFont('app')}
                       >
                         <span style={{ fontFamily: fontStack(font) }}>{getFont(font).label}</span>
                         <Icon name="chev" />
@@ -580,20 +689,55 @@ export function CustomizeSheet({
               {tab === 'menu' && (
                 <MenuRows theme={draft} onReorder={(menuOrder) => update({ menuOrder })} renderSwitch={menuSwitch} />
               )}
+
+              {tab === 'chat' && (
+                <>
+                  {slider('messageSize', 'Message text size')}
+                  {slider('messageWidth', 'Message width', undefined, '%')}
+                  {slider('messageGap', 'Space between messages')}
+                  {slider('faceSize', 'Face size')}
+                  {choice(
+                    'Face shape',
+                    [
+                      { id: 'round', label: 'Round' },
+                      { id: 'soft', label: 'Soft' },
+                      { id: 'square', label: 'Square' },
+                    ],
+                    draft.faceShape ?? 'round',
+                    (shape) => update({ faceShape: shape === 'round' ? undefined : shape }),
+                  )}
+                  {showChatBit('faces', 'Show faces')}
+                  {showChatBit('edit', 'Show Edit Chat')}
+                </>
+              )}
             </div>
 
             <div className="cz-foot">
-              <button
-                ref={resetButtonRef}
-                type="button"
-                className="cz-reset-btn"
-                aria-haspopup="dialog"
-                disabled={allChanges === 0}
-                onClick={() => setResetOpen(true)}
-              >
-                <Icon name="replay" />
-                Reset
-              </button>
+              <div className="cz-back">
+                <button
+                  type="button"
+                  className="cz-reset-btn"
+                  disabled={!canUndo}
+                  onClick={() => {
+                    undo();
+                    setSpoken('Went back one change.');
+                  }}
+                >
+                  <Icon name="undo" />
+                  Undo
+                </button>
+                <button
+                  ref={resetButtonRef}
+                  type="button"
+                  className="cz-reset-btn"
+                  aria-haspopup="dialog"
+                  disabled={allChanges === 0}
+                  onClick={() => setResetOpen(true)}
+                >
+                  <Icon name="replay" />
+                  Reset
+                </button>
+              </div>
               <button
                 type="button"
                 className="btn-primary cz-btn cz-save"
@@ -690,7 +834,7 @@ export function CustomizeSheet({
               </span>
               <span className="src-tx">
                 <b>Reset All</b>
-                <span>Colours, layout, text and menu</span>
+                <span>Colours, layout, text, menu and chat</span>
               </span>
               <span className="cz-count">{changeCount(allChanges)}</span>
             </button>
@@ -703,13 +847,19 @@ export function CustomizeSheet({
       </section>
 
       <FontSheet
-        open={fontsOpen}
+        open={fontFor !== null}
         isDesktop={isDesktop}
-        font={font}
+        title={fontFor === 'names' ? 'Font for names' : 'Font'}
+        font={(fontFor === 'names' && draft.looks?.names?.font) || font}
         bold={!!draft.boldText}
-        onPick={(id) => update({ font: id })}
+        onPick={(id) => (fontFor === 'names' ? setNamesFont(id) : update({ font: id }))}
+        onClear={fontFor === 'names' && draft.looks?.names?.font ? () => setNamesFont(undefined) : undefined}
         onClose={closeFonts}
       />
+
+      {open && isPicking && (
+        <PickLayer page={page} missing={missingPages} onGo={onGo} onPick={openPick} onCancel={() => onPicking(false)} />
+      )}
     </>
   );
 }

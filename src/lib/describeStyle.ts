@@ -1,7 +1,7 @@
 import type { HideableMenuItem, Look, LookPart, Theme } from '../types';
 import { FONTS, type FontId } from '../data/fonts';
 import { LOOK_PARTS, PARTS, withoutFill, type Choice } from './looks';
-import { cleanTheme, inkOn, luminance, mix, type ColorKey, type SizeKey } from './theme';
+import { cleanTheme, inkOn, luminance, mix, type SizeKey } from './theme';
 
 /** Sizes on screen right now, so "bigger" has something to start from. */
 export type CurrentSizes = Record<SizeKey, number>;
@@ -90,7 +90,9 @@ const COLORS: Record<string, string> = {
   plum: '#5a2452',
 };
 
-type Palette = Record<ColorKey, string>;
+/** The colours the rest of the app follows. */
+type BaseColor = 'background' | 'menu' | 'cards' | 'text' | 'buttons';
+type Palette = Record<BaseColor, string>;
 const palette = (
   background: string,
   menu: string,
@@ -99,7 +101,16 @@ const palette = (
   buttons: string,
 ): Palette => ({ background, menu, cards, text, buttons });
 
-const MOODS: [RegExp, Palette | Record<ColorKey, undefined>][] = [
+/** For a look asked of the whole app: these parts follow it again. */
+const FOLLOW: Partial<Theme> = {
+  names: undefined,
+  theirs: undefined,
+  yours: undefined,
+  composer: undefined,
+  chatTop: undefined,
+};
+
+const MOODS: [RegExp, Palette | Record<BaseColor, undefined>][] = [
   [/\b(light|day(time)?|bright) (mode|theme|look)\b/, palette('#ffffff', '#f4f4f6', '#ebecef', '#111214', '#111214')],
   [
     /\b(dark|night|black) (mode|theme|look)\b/,
@@ -125,10 +136,16 @@ const MOODS: [RegExp, Palette | Record<ColorKey, undefined>][] = [
   [/\b(ice|icy|winter|frozen|snow|snowy)\b/, palette('#eef6fb', '#e2eff8', '#d2e5f2', '#16303f', '#1f7fb3')],
 ];
 
-const TARGETS: [ColorKey, RegExp][] = [
+/** The most exact names come first: words read as one part are not read again as another. */
+const TARGETS: [LookPart, RegExp][] = [
+  ['composer', /\b(message box|text box|typing box|composer)\b/g],
+  ['yours', /\b((?:my|your|own|sent) (?:own )?(?:chat )?(?:messages?|bubbles?|texts))\b/g],
+  ['theirs', /\b((?:(?:their|incoming|received|character|chat) )?(?:messages?|bubbles?))\b/g],
+  ['chatTop', /\b((?:chat )?(?:top bar|header))\b/g],
+  ['names', /\b(names?)\b/g],
   ['background', /\b(backgrounds?|backdrop|bg|canvas|page|wallpaper)\b/g],
   ['menu', /\b(menus?|side ?bar|nav(igation)?|drawer)\b/g],
-  ['cards', /\b(cards?|bubbles?|panels?|boxes|box|surfaces?|pop ?ups?|search bar)\b/g],
+  ['cards', /\b(cards?|panels?|boxes|box|surfaces?|pop ?ups?|search bar)\b/g],
   ['text', /\b(texts?|fonts?|letters?|lettering|words?|writing|labels?)\b/g],
   ['buttons', /\b(buttons?|accents?|highlights?|tiles?)\b/g],
 ];
@@ -266,9 +283,11 @@ function findColors(clause: string): Found<string>[] {
   });
 }
 
-function findTargets(clause: string): Found<ColorKey>[] {
+function findTargets(clause: string): Found<LookPart>[] {
+  let left = clause;
   return TARGETS.flatMap(([value, words]) => {
-    const hit = [...clause.matchAll(words)][0];
+    const hit = [...left.matchAll(words)][0];
+    left = left.replace(words, (word) => ' '.repeat(word.length));
     return hit ? [{ value, at: hit.index }] : [];
   }).sort((a, b) => a.at - b.at);
 }
@@ -304,10 +323,10 @@ function readLooks(text: string, wear: (part: LookPart, patch: Look) => void): s
         if (near?.part !== part) continue;
         const off = rest.slice(0, at).match(/\b(?:no|without|remove|not)\s+(?:\w+\s+)?$/);
         const picks: Record<string, string> = { [choice.id]: off ? choice.start : option };
-        if (part === 'text' && !off) {
-          picks.on = /name/.test(near.word) ? 'names' : /title|heading/.test(near.word) ? 'titles' : 'all';
-        }
-        wear(part, { options: picks });
+        // Names have a look of their own.
+        const isNames = part === 'text' && /name/.test(near.word);
+        if (part === 'text' && !isNames && !off) picks.on = /title|heading/.test(near.word) ? 'titles' : 'all';
+        wear(isNames ? 'names' : part, { options: picks });
         dressed.add(part);
         // Spaces keep every other word where it was.
         const from = off?.index ?? at;
@@ -333,21 +352,26 @@ function readLooks(text: string, wear: (part: LookPart, patch: Look) => void): s
 }
 
 /** One colour for the whole app: worn as it is when very dark or light, else as the accent. */
-function paletteFrom(color: string): Partial<Palette> {
+function paletteFrom(color: string): Partial<Theme> {
   const light = luminance(color);
-  const plain = { menu: undefined, cards: undefined, text: undefined };
+  const plain = { ...FOLLOW, menu: undefined, cards: undefined, text: undefined };
   if (light > 0.62 || light < 0.03) return { ...plain, background: color, buttons: inkOn(color) };
   return { ...plain, background: mix(color, '#000000', 0.84), buttons: color };
 }
 
-const PART_NAMES: Record<keyof Theme, string> = {
+const PART_NAMES: Partial<Record<keyof Theme, string>> = {
   background: 'background',
   backgroundImage: 'background',
   looks: 'styles',
   menu: 'menu colour',
   cards: 'card colour',
   text: 'text colour',
+  names: 'names',
   buttons: 'button colour',
+  theirs: 'their messages',
+  yours: 'your messages',
+  composer: 'message box',
+  chatTop: 'top bar',
   tileSize: 'tile size',
   tileCorners: 'tile corners',
   tileSpacing: 'tile spacing',
@@ -411,7 +435,7 @@ export function describeStyle(
     return true;
   };
 
-  if (picture) set(picture);
+  if (picture) set({ ...FOLLOW, ...picture });
 
   // Before the moods: "neon buttons" is a kind of button and not a neon app.
   text = readLooks(text, (part, patch) => {
@@ -431,7 +455,7 @@ export function describeStyle(
   // A mood first, so anything named on top of it wins.
   const withoutColors = text.replace(COLOR_WORD, ' ');
   const mood = MOODS.find(([words]) => words.test(words.source.includes('mode') ? text : withoutColors));
-  if (mood) set(mood[1]);
+  if (mood) set({ ...FOLLOW, ...mood[1] });
 
   const side =
     text.match(/\b(?:menu|side ?bar|nav(?:igation)?)\b[^,.;]*?\b(right|left)\b/) ??
@@ -451,8 +475,8 @@ export function describeStyle(
 
   const hidden = new Set(current.hiddenMenu ?? []);
   const bare: string[] = [];
-  const colored = new Set<ColorKey>();
-  let waiting: ColorKey[] = [];
+  const colored = new Set<LookPart>();
+  let waiting: LookPart[] = [];
   let lastColor: string | undefined;
   let verb: 'hide' | 'show' | undefined;
 
@@ -511,6 +535,7 @@ export function describeStyle(
       const names = targets.map((t) => t.value);
       if (names.includes('text')) sized = resize('textSize', plain, 0.15, number);
       else if (names.includes('menu')) sized = resize('menuWidth', plain, 0.15, number);
+      else if (names.includes('theirs') || names.includes('yours')) sized = resize('messageSize', plain, 0.15, number);
       else if (/\b(tiles?|characters?|pictures?|photos?|images?|grid)\b/.test(plain)) {
         sized = resize('tileSize', plain, 0.25, number);
       } else if (/\b(everything|all|it)\b/.test(plain) && colors.length === 0) {
@@ -531,7 +556,7 @@ export function describeStyle(
       lastColor = colors[colors.length - 1].value;
       continue;
     }
-    const pairs: [ColorKey, string][] = [];
+    const pairs: [LookPart, string][] = [];
     if (colors.length > 1 && targets.length === 1) {
       const near = colors.reduce((a, b) =>
         Math.abs(b.at - targets[0].at) < Math.abs(a.at - targets[0].at) ? b : a,
@@ -576,9 +601,9 @@ export function describeStyle(
   for (const key of Object.keys(sizes) as SizeKey[]) {
     if (before[key] === undefined && theme[key] === sizes[key]) delete theme[key];
   }
-  const parts = (Object.keys(PART_NAMES) as (keyof Theme)[])
+  const parts = ([...new Set([...Object.keys(PART_NAMES), ...Object.keys(theme), ...Object.keys(before)])] as (keyof Theme)[])
     .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(theme[key]))
-    .map((key) => PART_NAMES[key]);
+    .map((key) => PART_NAMES[key] ?? 'message sizes');
   return parts.length > 0
     ? { kind: 'changed', theme, parts: [...new Set(parts)] }
     : { kind: 'same' };

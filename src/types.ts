@@ -104,7 +104,23 @@ export interface GemPack {
 export type HideableMenuItem = TabId | 'search';
 
 /** The parts of the app that have a colour, and a dropdown under Customize. */
-export type LookPart = 'background' | 'menu' | 'cards' | 'text' | 'buttons';
+export type LookPart =
+  | 'background'
+  | 'menu'
+  | 'cards'
+  | 'text'
+  | 'names'
+  | 'buttons'
+  | 'theirs'
+  | 'yours'
+  | 'composer'
+  | 'chatTop';
+
+/** Lettering that takes a fill, an effect and a font. */
+export type TextPart = 'text' | 'names';
+
+/** Parts of a chat that can be left out. */
+export type ChatBit = 'faces' | 'edit';
 
 /** A colour and where it sits along a gradient, 0 to 100. */
 export type GradientStop = [color: string, at: number];
@@ -121,22 +137,23 @@ export interface Look {
   options?: Record<string, string>;
   /** Slider values by name. */
   levels?: Record<string, number>;
+  /** The colour of the words on it. Left out, it is black or white, whichever reads. */
+  ink?: string;
+  /** The colour of its edge line or glow. */
+  rim?: string;
+  /** A font for this lettering only. */
+  font?: FontId;
 }
 
 /**
  * What the visitor changed under Customize. A missing key means the app's own
  * look for that part, which still adapts to the screen.
  */
-export interface Theme {
+export interface Theme extends Partial<Record<LookPart, string>> {
   /** What each part wears on top of its colour, from its dropdown. */
   looks?: Partial<Record<LookPart, Look>>;
-  background?: string;
   /** A picture behind every page, as a data URL. */
   backgroundImage?: string;
-  menu?: string;
-  cards?: string;
-  text?: string;
-  buttons?: string;
   tileSize?: number;
   tileCorners?: number;
   tileSpacing?: number;
@@ -149,6 +166,13 @@ export interface Theme {
   hideTileNames?: true;
   menuOrder?: HideableMenuItem[];
   hiddenMenu?: HideableMenuItem[];
+  messageSize?: number;
+  /** Of the room there is, in percent. */
+  messageWidth?: number;
+  messageGap?: number;
+  faceSize?: number;
+  faceShape?: 'soft' | 'square';
+  hiddenChat?: ChatBit[];
 }
 
 /** A page of tiles the visitor made, beside Home. */

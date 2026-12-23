@@ -1,21 +1,25 @@
 import type { CSSProperties } from 'react';
-import type { HideableMenuItem, TabId, Theme } from '../types';
+import type { ChatBit, HideableMenuItem, LookPart, TabId, Theme } from '../types';
 import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
 import { contrast, inkOn, mix } from './color';
-import { cleanLooks, fillCss, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
+import { CHAT_PARTS, cleanLooks, fillCss, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
 
 export { contrast, inkOn, luminance, mix } from './color';
 
-export type ColorKey = 'background' | 'menu' | 'cards' | 'text' | 'buttons';
 export type SizeKey =
   | 'tileSize'
   | 'tileCorners'
   | 'tileSpacing'
   | 'menuWidth'
   | 'textSize'
-  | 'tileNameSize';
+  | 'tileNameSize'
+  | 'messageSize'
+  | 'messageWidth'
+  | 'messageGap'
+  | 'faceSize';
 
-export const COLOR_KEYS: ColorKey[] = ['background', 'menu', 'cards', 'text', 'buttons'];
+/** The colours the rest of the app is worked out from. */
+const BASE_COLORS = ['background', 'menu', 'cards', 'text', 'buttons'] as const;
 
 export const SIZE_RANGE: Record<SizeKey, { min: number; max: number }> = {
   tileSize: { min: 80, max: 360 },
@@ -24,7 +28,23 @@ export const SIZE_RANGE: Record<SizeKey, { min: number; max: number }> = {
   menuWidth: { min: 180, max: 300 },
   textSize: { min: 13, max: 21 },
   tileNameSize: { min: 11, max: 32 },
+  messageSize: { min: 12, max: 26 },
+  messageWidth: { min: 30, max: 100 },
+  messageGap: { min: 0, max: 48 },
+  faceSize: { min: 16, max: 72 },
 };
+
+/** Where the app starts, for the sizes that do not depend on the screen. */
+export const START_SIZE = {
+  tileCorners: 12,
+  textSize: 16,
+  messageSize: 16,
+  messageWidth: 76,
+  messageGap: 12,
+  faceSize: 28,
+} satisfies Partial<Record<SizeKey, number>>;
+
+const CHAT_BITS: ChatBit[] = ['faces', 'edit'];
 
 export const DEFAULT_MENU_ORDER: HideableMenuItem[] = ['home', 'chat', 'profile', 'shop', 'settings', 'search'];
 
@@ -44,15 +64,24 @@ export function textOn(surface: string, theme: Theme): string {
 }
 
 /** Every colour in use, with the ones the visitor left alone following the background. */
-export function resolveColors(theme: Theme): Record<ColorKey, string> {
+export function resolveColors(theme: Theme): Record<LookPart, string> {
   const background = theme.background ?? BLACK;
   const ink = inkOn(background);
+  const cards = theme.cards ?? (theme.background ? mix(background, ink, 0.1) : '#1a1c20');
+  const text = theme.text ?? ink;
+  const buttons = theme.buttons ?? ink;
   return {
     background,
     menu: theme.menu ?? (theme.background ? mix(background, ink, 0.045) : '#0b0c0e'),
-    cards: theme.cards ?? (theme.background ? mix(background, ink, 0.1) : '#1a1c20'),
-    text: theme.text ?? ink,
-    buttons: theme.buttons ?? ink,
+    cards,
+    text,
+    buttons,
+    names: theme.names ?? text,
+    // A chat looks like the rest of the app until its own rows are used.
+    theirs: theme.theirs ?? cards,
+    yours: theme.yours ?? buttons,
+    composer: theme.composer ?? cards,
+    chatTop: theme.chatTop ?? background,
   };
 }
 
@@ -99,20 +128,26 @@ export function isMenuItemHidden(theme: Theme, id: TabId | 'search'): boolean {
 export function themeStyle(theme: Theme, moves = true): CSSProperties {
   const vars: Record<string, string> = {};
 
-  if (COLOR_KEYS.some((k) => theme[k])) {
+  if (BASE_COLORS.some((k) => theme[k])) {
+    const c = resolveColors(theme);
+    const onMenu = textOn(c.menu, theme);
+    vars['--sidebar-bg'] = c.menu;
+    vars['--menu-text'] = onMenu;
+    vars['--menu-muted'] = mix(c.menu, onMenu, 0.66);
+    // The drawer on phones wears the page's colour until the menu has its own.
+    if (theme.menu) vars['--drawer-bg'] = c.menu;
+  }
+
+  if (BASE_COLORS.some((k) => k !== 'menu' && theme[k])) {
     const c = resolveColors(theme);
     const onPage = textOn(c.background, theme);
-    const onMenu = textOn(c.menu, theme);
     const onCards = textOn(c.cards, theme);
     vars['--bg'] = c.background;
-    vars['--sidebar-bg'] = c.menu;
     vars['--surface'] = c.cards;
     vars['--alert-bg'] = mix(c.cards, onCards, 0.08);
     vars['--text'] = onPage;
     vars['--muted'] = mix(c.background, onPage, 0.66);
     vars['--ring'] = mix(c.background, onPage, 0.7);
-    vars['--menu-text'] = onMenu;
-    vars['--menu-muted'] = mix(c.menu, onMenu, 0.66);
     vars['--card-text'] = onCards;
     vars['--card-muted'] = mix(c.cards, onCards, 0.66);
     vars['--accent'] = c.buttons;
@@ -164,38 +199,44 @@ export function themeAttributes(theme: Theme): Record<string, string | undefined
 
 /* ---------- Taking it back ---------- */
 
-export type ThemeSection = 'colours' | 'layout' | 'text' | 'menu';
+export type ThemeSection = 'colours' | 'layout' | 'text' | 'menu' | 'chat';
+
+/** The rows with a dropdown, by the tab they are under. */
+export const SECTION_PARTS: Partial<Record<ThemeSection, LookPart[]>> = {
+  colours: LOOK_PARTS.filter((part) => !CHAT_PARTS.includes(part)),
+  chat: CHAT_PARTS,
+};
 
 const SECTION_KEYS: Record<ThemeSection, (keyof Theme)[]> = {
-  colours: ['background', 'backgroundImage', 'menu', 'cards', 'text', 'buttons', 'looks'],
+  colours: ['backgroundImage'],
   layout: ['tileSize', 'tileCorners', 'tileSpacing', 'menuWidth', 'menuSide'],
   text: ['textSize', 'tileNameSize', 'font', 'boldText', 'hideTileNames'],
   menu: ['menuOrder', 'hiddenMenu'],
+  chat: ['messageSize', 'messageWidth', 'messageGap', 'faceSize', 'faceShape', 'hiddenChat'],
 };
+const SECTIONS = Object.keys(SECTION_KEYS) as ThemeSection[];
 
 /** How many things differ from the app's own look, in one section or in all. */
 export function countChanges(theme: Theme, section?: ThemeSection): number {
-  const keys = section ? SECTION_KEYS[section] : Object.values(SECTION_KEYS).flat();
-  return keys.reduce((sum, key) => {
-    if (key === 'hiddenMenu') return sum + (theme.hiddenMenu?.length ?? 0);
-    // A part with its own colour is counted already.
-    if (key === 'looks') {
-      return (
-        sum +
-        LOOK_PARTS.filter(
-          (part) =>
-            theme.looks?.[part] && !theme[part] && !(part === 'background' && theme.backgroundImage),
-        ).length
-      );
-    }
+  if (!section) return SECTIONS.reduce((sum, s) => sum + countChanges(theme, s), 0);
+  const parts = (SECTION_PARTS[section] ?? []).filter(
+    // The background's picture is counted by itself.
+    (part) => theme[part] || (theme.looks?.[part] && !(part === 'background' && theme.backgroundImage)),
+  );
+  return SECTION_KEYS[section].reduce((sum, key) => {
+    if (key === 'hiddenMenu' || key === 'hiddenChat') return sum + (theme[key]?.length ?? 0);
     return sum + (theme[key] !== undefined ? 1 : 0);
-  }, 0);
+  }, parts.length);
 }
 
 /** The theme with one section back to the app's own look. */
 export function withoutSection(theme: Theme, section: ThemeSection): Theme {
-  const next = { ...theme };
+  const next = { ...theme, looks: { ...theme.looks } };
   for (const key of SECTION_KEYS[section]) delete next[key];
+  for (const part of SECTION_PARTS[section] ?? []) {
+    delete next[part];
+    delete next.looks[part];
+  }
   return next;
 }
 
@@ -213,7 +254,7 @@ export function cleanTheme(input: unknown): Theme {
   const raw = input as Record<string, unknown>;
   const out: Theme = {};
 
-  for (const key of COLOR_KEYS) {
+  for (const key of LOOK_PARTS) {
     const value = raw[key];
     if (typeof value === 'string' && HEX.test(value.toLowerCase())) out[key] = value.toLowerCase();
   }
@@ -233,14 +274,16 @@ export function cleanTheme(input: unknown): Theme {
   }
   // Picking what the app already does is not a change.
   if (out.background === BLACK) delete out.background;
-  for (const key of COLOR_KEYS) {
+  for (const key of BASE_COLORS) {
     if (key === 'text' && isTextNeeded(out)) continue;
     if (key !== 'background' && out[key] === resolveColors({ background: out.background })[key]) {
       delete out[key];
     }
   }
-  if (out.tileCorners === 12) delete out.tileCorners;
-  if (out.textSize === 16) delete out.textSize;
+  for (const key of Object.keys(START_SIZE) as (keyof typeof START_SIZE)[]) {
+    if (out[key] === START_SIZE[key]) delete out[key];
+  }
+  if (raw.faceShape === 'soft' || raw.faceShape === 'square') out.faceShape = raw.faceShape;
   if (raw.menuSide === 'right') out.menuSide = 'right';
   const fontId = RENAMED_FONTS[String(raw.font)] ?? raw.font;
   const font = FONTS.find((f) => f.id === fontId);
@@ -259,6 +302,11 @@ export function cleanTheme(input: unknown): Theme {
     const list = raw.hiddenMenu;
     const hidden = DEFAULT_MENU_ORDER.filter((id) => list.includes(id));
     if (hidden.length > 0) out.hiddenMenu = hidden;
+  }
+  if (Array.isArray(raw.hiddenChat)) {
+    const list = raw.hiddenChat;
+    const hidden = CHAT_BITS.filter((bit) => list.includes(bit));
+    if (hidden.length > 0) out.hiddenChat = hidden;
   }
   return out;
 }

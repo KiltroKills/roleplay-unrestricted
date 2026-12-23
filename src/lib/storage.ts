@@ -2,12 +2,17 @@ import type { AppState, Character } from '../types';
 import { createInitialState } from '../data/seed';
 import { formatTileLabel } from './format';
 import { cleanPages } from './pages';
+import { withNamesApart } from './looks';
 import { cleanTheme } from './theme';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
 /** Raise this whenever saved state from an older version needs cleaning up on load. */
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
+/** From this one on, the built-in characters are gone. */
+const NO_BUILT_INS = 4;
+/** From this one on, names have a look of their own. */
+const NAMES_APART = 5;
 
 /** Chats started without a scene used to be saved with this one, about two built-in characters. */
 const BUILT_IN_SCENE = 'Summer party at a cliffside villa in Positano.';
@@ -55,7 +60,7 @@ function isUpload(src: string | undefined): boolean {
  * mixed both kinds carries on with the uploaded ones.
  */
 function removeBuiltInCharacters(saved: AppState): AppState {
-  if ((saved.seedVersion ?? 1) >= SEED_VERSION) return saved;
+  if ((saved.seedVersion ?? 1) >= NO_BUILT_INS) return saved;
 
   const allCharacters = [...(saved.previousUploads ?? []), ...(saved.characters ?? [])];
   const nameById = new Map(allCharacters.map((c) => [c.id, c.name]));
@@ -142,7 +147,9 @@ export function loadState(): AppState {
       return createInitialState();
     }
     const state = cleanPages(removeBuiltInCharacters(parsed));
-    return state.theme ? { ...state, theme: cleanTheme(state.theme) } : state;
+    if (!state.theme) return state;
+    const theme = (parsed.seedVersion ?? 1) < NAMES_APART ? withNamesApart(state.theme) : state.theme;
+    return { ...state, theme: cleanTheme(theme) };
   } catch {
     return createInitialState();
   }
