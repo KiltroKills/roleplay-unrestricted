@@ -30,6 +30,9 @@ export function plainName(title: string): string {
   return title.replace(/"/g, '').trim();
 }
 
+/** A name that was typed, in the quotes it is shown in. */
+export const typedName = (name: string) => (name.startsWith('"') ? name : `"${name}"`);
+
 /** The name for a copy of a chat, numbered when there is a copy already. */
 export function copyName(name: string, taken: string[]): string {
   const base = plainName(name).replace(/ \(Copy( \d+)?\)$/, '');
@@ -76,7 +79,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
     if (!isRenamed) return relabel(label, before, after);
     // Without a name a chat goes by its characters again.
     if (!typed) return formatTileLabel(after);
-    return typed.startsWith('"') ? typed : `"${typed}"`;
+    return typedName(typed);
   };
 
   const line = (now: string | undefined) => {

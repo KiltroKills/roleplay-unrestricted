@@ -3,6 +3,7 @@ import type {
   AppState,
   Character,
   ChatMessage,
+  ChatPlace,
   ChatThread,
   GemPack,
   HomeTile,
@@ -20,9 +21,10 @@ import {
   openingLines,
   SILHOUETTES,
 } from './data/seed';
-import { chatName, chatTagline, copyName, editCharacter, editChat, type ChatEdit } from './lib/cast';
+import { chatName, chatTagline, copyName, editCharacter, editChat, typedName, type ChatEdit } from './lib/cast';
 import { settleChat } from './lib/chats';
 import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/format';
+import { nextId } from './lib/id';
 import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
 import { makeClip } from './lib/clip';
@@ -33,6 +35,7 @@ import {
   arrangeTiles,
   draftPage,
   isPageChanged,
+  isSameBackground,
   otherPage,
   pageOf,
   removePage,
@@ -41,6 +44,15 @@ import {
   wearPage,
   type PageDraft,
 } from './lib/pages';
+import {
+  forgetPictures,
+  keepPlaces,
+  placeNamedIn,
+  placeOf,
+  ratioOf,
+  wearPlace,
+  type PlaceDraft,
+} from './lib/places';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
 import { themeCss } from './lib/partStyles';
 import { addClip, clearUploads, loadUploads, useUploads, type Upload } from './lib/uploads';
@@ -65,6 +77,8 @@ import { CustomizeSheet } from './components/CustomizeSheet';
 import type { PickPage } from './components/PickLayer';
 
 const OWN_LOOK: Theme = {};
+
+const NOT_KEPT = 'This browser has no room to keep it. It lasts until you close the page.';
 
 /** Bare background: a right click on any of these opens its options. */
 const BARE_BACKGROUND =
@@ -125,6 +139,14 @@ export function App() {
   // Create Chat flow
   const [createOpen, setCreateOpen] = useState(false);
   const [createChars, setCreateChars] = useState<Character[]>([]);
+  const [createPlaces, setCreatePlaces] = useState<PlaceDraft[]>([]);
+  const createOpenRef = useRef(createOpen);
+  createOpenRef.current = createOpen;
+
+  // The sheet for the picture of a chat's background, and what it is for: one that is
+  // already in New chat, the one an open chat is at, or else another one for New chat.
+  const [placeStep, setPlaceStep] = useState<PhotoStep>('closed');
+  const [placeFor, setPlaceFor] = useState<{ draftId?: string; chatId?: string }>({});
 
   // Add character flow (launched from CreateChat, QuickChat, or Profile)
   const [addCharMode, setAddCharMode] = useState<AddCharacterMode>('closed');
@@ -201,10 +223,17 @@ export function App() {
     [blankBackground, pages, state.theme],
   );
 
-  const theme = pageDraft?.look ?? themeDraft ?? worn;
+  const picked = pageDraft?.look ?? themeDraft ?? worn;
+  const uploads = useUploads();
+  // A chat with backgrounds of its own is at one of them. Another background picked for
+  // its page still shows while it is being picked.
+  const place = useMemo(() => placeOf(activeChat), [activeChat, uploads]);
+  const theme = useMemo(
+    () => (place && !pageDraft && isSameBackground(picked, worn) ? wearPlace(picked, place) : picked),
+    [pageDraft, picked, place, worn],
+  );
   const isStill = useMediaQuery('(prefers-reduced-motion: reduce)');
   const moves = !isStill && state.settings.autoplayVideos;
-  const uploads = useUploads();
   // The addresses of uploads come from outside the theme, so they count too.
   const shellTheme = useMemo(
     () => ({ style: themeStyle(theme, moves), ...themeAttributes(theme) }),
@@ -597,6 +626,8 @@ export function App() {
                 ...c,
                 preview: text,
                 updatedAt: Date.now(),
+                // Naming one of its places goes there.
+                placeAt: placeNamedIn(text, c.places) ?? c.placeAt,
                 messages: [...c.messages, { id: userMsgId, role: 'user', text }],
               }
             : c,
@@ -674,12 +705,13 @@ export function App() {
       return;
     }
     setCreateChars([]);
+    setCreatePlaces([]);
     setCreateOpen(true);
   }, [bumpSilhouette]);
 
   // Create a brand new chat (from CreateChatSheet or QuickChatSheet)
   const createNewChatWith = useCallback(
-    (chars: Character[], sceneText: string) => {
+    (chars: Character[], sceneText: string, { name = '', places = [] }: { name?: string; places?: ChatPlace[] } = {}) => {
       if (chars.length === 0) return;
       if (stateRef.current.gems < COST.create) {
         showBanner(`You need ${moreGems(COST.create - stateRef.current.gems)} to start a chat.`);
@@ -689,8 +721,8 @@ export function App() {
 
       const id = `chat-${Date.now()}`;
       const tileId = `tl-${Date.now()}`;
-      const label = formatTileLabel(chars.map((c) => c.name));
-      const fromScene = sceneTitle(sceneText);
+      const label = name ? typedName(name) : formatTileLabel(chars.map((c) => c.name));
+      const fromScene = name ? '' : sceneTitle(sceneText);
       const title = fromScene || label;
       const isNameTitle = !fromScene;
 
@@ -703,6 +735,7 @@ export function App() {
         characterIds: chars.map((c) => c.id),
         avatars: chars.slice(0, 2).map((c) => c.face),
         scene: sceneText,
+        places: places.length > 0 ? places : undefined,
         tagline,
         preview: `${chars[0].name}: Starting scene...`,
         updatedAt: Date.now(),
@@ -750,6 +783,51 @@ export function App() {
     },
     [openPage.id, showBanner, streamCharacterMessage],
   );
+
+  /** From the New chat sheet. Its pictures are stored first, unless the chat cannot be paid for. */
+  const handleCreateChat = async (name: string, scene: string) => {
+    const canPay = stateRef.current.gems >= COST.create;
+    const kept = await keepPlaces(canPay ? createPlaces : []).catch(() => null);
+    if (!createOpenRef.current) {
+      // Cancelled in the meantime.
+      forgetPictures(kept?.places, stateRef.current.chats);
+      return;
+    }
+    if (!kept) {
+      showBanner('A background could not be saved. No gems were used. Try again.');
+      return;
+    }
+    createNewChatWith(createChars, scene, { name, places: kept.places });
+    if (!kept.isKept) showBanner(NOT_KEPT);
+  };
+
+  const openPlacePicture = (target: { draftId?: string; chatId?: string }) => {
+    setPlaceFor(target);
+    setPlaceStep('source');
+  };
+
+  const handlePlacePicture = async (src: string) => {
+    const { draftId, chatId } = placeFor;
+    if (!chatId) {
+      const ratio = await ratioOf(src);
+      setCreatePlaces((prev) =>
+        draftId
+          ? prev.map((p) => (p.id === draftId ? { ...p, src, ratio } : p))
+          : [...prev, { id: nextId(), name: '', src, ratio }],
+      );
+      setPlaceStep('closed');
+      return;
+    }
+    setPlaceStep('closed');
+    const now = placeOf(stateRef.current.chats.find((c) => c.id === chatId) ?? null);
+    if (!now) return;
+    const { places, isKept } = await keepPlaces([{ id: '', name: now.name, src, ratio: 1 }]);
+    const swap = (chats: ChatThread[]) =>
+      chats.map((c) => (c.id === chatId ? { ...c, places: c.places?.map((p) => (p === now ? places[0] : p)) } : c));
+    setState((prev) => ({ ...prev, chats: swap(prev.chats) }));
+    forgetPictures([now], swap(stateRef.current.chats));
+    showBanner(isKept ? 'Background changed.' : NOT_KEPT);
+  };
 
   // Add Character flow callbacks
   const handleCharacterCreated = useCallback(
@@ -868,13 +946,17 @@ export function App() {
   const makeBackgroundVideo = async (photo: string | undefined, description: string, signal: AbortSignal) => {
     const clip = await makeClip(photo, sceneColors(description), signal);
     const { upload, isKept } = await addClip(clip);
-    if (!isKept) showBanner('This browser has no room to keep it. It lasts until you close the page.');
+    if (!isKept) showBanner(NOT_KEPT);
     return upload;
   };
 
   const handleContextMenu = (e: React.MouseEvent) => {
     if (!(e.target instanceof Element) || !e.target.matches(BARE_BACKGROUND)) return;
     e.preventDefault();
+    if (activeChat && place) {
+      openPlacePicture({ chatId: activeChat.id });
+      return;
+    }
     setIsBackgroundOnly(true);
     setDraftPageId(openPage.id);
     setThemeDraft(worn);
@@ -1035,6 +1117,7 @@ export function App() {
                   ...c,
                   messages,
                   preview,
+                  placeAt: undefined,
                   updatedAt: Date.now(),
                   unread: undefined,
                 }
@@ -1105,6 +1188,7 @@ export function App() {
           ? prev.tiles.filter((t) => t.id !== targetChat.homeTileId)
           : prev.tiles,
       }));
+      forgetPictures(targetChat?.places, stateRef.current.chats.filter((c) => c.id !== chatId));
       if (activeChatId === chatId) {
         setActiveChatId(null);
       }
@@ -1137,6 +1221,8 @@ export function App() {
         handleCloseShop();
       } else if (backgroundStep !== 'closed') {
         setBackgroundStep('closed');
+      } else if (placeStep !== 'closed') {
+        setPlaceStep('closed');
       } else if (themeDraft || pageDraft) {
         handleCancelTheme();
       } else if (addCharMode !== 'closed') {
@@ -1167,6 +1253,7 @@ export function App() {
     handleCancelTheme,
     handleCloseShop,
     pageDraft,
+    placeStep,
     removeChatId,
     removePageId,
     restartChatId,
@@ -1309,9 +1396,10 @@ export function App() {
 
       <CreateChatSheet
         open={createOpen}
-        behind={addCharMode !== 'closed'}
+        behind={addCharMode !== 'closed' || placeStep !== 'closed'}
         selectedCharacters={createChars}
         silhouette={currentSilhouette}
+        places={createPlaces}
         onClose={() => setCreateOpen(false)}
         onOpenAddCharacter={() => {
           setAddCharTarget('create');
@@ -1320,7 +1408,31 @@ export function App() {
         onRemoveCharacter={(id) =>
           setCreateChars((prev) => prev.filter((c) => c.id !== id))
         }
-        onCreateChat={(scene) => createNewChatWith(createChars, scene)}
+        onAddPlace={() => openPlacePicture({})}
+        onChangePlace={(draftId) => openPlacePicture({ draftId })}
+        onRenamePlace={(id, name) =>
+          setCreatePlaces((prev) => prev.map((p) => (p.id === id ? { ...p, name } : p)))
+        }
+        onRemovePlace={(id) => setCreatePlaces((prev) => prev.filter((p) => p.id !== id))}
+        onCreateChat={handleCreateChat}
+      />
+
+      <PhotoSource
+        step={placeStep}
+        name="place"
+        title={placeFor.draftId || placeFor.chatId ? 'Change background' : 'Add a background'}
+        isDesktop={isDesktop}
+        gems={state.gems}
+        describeLabel="Describe it"
+        placeholder="Rainy city street at night, neon signs, soft blur"
+        slotArt={<Icon name="image" />}
+        maxSide={BACKGROUND_SIDE}
+        draw={(description) => drawBackdrop(sceneColors(description))}
+        startsEmpty
+        onStepChange={setPlaceStep}
+        onNeedGems={() => setShopOpen(true)}
+        onPay={() => setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))}
+        onPhoto={handlePlacePicture}
       />
 
       <QuickChatSheet
@@ -1335,11 +1447,11 @@ export function App() {
           setAddCharTarget('quick');
           setAddCharMode('form');
         }}
-        onStartChat={(charIds, scene) => {
-          const picked = charIds
+        onStartChat={(charIds, scene, isSameScene) => {
+          const cast = charIds
             .map((id) => charactersById[id])
             .filter((c): c is Character => !!c);
-          createNewChatWith(picked, scene);
+          createNewChatWith(cast, scene, { places: isSameScene ? activeChat?.places : undefined });
         }}
       />
 
@@ -1405,7 +1517,7 @@ export function App() {
         gems={state.gems}
         character={state.characters[0]}
         silhouette={currentSilhouette}
-        draft={theme}
+        draft={picked}
         saved={worn}
         kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
@@ -1429,7 +1541,7 @@ export function App() {
         open={!!themeDraft && isBackgroundOnly}
         behind={backgroundStep !== 'closed'}
         silhouette={currentSilhouette}
-        draft={theme}
+        draft={picked}
         saved={worn}
         kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}

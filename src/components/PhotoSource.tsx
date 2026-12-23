@@ -15,8 +15,8 @@ export type PhotoStep = 'closed' | 'source' | 'generate';
 
 interface PhotoSourceProps {
   step: PhotoStep;
-  /** Tells the character photo's sheets from the background's in the page. */
-  name: 'character' | 'background';
+  /** Tells the sheets for a character, a page's background and a chat's background apart. */
+  name: 'character' | 'background' | 'place';
   title: string;
   isDesktop: boolean;
   gems: number;
@@ -28,6 +28,8 @@ interface PhotoSourceProps {
   maxSide?: number;
   /** Stands in for the result when there is no reference photo. */
   draw: (description: string) => string | null;
+  /** Generate starts empty each time, for another picture than the last one. */
+  startsEmpty?: boolean;
   onStepChange: (step: PhotoStep) => void;
   onNeedGems: () => void;
   /** Called once the photo is there, so leaving early costs nothing. */
@@ -53,6 +55,7 @@ export function PhotoSource({
   slotArt,
   maxSide,
   draw,
+  startsEmpty,
   onStepChange,
   onNeedGems,
   onPay,
@@ -79,7 +82,13 @@ export function PhotoSource({
     stepRef.current = step;
     if (from === step) return;
     setFileError('');
-    if (from === 'closed') openerRef.current = document.activeElement as HTMLElement | null;
+    if (from === 'closed') {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      if (startsEmpty) {
+        setDescription('');
+        setReferences([]);
+      }
+    }
     if (step === 'closed') {
       openerRef.current?.focus({ preventScroll: true });
       return;

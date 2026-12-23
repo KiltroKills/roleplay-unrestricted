@@ -257,7 +257,7 @@ export function ColourRows({
     const isBox = CHAT_PARTS.includes(part);
     const hasRim = isBox && ['line', 'glow'].includes(optionOf(part, look, 'edge'));
     const isFile = kind === 'image' || kind === 'video';
-    const files = uploads.filter((u) => u.kind === kind);
+    const files = uploads.filter((u) => u.kind === kind && !u.isPlace);
 
     const strip = isFile && (
       <UploadStrip

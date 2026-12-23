@@ -18,6 +18,8 @@ interface StoredUpload {
   video?: Blob;
   /** The video's first seconds as a moving picture, for buttons, cards and text. */
   moving?: Blob;
+  /** A chat's background, which is not offered under Customize. */
+  isPlace?: boolean;
 }
 
 export interface Upload {
@@ -27,6 +29,7 @@ export interface Upload {
   still: string;
   video?: string;
   moving?: string;
+  isPlace?: boolean;
 }
 
 export const MAX_VIDEO_MB = 80;
@@ -75,7 +78,7 @@ function publish(next: Upload[]) {
   listeners.forEach((listener) => listener());
 }
 
-function show({ id, kind, tone, still, video, moving }: StoredUpload): Upload {
+function show({ id, kind, tone, still, video, moving, isPlace }: StoredUpload): Upload {
   if (moving) movingBlobs.set(id, moving);
   return {
     id,
@@ -84,6 +87,7 @@ function show({ id, kind, tone, still, video, moving }: StoredUpload): Upload {
     still: URL.createObjectURL(still),
     video: video && URL.createObjectURL(video),
     moving: moving && URL.createObjectURL(moving),
+    isPlace,
   };
 }
 
@@ -235,12 +239,20 @@ export async function addUpload(file: File): Promise<{ upload: Upload; isKept: b
 /** Adds a video that was made here. */
 export const addClip = (clip: Clip) => keep('video', clip);
 
-async function keep(kind: Upload['kind'], read: Clip): Promise<{ upload: Upload; isKept: boolean }> {
+/** Adds the picture of a chat's background. */
+export const addPlacePicture = async (src: string) =>
+  keep('image', { still: await (await fetch(src)).blob() }, true);
+
+async function keep(
+  kind: Upload['kind'],
+  read: Clip,
+  isPlace?: boolean,
+): Promise<{ upload: Upload; isKept: boolean }> {
   const url = URL.createObjectURL(read.still);
   const tone = await toneOf(url).finally(() => URL.revokeObjectURL(url));
   // The time comes first, so ids sort by age.
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const stored: StoredUpload = { id, kind, tone, ...read };
+  const stored: StoredUpload = { id, kind, tone, ...read, isPlace };
   const isKept = await inStore('readwrite', (store) => store.put(stored)).then(
     () => true,
     () => false,

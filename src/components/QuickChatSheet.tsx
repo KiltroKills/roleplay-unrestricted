@@ -17,7 +17,7 @@ interface QuickChatSheetProps {
   silhouette: SilhouetteId;
   onClose: () => void;
   onAddCharacter: () => void;
-  onStartChat: (characterIds: string[], scene: string) => void;
+  onStartChat: (characterIds: string[], scene: string, isSameScene: boolean) => void;
 }
 
 export function QuickChatSheet({
@@ -78,7 +78,7 @@ export function QuickChatSheet({
     setLoading(true);
     later(() => {
       setLoading(false);
-      onStartChat(selectedIds, reuseScene ? currentSceneSummary : customScene.trim());
+      onStartChat(selectedIds, reuseScene ? currentSceneSummary : customScene.trim(), reuseScene);
     }, 520);
   };
 
@@ -217,7 +217,7 @@ export function QuickChatSheet({
             {loading ? (
               <span className="spin" aria-label="Starting chat" />
             ) : (
-              <span>
+              <span className="with-cost">
                 Start chat
                 <span className="cost">
                   <GemIcon />

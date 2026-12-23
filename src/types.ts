@@ -52,6 +52,13 @@ export interface ChatMessage {
   };
 }
 
+/** A background a chat can have, named after the place it shows. */
+export interface ChatPlace {
+  name: string;
+  /** One of the uploads on this device, and its average colour. */
+  picture: { id: string; tone: string };
+}
+
 export interface ChatThread {
   id: string;
   title: string;
@@ -59,6 +66,10 @@ export interface ChatThread {
   characterIds: string[];
   avatars: string[];
   scene: string;
+  /** Its own backgrounds. Without any it has the one of its page. */
+  places?: ChatPlace[];
+  /** Which of them it is at. Missing for the first one. */
+  placeAt?: number;
   tagline?: string;
   messages: ChatMessage[];
   preview: string;
