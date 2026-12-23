@@ -2,12 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { HideableMenuItem, TabId, Theme } from '../types';
 import { GemIcon, Icon } from './Icons';
 import { FontSheet } from './FontSheet';
+import { PictureStrip, type Picture } from './PictureStrip';
 import { MENU_ITEMS } from './Sidebar';
 import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
 import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
+import { nextId } from '../lib/id';
 import { readPhoto, readPixels } from '../lib/photo';
 import { colorsFromPixels } from '../lib/pictureColors';
 import {
@@ -93,6 +95,12 @@ function listParts(parts: string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
+/** The look of every attached picture taken together. Nothing when there are none. */
+function colorsOf(pictures: Picture[]): Partial<Theme> | undefined {
+  if (pictures.length === 0) return undefined;
+  return colorsFromPixels(Uint8ClampedArray.from(pictures.flatMap((p) => [...p.pixels])));
+}
+
 export function CustomizeSheet({
   open,
   isDesktop,
@@ -109,8 +117,7 @@ export function CustomizeSheet({
 }: CustomizeSheetProps) {
   const [tab, setTab] = useState<ThemeSection>('layout');
   const [text, setText] = useState('');
-  /** An attached picture and the colours read from it. */
-  const [picture, setPicture] = useState<{ src: string; colors: Partial<Theme> } | null>(null);
+  const [pictures, setPictures] = useState<Picture[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [measured, setMeasured] = useState<CurrentSizes>({
@@ -131,8 +138,8 @@ export function CustomizeSheet({
   const applyTimer = useRef<number | null>(null);
   const pictureInputRef = useRef<HTMLInputElement>(null);
   const pictureButtonRef = useRef<HTMLButtonElement>(null);
-  /** Goes up with each picked file and on closing, so a slow read cannot land late. */
-  const pictureTurn = useRef(0);
+  /** Goes up on closing, so a slow read cannot land in the next visit. */
+  const visit = useRef(0);
 
   // Read back what the page now shows, so an untouched slider tells the truth.
   useLayoutEffect(() => {
@@ -159,8 +166,8 @@ export function CustomizeSheet({
       applyTimer.current = null;
       setBusy(false);
       setText('');
-      pictureTurn.current += 1;
-      setPicture(null);
+      visit.current += 1;
+      setPictures([]);
       setNote(null);
       if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
     };
@@ -184,29 +191,36 @@ export function CustomizeSheet({
     onChange(cleanTheme({ ...draft, ...patch }));
   };
 
-  const handleAddPicture = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleAddPictures = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])];
     e.target.value = '';
-    if (!file) return;
-    const turn = ++pictureTurn.current;
+    if (files.length === 0) return;
+    const thisVisit = visit.current;
     setNote(null);
-    try {
-      const src = await readPhoto(file);
-      const colors = colorsFromPixels(await readPixels(src));
-      if (turn === pictureTurn.current) setPicture({ src, colors });
-    } catch {
-      if (turn !== pictureTurn.current) return;
-      setNote({ text: 'That file could not be opened. Try a JPG or PNG.', bad: true });
+    let failed = 0;
+    // One at a time: a phone can run out of memory opening many photos at once.
+    for (const file of files) {
+      try {
+        const src = await readPhoto(file);
+        const pixels = await readPixels(src);
+        if (thisVisit !== visit.current) return;
+        setPictures((prev) => [...prev, { id: nextId(), src, pixels }]);
+      } catch {
+        failed += 1;
+      }
     }
+    if (failed === 0 || thisVisit !== visit.current) return;
+    const which = files.length === 1 ? 'That file' : `${failed} of ${files.length} files`;
+    setNote({ text: `${which} could not be opened. Try a JPG or PNG.`, bad: true });
   };
 
   const handleApply = () => {
     if (busy) return;
-    if (!text.trim() && !picture) {
+    if (!text.trim() && pictures.length === 0) {
       sheetRef.current?.querySelector('textarea')?.focus();
       return;
     }
-    const result = describeStyle(text, draft, sizes, picture?.colors);
+    const result = describeStyle(text, draft, sizes, colorsOf(pictures));
     if (result.kind === 'unknown') {
       setNote({
         text: 'No style found in that. Name a colour, size, font or mood, like "navy background with pink buttons".',
@@ -221,7 +235,7 @@ export function CustomizeSheet({
     if (result.kind === 'reset') {
       onChange({});
       setText('');
-      setPicture(null);
+      setPictures([]);
       noteReset('Everything', {});
       return;
     }
@@ -236,7 +250,8 @@ export function CustomizeSheet({
       applyTimer.current = null;
       setBusy(false);
       setText('');
-      setPicture(null);
+      // A picture still opening when Apply was pressed was not used, so it stays.
+      setPictures((prev) => prev.filter((p) => !pictures.includes(p)));
       setNote({ text: `Changed ${listParts(result.parts)}.` });
       onApply(result.theme);
     }, 520);
@@ -401,49 +416,36 @@ export function CustomizeSheet({
                 {note && <p className={cn('cz-note', note.bad && 'bad')}>{note.text}</p>}
               </div>
               <div className="cz-well-foot">
-                {picture && (
-                  <>
-                    <img
-                      className="cz-thumb"
-                      src={picture.src}
-                      alt="Image to take the style from"
-                      width={44}
-                      height={44}
-                    />
-                    <button
-                      type="button"
-                      className="cz-unpick"
-                      aria-label="Remove image"
-                      disabled={busy}
-                      onClick={() => {
-                        setPicture(null);
-                        setNote(null);
-                        pictureButtonRef.current?.focus({ preventScroll: true });
-                      }}
-                    >
-                      <Icon name="x" />
-                    </button>
-                  </>
+                {pictures.length > 0 && (
+                  <PictureStrip
+                    pictures={pictures}
+                    disabled={busy}
+                    onRemove={(id) => {
+                      setPictures((prev) => prev.filter((p) => p.id !== id));
+                      setNote(null);
+                      pictureButtonRef.current?.focus({ preventScroll: true });
+                    }}
+                  />
                 )}
                 <button
                   ref={pictureButtonRef}
                   type="button"
                   className="cz-picture"
-                  aria-label={picture ? 'Change image' : undefined}
                   disabled={busy}
                   onClick={() => pictureInputRef.current?.click()}
                 >
                   <Icon name="image" />
-                  {picture ? 'Change' : 'Add image'}
+                  Add image
                 </button>
                 <input
                   ref={pictureInputRef}
                   type="file"
                   accept="image/*"
+                  multiple
                   className="sr-only"
-                  aria-label="Upload an image to take colours from"
+                  aria-label="Upload images to take colours from"
                   tabIndex={-1}
-                  onChange={handleAddPicture}
+                  onChange={handleAddPictures}
                 />
               </div>
             </div>
