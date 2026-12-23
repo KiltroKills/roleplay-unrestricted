@@ -1,5 +1,6 @@
 import type { AppState, Character } from '../types';
 import { createInitialState } from '../data/seed';
+import { settleChat, withTime } from './chats';
 import { formatTileLabel } from './format';
 import { withNamesApart } from './looks';
 import { cleanPages } from './pages';
@@ -111,7 +112,6 @@ function removeBuiltInCharacters(saved: AppState): AppState {
         photos: cast.map((c) => c.photo),
         isGroup: cast.length > 1,
         groupCount: cast.length > 1 ? cast.length : undefined,
-        searchNames: `${cast.map((c) => c.name).join(' ')} ${label}`,
       },
     ];
   });
@@ -149,9 +149,10 @@ export function loadState(): AppState {
     }
     const version = parsed.seedVersion ?? 1;
     const state = removeBuiltInCharacters(parsed);
+    const chats = state.chats.map((c) => withTime(c, state.characters));
     // Cleaned with the pages, which take the background out of it.
     const theme = version < NAMES_APART ? (withNamesApart(state.theme) as AppState['theme']) : state.theme;
-    return cleanPages({ ...state, theme }, version < HOME_IS_A_PAGE);
+    return cleanPages({ ...state, chats, theme }, version < HOME_IS_A_PAGE);
   } catch {
     return createInitialState();
   }
@@ -160,23 +161,10 @@ export function loadState(): AppState {
 /** False when the browser has no room left for it. */
 export function saveState(state: AppState): boolean {
   try {
-    // Strip transient typing/streaming flags before persisting
     const clean: AppState = {
       ...state,
       seedVersion: SEED_VERSION,
-      chats: state.chats.map((c) => ({
-        ...c,
-        messages: c.messages
-          .filter((m) => !m.typing)
-          .map((m) => ({
-            ...m,
-            streaming: false,
-            media:
-              m.media && m.media.status === 'generating'
-                ? { ...m.media, status: 'done' }
-                : m.media,
-          })),
-      })),
+      chats: state.chats.map((c) => settleChat(c, state.characters)),
     };
     localStorage.setItem(STORAGE_KEY, pack(clean));
     return true;

@@ -4,6 +4,7 @@ import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { getImageDims } from '../data/assets';
 import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
+import { useLater } from '../lib/later';
 
 interface CreateChatSheetProps {
   open: boolean;
@@ -28,6 +29,7 @@ export function CreateChatSheet({
 }: CreateChatSheetProps) {
   const [scene, setScene] = useState('');
   const [creating, setCreating] = useState(false);
+  const later = useLater(open);
 
   useEffect(() => {
     if (!open) {
@@ -41,7 +43,7 @@ export function CreateChatSheet({
   const handleSubmit = () => {
     if (!canCreate) return;
     setCreating(true);
-    window.setTimeout(() => {
+    later(() => {
       setCreating(false);
       onCreateChat(scene.trim());
     }, 520);

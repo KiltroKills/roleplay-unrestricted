@@ -11,6 +11,7 @@ import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
 import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
+import { moreGems } from '../lib/format';
 import { nextId } from '../lib/id';
 import { LOOK_PARTS } from '../lib/looks';
 import type { Pickable } from '../lib/onPage';
@@ -296,7 +297,7 @@ export function CustomizeSheet({
       return;
     }
     if (gems < COST.style) {
-      setSpoken(`You need ${COST.style - gems} more gems to apply this.`);
+      setSpoken(`You need ${moreGems(COST.style - gems)} to apply this.`);
       onNeedGems();
       return;
     }

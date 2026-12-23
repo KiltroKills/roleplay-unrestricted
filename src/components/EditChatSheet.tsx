@@ -10,6 +10,8 @@ import { focusWhenShown, trapTab } from '../lib/dialog';
 interface EditChatSheetProps {
   /** Null while closed. */
   chat: ChatThread | null;
+  /** What it is called, in the quotes it is shown in. */
+  name: string;
   behind: boolean;
   /** All pages, and the one this chat's tile is on. */
   pages: HomePage[];
@@ -20,8 +22,9 @@ interface EditChatSheetProps {
   onAddCharacter: () => void;
   onEditCharacter: (characterId: string) => void;
   onRemoveCharacter: (characterId: string) => void;
-  onRestart: (chatId: string) => void;
-  onDuplicate: (chatId: string) => void;
+  /** Both also hand over what was typed, so it is not lost. */
+  onRestart: (chatId: string, edit: ChatEdit) => void;
+  onDuplicate: (chatId: string, edit: ChatEdit) => void;
   onRemove: (chatId: string) => void;
   onSave: (chatId: string, edit: ChatEdit) => void;
 }
@@ -29,6 +32,7 @@ interface EditChatSheetProps {
 /** Everything there is to change about one chat. */
 export function EditChatSheet({
   chat,
+  name: shownName,
   behind,
   pages,
   pageId,
@@ -52,7 +56,7 @@ export function EditChatSheet({
 
   useEffect(() => {
     if (!chatId) return;
-    setName(plainName(chat?.title ?? ''));
+    setName(plainName(shownName));
     setWish('');
     setPage(pageId);
     openerRef.current = document.activeElement as HTMLElement | null;
@@ -63,9 +67,21 @@ export function EditChatSheet({
     };
   }, [chatId]);
 
+  // A name made from the characters changes when one of them is renamed from
+  // here. The box follows, unless another name was typed.
+  const title = plainName(shownName);
+  const givenName = useRef('');
+  useEffect(() => {
+    if (!chatId) return;
+    const given = givenName.current;
+    givenName.current = title;
+    setName((now) => (now === given ? title : now));
+  }, [chatId, title]);
+
   const canSave = characters.length > 0;
+  const edit = { name, characters, wish, pageId: page };
   const submit = () => {
-    if (chatId && canSave) onSave(chatId, { name, characters, wish, pageId: page });
+    if (chatId && canSave) onSave(chatId, edit);
   };
 
   return (
@@ -186,12 +202,12 @@ export function EditChatSheet({
           />
 
           <div className="ec-rows">
-            <button type="button" className="ec-row" onClick={() => chatId && onRestart(chatId)}>
+            <button type="button" className="ec-row" onClick={() => chatId && onRestart(chatId, edit)}>
               <Icon name="replay" />
               <span>Restart Chat</span>
               <Icon name="chev" />
             </button>
-            <button type="button" className="ec-row" onClick={() => chatId && onDuplicate(chatId)}>
+            <button type="button" className="ec-row" onClick={() => chatId && onDuplicate(chatId, edit)}>
               <Icon name="copy" />
               <span>Duplicate Chat</span>
               <Icon name="chev" />

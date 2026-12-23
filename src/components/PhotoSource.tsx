@@ -4,6 +4,7 @@ import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
+import { moreGems } from '../lib/format';
 import { nextId } from '../lib/id';
 import { readPhoto } from '../lib/photo';
 import type { Upload } from '../lib/uploads';
@@ -136,7 +137,7 @@ export function PhotoSource({
   const handleGenerate = () => {
     if (!canGenerate) return;
     if (gems < cost) {
-      setGenError(`You need ${cost - gems} more gems to generate a ${what}.`);
+      setGenError(`You need ${moreGems(cost - gems)} to generate a ${what}.`);
       onNeedGems();
       return;
     }

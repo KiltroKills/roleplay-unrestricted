@@ -3,6 +3,7 @@ import type { GemPack } from '../types';
 import { GemIcon, Icon } from './Icons';
 import { GEM_PACKS } from '../data/seed';
 import { cn } from '../lib/cn';
+import { useLater } from '../lib/later';
 
 interface ShopSheetsProps {
   shopOpen: boolean;
@@ -24,6 +25,7 @@ export function ShopSheets({
   onCompletePurchase,
 }: ShopSheetsProps) {
   const [payState, setPayState] = useState<'idle' | 'loading' | 'done'>('idle');
+  const later = useLater(!!selectedPack);
 
   useEffect(() => {
     if (selectedPack) {
@@ -34,9 +36,9 @@ export function ShopSheets({
   const handlePay = () => {
     if (!selectedPack || payState !== 'idle') return;
     setPayState('loading');
-    window.setTimeout(() => {
+    later(() => {
       setPayState('done');
-      window.setTimeout(() => {
+      later(() => {
         onCompletePurchase(selectedPack);
       }, 600);
     }, 850);

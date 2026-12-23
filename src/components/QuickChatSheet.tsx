@@ -4,6 +4,8 @@ import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { getImageDims } from '../data/assets';
 import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
+import { cutAtWord } from '../lib/format';
+import { useLater } from '../lib/later';
 
 interface QuickChatSheetProps {
   open: boolean;
@@ -11,12 +13,11 @@ interface QuickChatSheetProps {
   behind: boolean;
   initialCharacterId: string | null;
   characters: Character[];
-  currentSceneTitle: string;
   currentSceneSummary: string;
   silhouette: SilhouetteId;
   onClose: () => void;
   onAddCharacter: () => void;
-  onStartChat: (characterIds: string[], scene: string, useSameScene: boolean) => void;
+  onStartChat: (characterIds: string[], scene: string) => void;
 }
 
 export function QuickChatSheet({
@@ -24,7 +25,6 @@ export function QuickChatSheet({
   behind,
   initialCharacterId,
   characters,
-  currentSceneTitle,
   currentSceneSummary,
   silhouette,
   onClose,
@@ -35,6 +35,7 @@ export function QuickChatSheet({
   const [sceneMode, setSceneMode] = useState<'same' | 'new'>('same');
   const [customScene, setCustomScene] = useState('');
   const [loading, setLoading] = useState(false);
+  const later = useLater(open);
   // With no scene to carry over from an open chat, there is only a new one.
   const canReuseScene = currentSceneSummary.length > 0;
   const reuseScene = canReuseScene && sceneMode === 'same';
@@ -75,13 +76,9 @@ export function QuickChatSheet({
   const handleStart = () => {
     if (selectedIds.length === 0 || loading) return;
     setLoading(true);
-    window.setTimeout(() => {
+    later(() => {
       setLoading(false);
-      onStartChat(
-        selectedIds,
-        reuseScene ? currentSceneSummary : customScene.trim(),
-        reuseScene,
-      );
+      onStartChat(selectedIds, reuseScene ? currentSceneSummary : customScene.trim());
     }, 520);
   };
 
@@ -195,10 +192,7 @@ export function QuickChatSheet({
 
           {reuseScene ? (
             <div className="qs-same">
-              <b>{currentSceneTitle}</b>
-              {currentSceneSummary.length > 82
-                ? currentSceneSummary.slice(0, 82) + '...'
-                : currentSceneSummary}
+              {cutAtWord(currentSceneSummary, 82)}
             </div>
           ) : (
             <textarea

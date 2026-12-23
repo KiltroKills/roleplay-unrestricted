@@ -74,9 +74,10 @@ export function getRestartMessagesForChat(
       text: openings[(openings.indexOf(last) + 1) % openings.length],
     };
   });
+  const last = openers.length - 1;
   return {
     messages: openers,
-    preview: formatPreview(chars[0].name, openers[0].text),
+    preview: formatPreview(chars[last].name, openers[last].text),
   };
 }
 

@@ -16,6 +16,7 @@ import { GEM_PACKS } from '../data/seed';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { chatMatches } from '../lib/search';
+import { formatWhen, useNow } from '../lib/time';
 
 interface TabsViewProps {
   activeTab: Exclude<TabId, 'home'>;
@@ -68,11 +69,9 @@ export function TabsView({
     setIsScrolled(false);
   }, [activeTab]);
 
-  const visibleChats = chats.filter((c) => c.section !== 'tile-only');
+  const now = useNow();
   const q = chatQuery.trim().toLowerCase();
-  const filteredChats = q
-    ? visibleChats.filter((c) => chatMatches(c, characters, q))
-    : visibleChats;
+  const filteredChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
 
   if (activeTab === 'chat') {
     return (
@@ -164,7 +163,7 @@ export function TabsView({
                       </div>
                     </div>
                     <div className="cl-meta">
-                      <span className="cl-ts">{chat.timestamp}</span>
+                      <span className="cl-ts">{formatWhen(chat.updatedAt, now)}</span>
                       {(chat.unread ?? 0) > 0 && (
                         <span className="cl-badge" aria-label={`${chat.unread} unread`}>
                           {chat.unread}
@@ -203,14 +202,14 @@ export function TabsView({
           <div className="pf-stats">
             <div className="pf-stat">
               <b>{characters.length}</b>
-              <span>Characters</span>
+              <span>{characters.length === 1 ? 'Character' : 'Characters'}</span>
             </div>
             <div className="pf-stat">
-              <b>{visibleChats.length}</b>
-              <span>Chats</span>
+              <b>{chats.length}</b>
+              <span>{chats.length === 1 ? 'Chat' : 'Chats'}</span>
             </div>
             <div className="pf-stat">
-              <b>{gems}</b>
+              <b>{gems.toLocaleString()}</b>
               <span>Gems</span>
             </div>
           </div>
@@ -282,12 +281,12 @@ export function TabsView({
                 type="button"
                 className="empty-action"
                 onClick={() => {
-                  const first = visibleChats[0];
+                  const first = chats[0];
                   if (first) onOpenChat(first.id);
                   else onAddNewCharacter();
                 }}
               >
-                {visibleChats.length > 0 ? 'Open a chat' : 'Create character'}
+                {chats.length > 0 ? 'Open a chat' : 'Create character'}
               </button>
             </div>
           ) : (

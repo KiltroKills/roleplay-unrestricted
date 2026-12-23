@@ -20,8 +20,9 @@ import {
   openingLines,
   SILHOUETTES,
 } from './data/seed';
-import { chatTagline, editCharacter, editChat, type ChatEdit } from './lib/cast';
-import { formatPreview, formatTileLabel } from './lib/format';
+import { chatName, chatTagline, copyName, editCharacter, editChat, type ChatEdit } from './lib/cast';
+import { settleChat } from './lib/chats';
+import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/format';
 import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
 import { makeClip } from './lib/clip';
@@ -158,6 +159,8 @@ export function App() {
   const [editChatId, setEditChatId] = useState<string | null>(null);
   const [editCastIds, setEditCastIds] = useState<string[]>([]);
   const [editCharId, setEditCharId] = useState<string | null>(null);
+  /** What was typed there before pressing Restart or Duplicate, which save it first. */
+  const [unsavedEdit, setUnsavedEdit] = useState<ChatEdit | null>(null);
 
   // Alerts, settings modals, lightbox
   const [removeChatId, setRemoveChatId] = useState<string | null>(null);
@@ -283,6 +286,11 @@ export function App() {
     return map;
   }, [state.characters, state.previousUploads]);
 
+  const recentChats = useMemo(
+    () => [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt),
+    [state.chats],
+  );
+
   const editedChat = useMemo(
     () => (editChatId ? state.chats.find((c) => c.id === editChatId) ?? null : null),
     [editChatId, state.chats],
@@ -309,6 +317,15 @@ export function App() {
     setState((prev) => ({ ...prev, silIndex: prev.silIndex + 1 }));
   }, []);
 
+  /** False once the chat was removed or restarted while a reply was on its way. */
+  const hasMessage = useCallback(
+    (chatId: string, messageId: string) =>
+      !!stateRef.current.chats
+        .find((c) => c.id === chatId)
+        ?.messages.some((m) => m.id === messageId),
+    [],
+  );
+
   // Stream a character message character-by-character
   const streamCharacterMessage = useCallback(
     (chatId: string, characterId: string, fullText: string, onDone?: () => void) => {
@@ -325,7 +342,7 @@ export function App() {
                 ...c,
                 messages: [
                   ...c.messages,
-                  { id: msgId, role: 'character', characterId, typing: true },
+                  { id: msgId, role: 'character', characterId, typing: true, pending: fullText },
                 ],
               }
             : c,
@@ -334,6 +351,7 @@ export function App() {
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.setTimeout(() => {
+        if (!hasMessage(chatId, msgId)) return;
         if (reduced) {
           setState((prev) => ({
             ...prev,
@@ -342,7 +360,7 @@ export function App() {
                 ? {
                     ...c,
                     preview: formatPreview(charName, fullText),
-                    timestamp: 'Now',
+                    updatedAt: Date.now(),
                     messages: c.messages.map((m) =>
                       m.id === msgId
                         ? { id: msgId, role: 'character', characterId, text: fullText }
@@ -361,8 +379,7 @@ export function App() {
         // Long greetings come in faster, so none takes more than a few seconds.
         const stepSize = Math.max(3, Math.ceil(fullText.length / 160));
         const timer = window.setInterval(() => {
-          const liveChat = stateRef.current.chats.find((c) => c.id === chatId);
-          if (!liveChat || !liveChat.messages.some((m) => m.id === msgId)) {
+          if (!hasMessage(chatId, msgId)) {
             window.clearInterval(timer);
             return;
           }
@@ -377,7 +394,7 @@ export function App() {
                     ...(done
                       ? {
                           preview: formatPreview(charName, fullText),
-                          timestamp: 'Now',
+                          updatedAt: Date.now(),
                         }
                       : {}),
                     messages: c.messages.map((m) =>
@@ -388,6 +405,7 @@ export function App() {
                             characterId,
                             text: fullText.slice(0, count),
                             streaming: !done,
+                            pending: done ? undefined : fullText,
                           }
                         : m,
                     ),
@@ -403,7 +421,7 @@ export function App() {
         }, 28);
       }, reduced ? 120 : 680);
     },
-    [charactersById],
+    [charactersById, hasMessage],
   );
 
   // Generate photo or video inside chat
@@ -454,6 +472,8 @@ export function App() {
       }));
 
       window.setTimeout(() => {
+        // Nothing to pay for once the chat is gone.
+        if (!hasMessage(chatId, msgId)) return;
         const canAfford = stateRef.current.gems >= cost;
         setState((prev) => {
           const affordable = prev.gems >= cost;
@@ -486,7 +506,7 @@ export function App() {
                       kind === 'video'
                         ? `${charName}: Sent a video`
                         : `${charName}: Sent a photo`,
-                    timestamp: 'Now',
+                    updatedAt: Date.now(),
                     messages: c.messages.map((m) =>
                       m.id === msgId && m.media
                         ? { ...m, media: { ...m.media, status: nextStatus } }
@@ -499,14 +519,13 @@ export function App() {
         });
 
         if (!canAfford) {
-          setPendingUnlock({ chatId, messageId: msgId });
           setLiveStatus(`${kind === 'photo' ? 'Photo' : 'Video'} locked. Get more gems to unlock.`);
         } else {
           setLiveStatus(`${kind === 'photo' ? 'Photo' : 'Video'} ready`);
         }
       }, 1500);
     },
-    [charactersById],
+    [charactersById, hasMessage],
   );
 
   // Unlock an existing locked media card
@@ -572,9 +591,8 @@ export function App() {
           c.id === chatId
             ? {
                 ...c,
-                section: c.section === 'tile-only' ? 'today' : c.section,
                 preview: text,
-                timestamp: 'Now',
+                updatedAt: Date.now(),
                 messages: [...c.messages, { id: userMsgId, role: 'user', text }],
               }
             : c,
@@ -653,24 +671,20 @@ export function App() {
 
   // Create a brand new chat (from CreateChatSheet or QuickChatSheet)
   const createNewChatWith = useCallback(
-    (chars: Character[], sceneText: string, customTitle?: string) => {
+    (chars: Character[], sceneText: string) => {
       if (chars.length === 0) return;
       if (stateRef.current.gems < COST.create) {
-        showBanner(`You need ${COST.create - stateRef.current.gems} more gems to start a chat.`);
+        showBanner(`You need ${moreGems(COST.create - stateRef.current.gems)} to start a chat.`);
         setShopOpen(true);
         return;
       }
 
       const id = `chat-${Date.now()}`;
       const tileId = `tl-${Date.now()}`;
-      const names = chars.map((c) => c.name);
-      const label = formatTileLabel(names);
-      const title =
-        customTitle ||
-        (sceneText.trim()
-          ? sceneText.trim().split(/[.!?]/)[0].slice(0, 28)
-          : label);
-      const isNameTitle = !customTitle && !sceneText.trim();
+      const label = formatTileLabel(chars.map((c) => c.name));
+      const fromScene = sceneTitle(sceneText);
+      const title = fromScene || label;
+      const isNameTitle = !fromScene;
 
       const tagline = chatTagline(chars, sceneText);
 
@@ -683,8 +697,7 @@ export function App() {
         scene: sceneText,
         tagline,
         preview: `${chars[0].name}: Starting scene...`,
-        timestamp: 'Now',
-        section: 'today',
+        updatedAt: Date.now(),
         homeTileId: tileId,
         messages: [],
       };
@@ -697,7 +710,6 @@ export function App() {
         label,
         isGroup: chars.length > 1,
         groupCount: chars.length > 1 ? chars.length : undefined,
-        searchNames: [...names, ...chars.flatMap((c) => c.tags ?? [])].join(' '),
         tagline,
         pageId: openPage.id,
       };
@@ -906,6 +918,11 @@ export function App() {
     showBanner(`Moved to ${pages.find((p) => p.id === pageId)?.name}.`);
   };
 
+  const handleCloseShop = useCallback(() => {
+    setShopOpen(false);
+    setPendingUnlock(null);
+  }, []);
+
   // Gem purchase completion
   const handleCompletePurchase = useCallback(
     (pack: GemPack) => {
@@ -916,6 +933,7 @@ export function App() {
 
       if (pendingUnlock) {
         const target = pendingUnlock;
+        setPendingUnlock(null);
         window.setTimeout(() => {
           handleUnlockMedia(target.chatId, target.messageId);
         }, 680);
@@ -962,89 +980,84 @@ export function App() {
     [showBanner],
   );
 
+  const withUnsavedEdit = useCallback(
+    (from: AppState, chatId: string) => (unsavedEdit ? editChat(from, chatId, unsavedEdit) : from),
+    [unsavedEdit],
+  );
+
   const handleRestartChat = useCallback(
     (chatId: string) => {
-      const targetChat = stateRef.current.chats.find((c) => c.id === chatId);
+      const targetChat = withUnsavedEdit(stateRef.current, chatId).chats.find((c) => c.id === chatId);
       if (!targetChat) return;
       const { messages, preview } = getRestartMessagesForChat(targetChat, charactersById);
-      setState((prev) => ({
-        ...prev,
-        chats: prev.chats.map((c) =>
-          c.id === chatId
-            ? {
-                ...c,
-                messages,
-                preview,
-                timestamp: 'Now',
-                unread: undefined,
-              }
-            : c,
-        ),
-      }));
+      setState((prev) => {
+        const edited = withUnsavedEdit(prev, chatId);
+        return {
+          ...edited,
+          chats: edited.chats.map((c) =>
+            c.id === chatId
+              ? {
+                  ...c,
+                  messages,
+                  preview,
+                  updatedAt: Date.now(),
+                  unread: undefined,
+                }
+              : c,
+          ),
+        };
+      });
+      if (activeChatId === chatId && unsavedEdit) setOpenPageId(unsavedEdit.pageId);
       setRestartChatId(null);
       setEditChatId(null);
       showBanner('Chat restarted.');
     },
-    [charactersById, showBanner],
+    [activeChatId, charactersById, showBanner, unsavedEdit, withUnsavedEdit],
   );
 
   const handleDuplicateChat = useCallback(
     (chatId: string) => {
-      const sourceChat = stateRef.current.chats.find((c) => c.id === chatId);
-      if (!sourceChat) return;
-      const sourceTile = sourceChat.homeTileId
-        ? stateRef.current.tiles.find((t) => t.id === sourceChat.homeTileId)
-        : undefined;
+      const { chats, tiles, characters } = withUnsavedEdit(stateRef.current, chatId);
+      const source = chats.find((c) => c.id === chatId);
+      if (!source) return;
+      const sourceTile = tiles.find((t) => t.chatId === chatId);
       const stamp = Date.now();
       const newChatId = `chat-dup-${stamp}`;
-      const newTileId = sourceTile ? `tl-dup-${stamp}` : undefined;
+      const newTileId = sourceTile && `tl-dup-${stamp}`;
+      const taken = [...chats.map((c) => c.title), ...tiles.map((t) => t.label)];
 
-      const dupTile: HomeTile | null =
-        sourceTile && newTileId
-          ? {
-              ...sourceTile,
-              id: newTileId,
-              chatId: newChatId,
-              pinned: false,
-            }
-          : null;
-
+      const settled = settleChat(source, characters);
       const dupChat: ChatThread = {
-        ...sourceChat,
+        ...settled,
         id: newChatId,
-        title: sourceTile ? sourceChat.title : `${sourceChat.title} (Copy)`,
+        title: copyName(source.title, taken),
         homeTileId: newTileId,
-        timestamp: 'Now',
+        updatedAt: stamp,
         unread: undefined,
-        section: 'today',
-        messages: sourceChat.messages.map((m, idx) => ({
-          ...m,
-          id: `${newChatId}-m${idx}`,
-          streaming: false,
-          typing: false,
-        })),
+        messages: settled.messages.map((m, idx) => ({ ...m, id: `${newChatId}-m${idx}` })),
       };
 
       setState((prev) => {
-        let nextTiles = prev.tiles;
-        if (dupTile && sourceTile) {
-          const idx = prev.tiles.findIndex((t) => t.id === sourceTile.id);
-          nextTiles = [...prev.tiles];
-          nextTiles.splice(idx >= 0 ? idx + 1 : 0, 0, dupTile);
-        }
+        const edited = withUnsavedEdit(prev, chatId);
         return {
-          ...prev,
-          tiles: nextTiles,
-          chats: [dupChat, ...prev.chats],
+          ...edited,
+          chats: [dupChat, ...edited.chats],
+          // The copy's tile goes right after the one it came from.
+          tiles: edited.tiles.flatMap((t) =>
+            newTileId && t.chatId === chatId
+              ? [t, { ...t, id: newTileId, chatId: newChatId, label: copyName(t.label, taken), pinned: false }]
+              : [t],
+          ),
         };
       });
+      if (activeChatId === chatId && unsavedEdit) setOpenPageId(unsavedEdit.pageId);
       // From Home the copy joins the tiles; from inside a chat it opens.
       setActiveChatId((openId) => openId && newChatId);
       setDuplicateChatId(null);
       setEditChatId(null);
-      showBanner('Chat duplicated.');
+      showBanner(`Duplicated ${chatName(source, tiles)}.`);
     },
-    [showBanner],
+    [activeChatId, showBanner, unsavedEdit, withUnsavedEdit],
   );
 
   const handleConfirmRemoveChat = useCallback(
@@ -1086,7 +1099,7 @@ export function App() {
       } else if (selectedPack) {
         setSelectedPack(null);
       } else if (shopOpen) {
-        setShopOpen(false);
+        handleCloseShop();
       } else if (backgroundStep !== 'closed') {
         setBackgroundStep('closed');
       } else if (themeDraft || pageDraft) {
@@ -1117,6 +1130,7 @@ export function App() {
     quickChatCharId,
     duplicateChatId,
     handleCancelTheme,
+    handleCloseShop,
     pageDraft,
     removeChatId,
     removePageId,
@@ -1130,10 +1144,8 @@ export function App() {
   /** Who is already in the chat a character would be added to. */
   const joining = addCharTarget === 'edit-chat' ? editCast : createChars;
   const joinable = state.characters.filter((c) => !joining.some((p) => p.id === c.id));
-  const currentSceneTitle = activeChat?.title ?? '';
   const currentSceneSummary = activeChat?.scene ?? '';
-  const activeChatName =
-    activeChat && (state.tiles.find((t) => t.id === activeChat.homeTileId)?.label ?? activeChat.title);
+  const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
 
   if (!state.account) {
     return (
@@ -1163,7 +1175,7 @@ export function App() {
         activeTab={activeTab}
         activeChatId={activeChatId}
         characters={state.characters}
-        chats={state.chats}
+        chats={recentChats}
         theme={theme}
         onCloseDrawer={() => setDrawerOpen(false)}
         onSelectTab={handleSelectTab}
@@ -1181,6 +1193,8 @@ export function App() {
           tiles={state.tiles}
           pages={pages}
           pageId={openPage.id}
+          chats={state.chats}
+          characters={state.characters}
           gems={displayGems}
           gemPulseKey={gemPulseKey}
           behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
@@ -1206,7 +1220,7 @@ export function App() {
             gems={displayGems}
             gemPulseKey={gemPulseKey}
             characters={state.characters}
-            chats={state.chats}
+            chats={recentChats}
             media={state.media}
             settings={state.settings}
             accountProvider={state.account.provider}
@@ -1237,7 +1251,7 @@ export function App() {
 
         <ChatView
           chat={activeChat}
-          name={activeChatName ?? undefined}
+          name={activeChat ? nameOf(activeChat) : undefined}
           charactersById={charactersById}
           gems={displayGems}
           gemPulseKey={gemPulseKey}
@@ -1284,7 +1298,6 @@ export function App() {
         behind={addCharMode !== 'closed'}
         initialCharacterId={quickChatCharId}
         characters={state.characters}
-        currentSceneTitle={currentSceneTitle}
         currentSceneSummary={currentSceneSummary}
         silhouette={currentSilhouette}
         onClose={() => setQuickChatCharId(null)}
@@ -1292,20 +1305,17 @@ export function App() {
           setAddCharTarget('quick');
           setAddCharMode('form');
         }}
-        onStartChat={(charIds, scene, useSame) => {
+        onStartChat={(charIds, scene) => {
           const picked = charIds
             .map((id) => charactersById[id])
             .filter((c): c is Character => !!c);
-          createNewChatWith(
-            picked,
-            scene,
-            useSame ? currentSceneTitle : undefined,
-          );
+          createNewChatWith(picked, scene);
         }}
       />
 
       <EditChatSheet
         chat={editedChat}
+        name={editedChat ? nameOf(editedChat) : ''}
         behind={addCharMode !== 'closed'}
         pages={pages}
         pageId={state.tiles.find((t) => t.chatId === editChatId)?.pageId ?? openPage.id}
@@ -1321,8 +1331,14 @@ export function App() {
           setAddCharMode('form');
         }}
         onRemoveCharacter={(id) => setEditCastIds((prev) => prev.filter((x) => x !== id))}
-        onRestart={setRestartChatId}
-        onDuplicate={setDuplicateChatId}
+        onRestart={(id, edit) => {
+          setUnsavedEdit(edit);
+          setRestartChatId(id);
+        }}
+        onDuplicate={(id, edit) => {
+          setUnsavedEdit(edit);
+          setDuplicateChatId(id);
+        }}
         onRemove={setRemoveChatId}
         onSave={handleSaveChat}
       />
@@ -1431,7 +1447,7 @@ export function App() {
         shopOpen={shopOpen}
         selectedPack={selectedPack}
         currentGems={state.gems}
-        onCloseShop={() => setShopOpen(false)}
+        onCloseShop={handleCloseShop}
         onSelectPack={(pack) => setSelectedPack(pack)}
         onClosePay={() => setSelectedPack(null)}
         onCompletePurchase={handleCompletePurchase}
@@ -1441,6 +1457,7 @@ export function App() {
         removeChat={removeChat}
         restartChat={restartChat}
         duplicateChat={duplicateChat}
+        nameOf={nameOf}
         removePage={pages.find((p) => p.id === removePageId) ?? null}
         removePageTo={otherPage(pages, removePageId)?.name}
         settingsModal={settingsModal}

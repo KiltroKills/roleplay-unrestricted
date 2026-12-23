@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { HomePage, HomeTile } from '../types';
+import type { Character, ChatThread, HomePage, HomeTile } from '../types';
 import { Backdrop } from './Covers';
 import { Icon } from './Icons';
 import { GemPill } from './GemPill';
@@ -7,6 +7,7 @@ import { GridTile } from './GridTile';
 import { PageTabs } from './PageTabs';
 import { cn } from '../lib/cn';
 import { nextId } from '../lib/id';
+import { tileMatches } from '../lib/search';
 import { useTileDrag } from '../lib/tileDrag';
 
 /** Screens of tiles kept mounted above and below the viewport. */
@@ -97,6 +98,8 @@ interface HomeViewProps {
   pages: HomePage[];
   /** The page that is open. */
   pageId: string;
+  chats: ChatThread[];
+  characters: Character[];
   gems: number;
   gemPulseKey: number;
   behind: boolean;
@@ -122,6 +125,8 @@ export function HomeView({
   tiles,
   pages,
   pageId,
+  chats,
+  characters,
   gems,
   gemPulseKey,
   behind,
@@ -150,11 +155,7 @@ export function HomeView({
 
   // A search looks on every page, and starts with the one that is open.
   const visible = q
-    ? [...ordered, ...tiles.filter((t) => !isHere(t))].filter(
-        (t) =>
-          t.searchNames.toLowerCase().includes(q) ||
-          t.label.toLowerCase().includes(q),
-      )
+    ? [...ordered, ...tiles.filter((t) => !isHere(t))].filter((t) => tileMatches(t, chats, characters, q))
     : ordered;
 
   // The grid holds only the rows around the viewport and pads out the rest, so

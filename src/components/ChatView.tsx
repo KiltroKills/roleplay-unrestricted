@@ -5,7 +5,7 @@ import { GemIcon, Icon, SendPlaneIcon } from './Icons';
 import { GemPill } from './GemPill';
 import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
-import { formatComposerPlaceholder, formatSeconds, parseNarration } from '../lib/format';
+import { formatComposerPlaceholder, formatSeconds, moreGems, parseNarration } from '../lib/format';
 import { cn } from '../lib/cn';
 import { CAN_SPEAK, findVoice, useVoice } from '../lib/voice';
 
@@ -43,7 +43,6 @@ function MediaCard({
   characterName,
   gems,
   autoplayVideos,
-  onOpenShop,
   onUnlock,
   onOpenLightbox,
 }: {
@@ -51,7 +50,6 @@ function MediaCard({
   characterName: string;
   gems: number;
   autoplayVideos: boolean;
-  onOpenShop: () => void;
   onUnlock: () => void;
   onOpenLightbox: (item: MediaItem) => void;
 }) {
@@ -207,8 +205,8 @@ function MediaCard({
         <GemIcon />
         {shortfall > 0 ? (
           <>
-            <b>You need {shortfall} more gems!</b>
-            <button type="button" className="get" onClick={onOpenShop}>
+            <b>You need {moreGems(shortfall)}!</b>
+            <button type="button" className="get" onClick={onUnlock}>
               Get gems
             </button>
           </>
@@ -388,7 +386,6 @@ export function ChatView({
                         characterName={ch?.name || 'Character'}
                         gems={gems}
                         autoplayVideos={autoplayVideos}
-                        onOpenShop={onOpenShop}
                         onUnlock={() => onUnlockMedia(chat.id, msg.id)}
                         onOpenLightbox={onOpenLightbox}
                       />

@@ -3612,14 +3612,6 @@ svg.gem {
   color: var(--muted);
 }
 
-.qs-same b {
-  display: block;
-  color: var(--text);
-  font-size: calc(14.5px * var(--text-scale));
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-
 .qs-start {
   margin-top: 18px;
 }

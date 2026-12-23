@@ -6,6 +6,7 @@ import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { characterMatches, chatMatches } from '../lib/search';
 import { getMenuPages, isMenuItemHidden } from '../lib/theme';
+import { formatWhen, isSameDay, useNow } from '../lib/time';
 
 interface SidebarProps {
   open: boolean;
@@ -50,13 +51,10 @@ export function Sidebar({
 
   const filteredChars = q ? characters.filter((c) => characterMatches(c, q)) : characters;
 
-  const visibleChats = chats.filter((c) => c.section !== 'tile-only');
-  const matchChat = (c: ChatThread) => !q || chatMatches(c, characters, q);
-
-  const todayChats = visibleChats.filter((c) => c.section === 'today' && matchChat(c));
-  const earlierChats = visibleChats
-    .filter((c) => c.section === 'earlier' && matchChat(c))
-    .slice(0, q ? 10 : 3);
+  const now = useNow();
+  const foundChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
+  const todayChats = foundChats.filter((c) => isSameDay(c.updatedAt, now));
+  const earlierChats = foundChats.filter((c) => !isSameDay(c.updatedAt, now));
 
   const pages = getMenuPages(theme);
   const renderPage = (id: TabId) => {
@@ -112,7 +110,7 @@ export function Sidebar({
             {speaker ? ' ' + rest : rest}
           </div>
         </div>
-        <span className="ts">{chat.timestamp}</span>
+        <span className="ts">{formatWhen(chat.updatedAt, now)}</span>
       </button>
     );
   };

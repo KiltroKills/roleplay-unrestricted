@@ -14,12 +14,12 @@ export function GemPill({ gems, pulseKey, onClick, className }: GemPillProps) {
       type="button"
       className={cn('gems-btn', className)}
       onClick={onClick}
-      aria-label={`${gems} gems. Open gem shop`}
+      aria-label={`${gems.toLocaleString()} gems. Open gem shop`}
       data-slot="gem-pill"
     >
       <span key={pulseKey} className={cn('gems', pulseKey > 0 && 'pulse')}>
         <GemIcon />
-        <span className="gem-count">{gems}</span>
+        <span className="gem-count">{gems.toLocaleString()}</span>
         <span className="gem-plus">
           <PlusCircleIcon />
         </span>

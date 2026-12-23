@@ -32,10 +32,15 @@ export function sliceSegments(segments: TextSegment[], count: number): TextSegme
   return out;
 }
 
+/** Text of about `max` letters, cut between words. */
+export function cutAtWord(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max + 1).replace(/\s+\S*$/, '')}…` : text;
+}
+
 /** The line a chat list shows: what was said, or the narration when nothing was. */
 export function formatPreview(name: string, text: string): string {
   const said = text.replace(/\*[^*]+\*/g, '').trim() || text.replace(/\*/g, '');
-  return `${name}: ${said.replace(/\s+/g, ' ').trim().slice(0, 64)}`;
+  return `${name}: ${cutAtWord(said.replace(/\s+/g, ' ').trim(), 64)}`;
 }
 
 export function splitPreviewSpeaker(preview: string): { speaker: string | null; rest: string } {
@@ -50,6 +55,17 @@ export function splitPreviewSpeaker(preview: string): { speaker: string | null; 
 export function formatTileLabel(names: string[]): string {
   const quoted = names.map((n) => `"${n}"`);
   return quoted.length === 2 ? quoted.join(' & ') : quoted.join(', ');
+}
+
+/** "1 more gem", "12 more gems". */
+export function moreGems(count: number): string {
+  return `${count.toLocaleString()} more ${count === 1 ? 'gem' : 'gems'}`;
+}
+
+/** The name a chat takes from its scene: the first sentence, cut between words when long. */
+export function sceneTitle(scene: string): string {
+  const first = scene.split(/[.!?]/).map((s) => s.trim()).find(Boolean) ?? '';
+  return cutAtWord(first, 28);
 }
 
 export function formatComposerPlaceholder(names: string[]): string {

@@ -38,6 +38,8 @@ export interface ChatMessage {
   text?: string;
   streaming?: boolean;
   typing?: boolean;
+  /** The whole line, while it is still being typed out. */
+  pending?: string;
   media?: {
     id: string;
     kind: 'photo' | 'video';
@@ -60,9 +62,9 @@ export interface ChatThread {
   tagline?: string;
   messages: ChatMessage[];
   preview: string;
-  timestamp: string;
+  /** When something last happened in it, in ms. */
+  updatedAt: number;
   unread?: number;
-  section: 'today' | 'earlier' | 'tile-only';
   homeTileId?: string;
 }
 
@@ -74,7 +76,6 @@ export interface HomeTile {
   label: string;
   isGroup: boolean;
   groupCount?: number;
-  searchNames: string;
   tagline?: string;
   pinned?: boolean;
   /** The page it is on. */

@@ -1,5 +1,5 @@
 import type { AppState, Character, ChatThread, HomeTile } from '../types';
-import { formatTileLabel } from './format';
+import { formatTileLabel, sceneTitle } from './format';
 
 /** What Edit chat hands over when it is saved. */
 export interface ChatEdit {
@@ -20,13 +20,25 @@ export function chatTagline(characters: Character[], scene: string): string | un
   return own || firstSentence(scene.trim() || first?.tagline || first?.persona || '') || undefined;
 }
 
+/** What a chat is called where it is open or edited: the name on its tile. */
+export function chatName(chat: ChatThread, tiles: HomeTile[]): string {
+  return tiles.find((t) => t.id === chat.homeTileId)?.label ?? chat.title;
+}
+
 /** A chat's name without the quotes it is shown in. */
 export function plainName(title: string): string {
   return title.replace(/"/g, '').trim();
 }
 
-const searchNamesOf = (characters: Character[], label: string) =>
-  [...characters.flatMap((c) => [c.name, ...(c.tags ?? [])]), plainName(label)].join(' ');
+/** The name for a copy of a chat, numbered when there is a copy already. */
+export function copyName(name: string, taken: string[]): string {
+  const base = plainName(name).replace(/ \(Copy( \d+)?\)$/, '');
+  for (let n = 1; ; n++) {
+    const copy = `${base} (Copy${n > 1 ? ` ${n}` : ''})`;
+    const shown = name.startsWith('"') ? `"${copy}"` : copy;
+    if (!taken.includes(shown)) return shown;
+  }
+}
 
 /** A name made from the cast is made again for the new cast. One that was typed stays. */
 const relabel = (label: string, before: string[], after: string[]) =>
@@ -54,15 +66,19 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
   const ids = characters.map((c) => c.id);
   const isNewCast = ids.join() !== chat.characterIds.join();
   const typed = edit.name.trim();
-  const isRenamed = plainName(typed) !== plainName(chat.title);
+  const isRenamed = plainName(typed) !== plainName(chatName(chat, state.tiles));
+  const scene = edit.wish.trim() || chat.scene;
   const nameFor = (label: string) => {
+    // A name made from the scene is made again for the new one, too.
+    if (!isRenamed && label && label === sceneTitle(chat.scene)) {
+      return sceneTitle(scene) || formatTileLabel(after);
+    }
     if (!isRenamed) return relabel(label, before, after);
     // Without a name a chat goes by its characters again.
     if (!typed) return formatTileLabel(after);
     return typed.startsWith('"') ? typed : `"${typed}"`;
   };
 
-  const scene = edit.wish.trim() || chat.scene;
   const line = (now: string | undefined) => {
     if (edit.wish.trim()) return firstSentence(scene);
     return isNewCast ? chatTagline(characters, scene) : now;
@@ -71,7 +87,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
   const editedChat: ChatThread = {
     ...chat,
     title: nameFor(chat.title),
-    isNameTitle: chat.isNameTitle || (isRenamed && !typed),
+    isNameTitle: chat.isNameTitle || isRenamed,
     characterIds: ids,
     avatars: characters.slice(0, 2).map((c) => c.face),
     scene,
@@ -84,7 +100,6 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
       label,
       characterIds: ids,
       ...portraits(characters),
-      searchNames: searchNamesOf(characters, label),
       tagline: line(tile.tagline),
       pageId: edit.pageId,
     };
@@ -103,13 +118,34 @@ export function editCharacter(state: AppState, next: Character): AppState {
   if (!old) return state;
   const swap = (list: Character[]) => list.map((c) => (c.id === next.id ? next : c));
   const knownNow = swap(known);
-  const line = (now: string | undefined) => (now && now === old.tagline ? next.tagline : now);
+  // The name as it stands in what they wrote and sent.
+  const inText = (text: string | undefined) =>
+    text?.split(`*${old.name} `).join(`*${next.name} `);
+  const inPreview = (preview: string) => {
+    if (!preview.startsWith(`${old.name}: `)) return preview;
+    const line = preview.slice(old.name.length + 2);
+    // The narration itself, which starts with the name, when nothing was said.
+    const isNarration = line.startsWith(`${old.name} `);
+    return `${next.name}: ${isNarration ? next.name + line.slice(old.name.length) : line}`;
+  };
+  const inCaption = (alt: string) =>
+    alt.endsWith(` from ${old.name}`) ? alt.slice(0, -old.name.length) + next.name : alt;
+  /** A chat's line made from its cast is made again; one from the scene stays. */
+  const taglines = new Map(
+    state.chats.map((chat) => {
+      const was = chatTagline(castOf(chat.characterIds, known), chat.scene);
+      const isMade = chat.tagline === was;
+      return [chat.id, isMade ? chatTagline(castOf(chat.characterIds, knownNow), chat.scene) : chat.tagline];
+    }),
+  );
 
   return {
     ...state,
     characters: swap(state.characters),
     previousUploads: swap(state.previousUploads),
-    media: state.media.map((m) => (m.characterName === old.name ? { ...m, characterName: next.name } : m)),
+    media: state.media.map((m) =>
+      m.characterName === old.name ? { ...m, characterName: next.name, alt: inCaption(m.alt) } : m,
+    ),
     chats: state.chats.map((chat) => {
       if (!chat.characterIds.includes(next.id)) return chat;
       const cast = castOf(chat.characterIds, knownNow);
@@ -118,10 +154,18 @@ export function editCharacter(state: AppState, next: Character): AppState {
         ...chat,
         title: relabel(chat.title, before, cast.map((c) => c.name)),
         avatars: cast.slice(0, 2).map((c) => c.face),
-        tagline: line(chat.tagline),
-        preview: chat.preview.startsWith(`${old.name}: `)
-          ? next.name + chat.preview.slice(old.name.length)
-          : chat.preview,
+        tagline: taglines.get(chat.id),
+        messages: chat.messages.map((m) =>
+          m.characterId === next.id
+            ? {
+                ...m,
+                text: inText(m.text),
+                pending: inText(m.pending),
+                media: m.media && { ...m.media, alt: inCaption(m.media.alt) },
+              }
+            : m,
+        ),
+        preview: inPreview(chat.preview),
       };
     }),
     tiles: state.tiles.map((tile) => {
@@ -133,8 +177,7 @@ export function editCharacter(state: AppState, next: Character): AppState {
         ...tile,
         label,
         ...portraits(cast),
-        searchNames: searchNamesOf(cast, label),
-        tagline: line(tile.tagline),
+        tagline: taglines.has(tile.chatId) ? taglines.get(tile.chatId) : tile.tagline,
       };
     }),
   };

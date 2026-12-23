@@ -8,6 +8,8 @@ interface AppDialogsProps {
   removeChat: ChatThread | null;
   restartChat: ChatThread | null;
   duplicateChat: ChatThread | null;
+  /** What a chat is called. */
+  nameOf: (chat: ChatThread) => string;
   removePage: HomePage | null;
   /** The page its characters go to. */
   removePageTo?: string;
@@ -35,6 +37,7 @@ export function AppDialogs({
   removeChat,
   restartChat,
   duplicateChat,
+  nameOf,
   removePage,
   removePageTo,
   settingsModal,
@@ -75,7 +78,7 @@ export function AppDialogs({
         data-slot="remove-chat-alert"
       >
         <h3 id="rm-chat-alert-title">
-          {removeChat ? `Remove ${removeChat.title}?` : 'Remove chat?'}
+          {removeChat ? `Remove ${nameOf(removeChat)}?` : 'Remove chat?'}
         </h3>
         <p>This chat and its messages will be removed. This can&apos;t be undone.</p>
         <div className="al-btns">
@@ -144,7 +147,7 @@ export function AppDialogs({
         data-slot="restart-chat-alert"
       >
         <h3 id="rs-chat-alert-title">
-          {restartChat ? `Restart ${restartChat.title}?` : 'Restart chat?'}
+          {restartChat ? `Restart ${nameOf(restartChat)}?` : 'Restart chat?'}
         </h3>
         <p>This will clear the conversation and start over from the opening message.</p>
         <div className="al-btns">
@@ -179,7 +182,7 @@ export function AppDialogs({
         data-slot="duplicate-chat-alert"
       >
         <h3 id="dup-chat-alert-title">
-          {duplicateChat ? `Duplicate ${duplicateChat.title}?` : 'Duplicate chat?'}
+          {duplicateChat ? `Duplicate ${nameOf(duplicateChat)}?` : 'Duplicate chat?'}
         </h3>
         <p>A copy of this chat and its messages will be created.</p>
         <div className="al-btns">
