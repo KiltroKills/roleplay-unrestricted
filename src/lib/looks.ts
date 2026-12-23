@@ -256,18 +256,24 @@ export function menuSurface(look: Look | undefined, color: string): string | nul
   return mix(toneOf(look.fill), color, levelOf('menu', look, 'dim') / 100);
 }
 
-/** Whether a gradient, image or video is over the background's colour, which is then out of sight. */
-export const isCovered = ({ backgroundImage, looks }: Theme): boolean => {
-  const fill = looks?.background?.fill;
-  return !!backgroundImage || (!!fill && !isLost(fill));
+/** Whether a gradient, image or video is over the colour of a part, which is then out of sight. */
+export const isCovered = ({ backgroundImage, looks }: Theme, part: LookPart = 'background'): boolean => {
+  const fill = looks?.[part]?.fill;
+  return (part === 'background' && !!backgroundImage) || (!!fill && !isLost(fill));
 };
 
 /**
  * The look as it shows. A colour that is covered is only kept to go back to: nothing
  * follows it, and what is around the picture has the colours of the app.
  */
-export const asShown = (look: Theme, app: Theme = {}): Theme =>
-  isCovered(look) ? { ...look, background: isCovered(app) ? undefined : app.background } : look;
+export function asShown(look: Theme, app: Theme = {}): Theme {
+  const covered = LOOK_PARTS.filter((part) => isCovered(look, part));
+  if (covered.length === 0) return look;
+  const shown = { ...look };
+  for (const part of covered) shown[part] = undefined;
+  if (covered.includes('background') && !isCovered(app)) shown.background = app.background;
+  return shown;
+}
 
 /** What words right on the picture are read against. Null for one whose colour nobody has measured. */
 export function pictureTone(look: Look | undefined, under: string): string | null {
@@ -326,7 +332,7 @@ export function lookVars(looks: Looks, colors: Record<LookPart, string>, moves: 
     // Glass with no fill of its own shows the page behind it.
     const pane = `color-mix(in srgb, ${tone} 30%, transparent)`;
     vars['--btn-pane'] = paint ?? `linear-gradient(${pane}, ${pane})`;
-    const page = looks.background?.fill ? toneOf(looks.background.fill) : colors.background;
+    const page = looks.background?.fill && isCovered({ looks }) ? toneOf(looks.background.fill) : colors.background;
     const sheen = 0.06 + (levelOf('buttons', buttons, 'shine') / 100) * 0.23;
     vars['--btn-pane-ink'] = inkOn(mix(paint ? tone : mix(page, tone, 0.3), '#ffffff', sheen));
     vars['--btn-edge'] = mix(tone, '#000000', 0.5);
