@@ -76,9 +76,12 @@ export interface ChatThread {
   isNameTitle: boolean;
   characterIds: string[];
   avatars: string[];
+  /** As it was typed for the start of the chat. It opens the chat, in full. */
   scene: string;
-  /** The scene it started with, once Edit chat gave it another one. */
-  intro?: string;
+  /** The first line, as it was typed for this chat. Empty for none, missing for the character's own. */
+  greeting?: string;
+  /** How the characters should act, as it was typed under Change Behavior. */
+  behavior?: string;
   /** Its own backgrounds. Without any it has the one of its page. */
   places?: ChatPlace[];
   /** Which of them it is at. Missing for the one it starts with. */
@@ -149,7 +152,7 @@ export type LookPart =
 export type TextPart = 'text' | 'names';
 
 /** Parts of a chat that can be left out. */
-export type ChatBit = 'faces' | 'edit';
+export type ChatBit = 'faces' | 'edit' | 'behavior';
 
 /** A colour and where it sits along a gradient, 0 to 100. */
 export type GradientStop = [color: string, at: number];

@@ -45,6 +45,8 @@ const midnight: Theme = {
     'chat-top|all|face|normal': RING,
     'edit-chat|all|box|normal': { color: NAVY, edge: 'line', edgeWidth: 1, edgeColor: AMBER },
     'edit-chat|all|icon|normal': GOLD,
+    'change-behavior|all|box|normal': { color: NAVY, edge: 'line', edgeWidth: 1, edgeColor: AMBER },
+    'change-behavior|all|icon|normal': GOLD,
     'their|all|actions|normal': { font: 'lora', color: AMBER },
     'face|all|face|normal': { size: 40, ...RING },
     'media|all|box|normal': { corners: 18, edge: 'line', edgeWidth: 2, edgeColor: AMBER },

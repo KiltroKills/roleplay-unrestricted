@@ -66,6 +66,14 @@ export function getRestartMessagesForChat(
     return { messages: [], preview: 'Chat restarted.' };
   }
   const stamp = Date.now();
+  if (chat.greeting !== undefined) {
+    const { greeting } = chat;
+    const opener = { id: `${chat.id}-r${stamp}-0`, role: 'character' as const, characterId: chars[0].id, text: greeting };
+    return {
+      messages: greeting ? [opener] : [],
+      preview: greeting ? formatPreview(chars[0].name, greeting) : 'Chat restarted.',
+    };
+  }
   const openers = chars.slice(0, 2).map((ch, idx) => {
     // Restarting moves on to the opening after the one the chat had.
     const openings = openingLines(ch, chat.scene, idx > 0);

@@ -1,5 +1,5 @@
 import type { AppState, Character, ChatThread, HomeTile } from '../types';
-import { formatTileLabel, sceneTitle } from './format';
+import { formatPreview, formatTileLabel } from './format';
 import { forgetPicks } from './pages';
 import { placesFor, type PlaceDraft } from './places';
 
@@ -9,8 +9,8 @@ export interface ChatEdit {
   characters: Character[];
   /** Missing while its box was left alone. Empty for a chat without one. */
   tagline?: string;
-  /** What was typed under "Describe what you want different". */
-  wish: string;
+  /** The same for the greeting. */
+  greeting?: string;
   /** The page its tile is on. */
   pageId: string;
   places: PlaceDraft[];
@@ -25,13 +25,37 @@ export function chatTagline(characters: Character[], scene: string): string | un
   return own || firstSentence(scene.trim() || first?.tagline || first?.persona || '') || undefined;
 }
 
-/** The scene as it was typed for the start of the chat. It opens the chat, in full. */
-export const introOf = ({ intro, scene }: ChatThread): string => (intro ?? scene).trim();
-
 /** The line a chat has with these characters when none is typed: one that was set stays, another is made again for a new cast. */
 export function keptTagline(chat: ChatThread, characters: Character[]): string | undefined {
   const isSameCast = characters.map((c) => c.id).join() === chat.characterIds.join();
-  return chat.isTaglineSet || isSameCast ? chat.tagline : chatTagline(characters, introOf(chat));
+  return chat.isTaglineSet || isSameCast ? chat.tagline : chatTagline(characters, chat.scene);
+}
+
+/** What a character said first, unless the visitor did. */
+const openerOf = ({ messages: [first] }: ChatThread) => (first?.role === 'character' && !first.media ? first : undefined);
+
+/** What a chat opens with. */
+export function greetingOf(chat: ChatThread): string {
+  const opener = openerOf(chat);
+  return chat.greeting ?? opener?.pending ?? opener?.text ?? '';
+}
+
+/** A chat that opens with another greeting, or with none. The rest of what was said stays. */
+function withGreeting(chat: ChatThread, typed: string, characters: Character[]): ChatThread {
+  const text = typed.trim();
+  // In a chat that has none, whoever comes first there was not greeting.
+  const opener = chat.greeting === '' ? undefined : openerOf(chat);
+  if (text === greetingOf(chat).trim() && (opener || !text)) return { ...chat, greeting: text };
+  const characterId = opener?.characterId ?? characters[0]?.id;
+  // One that is still being typed out goes on under its old id, which then is on nothing.
+  const id = opener && !opener.typing && !opener.streaming ? opener.id : `${chat.id}-g${Date.now()}`;
+  const rest = opener ? chat.messages.slice(1) : chat.messages;
+  // With nobody in the chat it waits for the first character.
+  const messages = text && characterId ? [{ id, role: 'character' as const, characterId, text }, ...rest] : rest;
+  const speaker = characters.find((c) => c.id === characterId)?.name ?? 'Character';
+  const isLast = rest.length === 0 && messages.length !== 0;
+  const preview = isLast ? formatPreview(speaker, text) : messages.length === 0 ? 'No messages yet.' : chat.preview;
+  return { ...chat, greeting: text, messages, preview };
 }
 
 /** What a chat is called where it is open or edited: the name on its tile. */
@@ -96,7 +120,7 @@ export function removeCharacter(state: AppState, id: string): AppState {
   });
 }
 
-/** Saves the name, the tagline, the cast, the wish and the backgrounds of a chat, on its tile too. */
+/** Saves the name, the tagline, the greeting, the cast and the backgrounds of a chat, on its tile too. */
 export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppState {
   const chat = state.chats.find((c) => c.id === chatId);
   const { characters } = edit;
@@ -107,12 +131,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
   const ids = characters.map((c) => c.id);
   const typed = edit.name.trim();
   const isRenamed = plainName(typed) !== plainName(chatName(chat, state.tiles));
-  const scene = edit.wish.trim() || chat.scene;
   const nameFor = (label: string) => {
-    // A name made from the scene is made again for the new one, too.
-    if (!isRenamed && label && label === sceneTitle(chat.scene)) {
-      return sceneTitle(scene) || formatTileLabel(after);
-    }
     if (!isRenamed) return relabel(label, before, after);
     // Without a name a chat goes by its characters again.
     if (!typed) return formatTileLabel(after);
@@ -122,15 +141,14 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
   const isTaglineSet = edit.tagline !== undefined ? true : chat.isTaglineSet;
   const tagline = edit.tagline === undefined ? keptTagline(chat, characters) : edit.tagline.trim() || undefined;
 
+  // One that was typed while nobody was there to say it is said now.
+  const greeting = edit.greeting ?? (openerOf(chat) ? undefined : chat.greeting);
   const editedChat: ChatThread = {
-    ...chat,
+    ...(greeting === undefined ? chat : withGreeting(chat, greeting, characters)),
     title: nameFor(chat.title),
     isNameTitle: chat.isNameTitle || isRenamed,
     characterIds: ids,
     avatars: characters.slice(0, 2).map((c) => c.face),
-    scene,
-    // What is wished for changes the story from there on, not how it began.
-    intro: edit.wish.trim() ? (chat.intro ?? chat.scene) : chat.intro,
     tagline,
     isTaglineSet,
     ...placesFor(chat, edit.places),
@@ -175,9 +193,9 @@ export function editCharacter(state: AppState, next: Character): AppState {
   /** A chat's line made from its cast is made again; one from the scene stays, and so does one that was typed. */
   const taglines = new Map(
     state.chats.map((chat) => {
-      const was = chatTagline(castOf(chat.characterIds, known), introOf(chat));
+      const was = chatTagline(castOf(chat.characterIds, known), chat.scene);
       const isMade = !chat.isTaglineSet && chat.tagline === was;
-      return [chat.id, isMade ? chatTagline(castOf(chat.characterIds, knownNow), introOf(chat)) : chat.tagline];
+      return [chat.id, isMade ? chatTagline(castOf(chat.characterIds, knownNow), chat.scene) : chat.tagline];
     }),
   );
 
@@ -197,6 +215,7 @@ export function editCharacter(state: AppState, next: Character): AppState {
         title: relabel(chat.title, before, cast.map((c) => c.name)),
         avatars: cast.slice(0, 2).map((c) => c.face),
         tagline: taglines.get(chat.id),
+        greeting: inText(chat.greeting),
         messages: chat.messages.map((m) =>
           m.characterId === next.id
             ? {

@@ -7,7 +7,7 @@ import { Face } from './Portrait';
 import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
-import { introOf, plainName } from '../lib/cast';
+import { plainName } from '../lib/cast';
 import { formatComposerPlaceholder, formatSeconds, moreGems, parseNarration } from '../lib/format';
 import { cn } from '../lib/cn';
 import { CAN_SPEAK, findVoice, useVoice } from '../lib/voice';
@@ -28,6 +28,7 @@ interface ChatViewProps {
   onUnlockMedia: (chatId: string, messageId: string) => void;
   onOpenLightbox: (item: MediaItem) => void;
   onEditChat: (chatId: string) => void;
+  onChangeBehavior: (chatId: string) => void;
 }
 
 function FormattedText({ text }: { text: string }) {
@@ -241,6 +242,7 @@ export function ChatView({
   onUnlockMedia,
   onOpenLightbox,
   onEditChat,
+  onChangeBehavior,
 }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [mediaMenuOpen, setMediaMenuOpen] = useState(false);
@@ -258,7 +260,7 @@ export function ChatView({
   const hint = useSays('composer', placeholder);
 
   const messages = chat?.messages ?? [];
-  const intro = chat ? introOf(chat) : '';
+  const intro = chat?.scene.trim() ?? '';
   // The first line carries the scene, unless nobody was there to say one.
   const openerId = messages[0]?.role === 'character' && !messages[0].media ? messages[0].id : undefined;
   const talkStart = messages.findIndex((m) => m.role === 'user' || m.media);
@@ -330,12 +332,26 @@ export function ChatView({
           </button>
 
           {chat && (
-            <button type="button" className="ch-act-btn" onClick={() => onEditChat(chat.id)}>
-              <Icon name="pencil" part="edit-chat" />
-              <span>
-                <Says part="edit-chat">Edit Chat</Says>
-              </span>
-            </button>
+            <>
+              <button type="button" className="ch-act-btn ch-behavior" onClick={() => onChangeBehavior(chat.id)}>
+                <Icon name="smile" part="change-behavior" />
+                <span className="long">
+                  <Says part="change-behavior">Change Behavior</Says>
+                </span>
+                <span className="short">
+                  <Says part="change-behavior">Behavior</Says>
+                </span>
+              </button>
+              <button type="button" className="ch-act-btn" onClick={() => onEditChat(chat.id)}>
+                <Icon name="pencil" part="edit-chat" />
+                <span className="long">
+                  <Says part="edit-chat">Edit Chat</Says>
+                </span>
+                <span className="short">
+                  <Says part="edit-chat">Edit</Says>
+                </span>
+              </button>
+            </>
           )}
 
           <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShop} />

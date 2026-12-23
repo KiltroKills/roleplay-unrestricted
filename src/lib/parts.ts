@@ -186,7 +186,12 @@ export const PARTS: Part[] = [
 
   chat('chat-page', 'Chat background', '.chat-main', [box('Page')], { sizes: 'none', stays: true }),
   chat('chat-top', 'Top of the chat', '.chat-cast', [picture('Faces', '.ch-faces :is(img, canvas)', DIRECT), words('Name', '.ch-name', DIRECT), words('Tagline', '.ch-tag', { id: 'tagline', ...DIRECT })]),
-  chat('edit-chat', 'Edit Chat button', '.ch-act-btn', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
+  chat('edit-chat', 'Edit Chat button', '.ch-act-btn:not(.ch-behavior)', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
+    likes: [LIKES.buttons],
+    isPressed: true,
+    aligns: true,
+  }),
+  chat('change-behavior', 'Change Behavior button', '.ch-behavior', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
     likes: [LIKES.buttons],
     isPressed: true,
     aligns: true,
@@ -253,11 +258,11 @@ export const PARTS: Part[] = [
 
   newChat('window', 'Windows', '.sheet', [box('Window'), words('Title', '.sheet-nav h2', DIRECT), words('Labels', '.label', { id: 'label', ...DIRECT }), words('Cancel', '.nav-btn', { id: 'cancel', stays: true, ...DIRECT })], { sizes: 'none', stays: true }),
   newChat('window-field', 'Typing boxes', '.sheet :is(.field-textarea, .field-input)', [box('Box'), words('Words', '', { isPlain: true })], { sizes: 'text', stays: true }),
-  newChat('window-character', 'Characters in a window', '.ec-cast .ec-pic:not(.ec-add *), .char-card, .qs-card:not(.add), .pick-tile', [box('Card'), picture('Photo', ':is(img, video)', { id: 'photo' }), words('Name', '.nm', DIRECT), icon('Buttons', ':is(.char-remove, .ec-pen) svg.i', DIRECT)], { sizes: 'none', isCovered: true, stays: true }),
+  newChat('window-character', 'Characters in a window', '.ec-cast .ec-pic, .char-card, .qs-card:not(.add), .pick-tile', [box('Card'), picture('Photo', ':is(img, video)', { id: 'photo' }), words('Name', '.nm', DIRECT), icon('Buttons', ':is(.char-remove, .ec-pen) svg.i', DIRECT)], { sizes: 'none', isCovered: true, stays: true }),
   editChat('window-character-name', 'Names under characters', '.ec-cast li:not(:has(.ec-add))', [words('Name', 'b'), words('Tagline', ':scope > span', { id: 'tagline', ...DIRECT })]),
   editChat('window-place', 'Backgrounds in a window', '.place-pic', [box('Card', '.sil'), picture('Photo', '.sil :is(img, video)', { id: 'photo' }), box('Pencil', '.pen', { id: 'pencil' }), icon('Star', '.place-star svg.i', DIRECT), icon('Remove', '.char-remove svg.i', DIRECT)], { sizes: 'none', stays: true }),
   newChat('window-add-place', 'Add background', '.place-add', [box('Card', '.sil'), picture('Drawing', '.sil svg', { id: 'figure' }), box('Pencil', '.pen', { id: 'pencil' })], { isPressed: true, sizes: 'none', stays: true }),
-  newChat('window-add', 'Add character', '.sheet .addf:not(.place-pic, .place-add), .ec-add', [box('Card', ':is(.sil, .ec-pic)'), picture('Figure', ':is(.sil, .ec-pic) svg', { id: 'figure' }), box('Pencil', '.pen', { id: 'pencil' })], { isPressed: true, sizes: 'none', stays: true }),
+  newChat('window-add', 'Add character', '.sheet .addf:not(.place-pic, .place-add)', [box('Card', '.sil'), picture('Figure', '.sil svg', { id: 'figure' }), box('Pencil', '.pen', { id: 'pencil' })], { isPressed: true, sizes: 'none', stays: true }),
   editChat('window-tab', 'Tabs in a window', '.pg-pick', [box('Tab'), words('Words')], { isPressed: true, open: '.on', stays: true }),
   editChat('window-row', 'Rows in a window', '.ec-row', [box('Row'), words('Words', 'span'), icon('Icon', 'svg.i')], { isPressed: true, sizes: 'block' }),
   newCharacter('form-tab', 'Tabs in New character', '.cf-tab', [box('Tab'), words('Words')], { isPressed: true, open: '.on', stays: true }),
@@ -278,7 +283,7 @@ export const partById = (id: string): Part | undefined => BY_ID.get(id);
 /** Icons to choose from, by their names in Icons.tsx. */
 export const SWAP_ICONS = [
   'sliders', 'palette', 'wand', 'plus', 'house', 'msg', 'user', 'users', 'bag', 'gear', 'search', 'image',
-  'video', 'pencil', 'square-pen', 'pin', 'bell', 'globe', 'shield', 'help', 'play', 'check', 'menu', 'grip',
+  'video', 'pencil', 'square-pen', 'pin', 'bell', 'globe', 'shield', 'help', 'play', 'check', 'menu', 'grip', 'smile',
 ];
 
 /* ---------- Finding them ---------- */

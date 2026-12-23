@@ -199,7 +199,7 @@ function menuRules(theme: Theme): string {
   );
 }
 
-const CHAT_BIT_WHERE: Record<ChatBit, string> = { faces: '.m .av', edit: '.ch-act-btn' };
+const CHAT_BIT_WHERE: Record<ChatBit, string> = { faces: '.m .av', edit: '.ch-act-btn:not(.ch-behavior)', behavior: '.ch-behavior' };
 
 function chatSizes({ messageSize, messageWidth, messageGap, faceSize, faceShape, hiddenChat }: Theme): string {
   let css = '';

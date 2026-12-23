@@ -744,6 +744,7 @@ export function CustomizeSheet({
                   )}
                   {showChatBit('faces', 'Show faces')}
                   {showChatBit('edit', 'Show Edit Chat')}
+                  {showChatBit('behavior', 'Show Change Behavior')}
                 </>
               )}
             </div>

@@ -3,7 +3,7 @@ import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
-import { COST, MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
+import { CHARACTER_LIMITS, COST, MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
 import { chatTagline } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { useLater } from '../lib/later';
@@ -21,7 +21,7 @@ interface CreateChatSheetProps {
   /** Changes the background with this id, or adds one. */
   onOpenPlace: (id?: string, file?: File) => void;
   onChangePlaces: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
-  onCreateChat: (chat: { name: string; tagline: string; scene: string }) => void;
+  onCreateChat: (chat: { name: string; tagline: string; scene: string; greeting: string }) => void;
 }
 
 export function CreateChatSheet({
@@ -40,6 +40,7 @@ export function CreateChatSheet({
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
   const [scene, setScene] = useState('');
+  const [greeting, setGreeting] = useState('');
   const [creating, setCreating] = useState(false);
   const later = useLater(open);
 
@@ -48,6 +49,7 @@ export function CreateChatSheet({
       setName('');
       setTagline('');
       setScene('');
+      setGreeting('');
       setCreating(false);
     }
   }, [open]);
@@ -59,7 +61,12 @@ export function CreateChatSheet({
     setCreating(true);
     later(() => {
       setCreating(false);
-      onCreateChat({ name: name.trim(), tagline: tagline.trim(), scene: scene.trim() });
+      onCreateChat({
+        name: name.trim(),
+        tagline: tagline.trim(),
+        scene: scene.trim(),
+        greeting: greeting.trim(),
+      });
     }, 520);
   };
 
@@ -159,10 +166,22 @@ export function CreateChatSheet({
           </label>
           <textarea
             id="create-scene-input"
-            className="field-textarea nc-scene"
+            className="field-textarea two-lines"
             placeholder="Describe where they are and what is happening"
             value={scene}
             onChange={(e) => setScene(e.target.value)}
+          />
+
+          <label className="label" htmlFor="create-greeting-input">
+            Greeting
+          </label>
+          <textarea
+            id="create-greeting-input"
+            className="field-textarea two-lines"
+            placeholder="The first thing they say to you"
+            maxLength={CHARACTER_LIMITS.greeting}
+            value={greeting}
+            onChange={(e) => setGreeting(e.target.value)}
           />
 
           <span className="label" id="create-places-label">

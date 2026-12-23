@@ -35,6 +35,11 @@ export function withTime(chat: ChatThread, characters: Character[]): ChatThread 
   };
 }
 
+/** What was typed in Edit chat once took the place of the scene, which was then kept as the intro. */
+export function withBehavior({ intro, ...chat }: ChatThread & { intro?: string }): ChatThread {
+  return intro === undefined ? chat : { ...chat, scene: intro, behavior: chat.scene };
+}
+
 /** Today's chats and the ones before, each in the order they came in. */
 export function splitByDay(chats: ChatThread[], now: number): { today: ChatThread[]; earlier: ChatThread[] } {
   const isToday = (chat: ChatThread) => isSameDay(chat.updatedAt, now);

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Character, ChatThread, HomePage } from '../types';
-import { Icon } from './Icons';
+import type { Character, ChatThread, HomePage, SilhouetteId } from '../types';
+import { Icon, SilhouetteSvg } from './Icons';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
-import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
-import { keptTagline, plainName, type ChatEdit } from '../lib/cast';
+import { CHARACTER_LIMITS, MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
+import { greetingOf, keptTagline, plainName, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
 import { UNNAMED } from '../lib/format';
@@ -21,6 +21,7 @@ interface EditChatSheetProps {
   pageId: string;
   /** Who will be in the chat once it is saved. */
   characters: Character[];
+  silhouette: SilhouetteId;
   /** The backgrounds it will have. */
   places: PlaceDraft[];
   onClose: () => void;
@@ -45,6 +46,7 @@ export function EditChatSheet({
   pages,
   pageId,
   characters,
+  silhouette,
   places,
   onClose,
   onAddCharacter,
@@ -60,7 +62,7 @@ export function EditChatSheet({
   const [name, setName] = useState('');
   /** Until it is typed in, the box shows the line the chat would be saved with. */
   const [tagline, setTagline] = useState<string>();
-  const [wish, setWish] = useState('');
+  const [greeting, setGreeting] = useState<string>();
   const [page, setPage] = useState(pageId);
   const sheetRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -71,7 +73,7 @@ export function EditChatSheet({
     if (!chatId) return;
     setName(plainName(shownName));
     setTagline(undefined);
-    setWish('');
+    setGreeting(undefined);
     setPage(pageId);
     openerRef.current = document.activeElement as HTMLElement | null;
     const stopFocus = focusWhenShown(() => sheetRef.current);
@@ -92,7 +94,7 @@ export function EditChatSheet({
     setName((now) => (now === given ? title : now));
   }, [chatId, title]);
 
-  const edit = { name, tagline, characters, wish, pageId: page, places };
+  const edit = { name, tagline, greeting, characters, pageId: page, places };
   const submit = () => {
     if (chatId) onSave(chatId, edit);
   };
@@ -157,6 +159,18 @@ export function EditChatSheet({
             onKeyDown={(e) => e.key === 'Enter' && submit()}
           />
 
+          <label className="label" htmlFor="edit-chat-greeting">
+            Greeting
+          </label>
+          <textarea
+            id="edit-chat-greeting"
+            className="field-textarea two-lines"
+            placeholder="No greeting"
+            maxLength={CHARACTER_LIMITS.greeting}
+            value={greeting ?? (chat ? greetingOf(chat) : '')}
+            onChange={(e) => setGreeting(e.target.value)}
+          />
+
           {pages.length > 1 && chat?.homeTileId && (
             <div role="group" aria-labelledby="edit-chat-page">
               <span className="label ec-page" id="edit-chat-page">
@@ -208,12 +222,13 @@ export function EditChatSheet({
             })}
             {characters.length < MAX_CHAT_CHARACTERS && (
               <li>
-                <button type="button" className="ec-add" onClick={onAddCharacter}>
-                  <span className="ec-pic">
-                    <Icon name="user-open" />
-                    <Icon name="plus" />
+                <button type="button" className="ec-add addf" aria-label="Add a character" onClick={onAddCharacter}>
+                  <span className="sil">
+                    <SilhouetteSvg id={silhouette} />
                   </span>
-                  <b>Add character</b>
+                  <span className="pen">
+                    <Icon name="square-pen" />
+                  </span>
                 </button>
               </li>
             )}
@@ -228,15 +243,6 @@ export function EditChatSheet({
             takesDrops={isOpen && !behind}
             onOpen={onOpenPlace}
             onChange={onChangePlaces}
-          />
-
-          <textarea
-            className="field-textarea ec-wish"
-            aria-label="Describe what you want different"
-            placeholder="Describe what you want different"
-            maxLength={1000}
-            value={wish}
-            onChange={(e) => setWish(e.target.value)}
           />
         </div>
 

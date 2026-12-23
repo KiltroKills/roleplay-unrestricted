@@ -29,7 +29,6 @@ import {
   copyName,
   editCharacter,
   editChat,
-  introOf,
   removeCharacter,
   typedName,
   type ChatEdit,
@@ -118,6 +117,7 @@ import { ShopSheets } from './components/ShopSheets';
 import { AppDialogs } from './components/AppDialogs';
 import { BackgroundSheet, ChatPlacesSheet, PlaceSheet } from './components/BackgroundSheet';
 import { EditChatSheet } from './components/EditChatSheet';
+import { BehaviorSheet } from './components/BehaviorSheet';
 import { PageSheet } from './components/PageSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
@@ -243,6 +243,7 @@ export function App() {
 
   // Edit chat: the chat it is open for, who will be in it, its backgrounds, and the character being changed
   const [editChatId, setEditChatId] = useState<string | null>(null);
+  const [behaviorChatId, setBehaviorChatId] = useState<string | null>(null);
   const [editCastIds, setEditCastIds] = useState<string[]>([]);
   const [editPlaces, setEditPlaces] = useState<PlaceDraft[]>([]);
   const [editCharId, setEditCharId] = useState<string | null>(null);
@@ -822,7 +823,12 @@ export function App() {
     (
       chars: Character[],
       sceneText: string,
-      { name = '', tagline: typed = '', places = [] }: { name?: string; tagline?: string; places?: ChatPlace[] } = {},
+      {
+        name = '',
+        tagline: typed = '',
+        greeting = '',
+        places = [],
+      }: { name?: string; tagline?: string; greeting?: string; places?: ChatPlace[] } = {},
     ) => {
       if (chars.length === 0) return;
       if (stateRef.current.gems < COST.create) {
@@ -850,6 +856,7 @@ export function App() {
         places: places.length > 0 ? places : undefined,
         tagline,
         isTaglineSet: typed ? true : undefined,
+        greeting: greeting || undefined,
         preview: `${chars[0].name}: Starting scene...`,
         updatedAt: Date.now(),
         homeTileId: tileId,
@@ -874,8 +881,9 @@ export function App() {
         const chatsBefore = stateRef.current.chats.filter((c) => c.characterIds.includes(char.id));
         return lines[chatsBefore.length % lines.length];
       };
-      const firstLine = openingFor(chars[0], false);
-      const secondLine = chars.length > 1 ? openingFor(chars[1], true) : '';
+      // One that was typed for this chat opens it alone.
+      const firstLine = greeting || openingFor(chars[0], false);
+      const secondLine = chars.length > 1 && !greeting ? openingFor(chars[1], true) : '';
 
       setState((prev) => ({
         ...prev,
@@ -1311,10 +1319,11 @@ export function App() {
   const handleOpenEditChat = useCallback((chatId: string) => {
     const chat = stateRef.current.chats.find((c) => c.id === chatId);
     if (!chat) return;
+    bumpSilhouette();
     setEditCastIds(chat.characterIds);
     setEditPlaces(draftsOf(chat));
     setEditChatId(chatId);
-  }, []);
+  }, [bumpSilhouette]);
 
   const handleSaveChat = useCallback(
     (chatId: string, edit: ChatEdit) => {
@@ -1327,6 +1336,16 @@ export function App() {
       showBanner('Chat saved.');
     },
     [activeChatId, showBanner],
+  );
+
+  const handleSaveBehavior = useCallback(
+    (chatId: string, typed: string) => {
+      const behavior = typed.trim() || undefined;
+      setState((prev) => ({ ...prev, chats: prev.chats.map((c) => (c.id === chatId ? { ...c, behavior } : c)) }));
+      setBehaviorChatId(null);
+      showBanner('Behavior saved.');
+    },
+    [showBanner],
   );
 
   const handleSaveCharacter = useCallback(
@@ -1500,6 +1519,8 @@ export function App() {
         setCreateOpen(false);
       } else if (editChatId) {
         setEditChatId(null);
+      } else if (behaviorChatId) {
+        setBehaviorChatId(null);
       } else if (drawerOpen) {
         setDrawerOpen(false);
       }
@@ -1509,6 +1530,7 @@ export function App() {
   }, [
     addCharMode,
     backgroundStep,
+    behaviorChatId,
     createOpen,
     drawerOpen,
     lightboxItem,
@@ -1545,7 +1567,7 @@ export function App() {
           ? 'edit-chat'
           : null;
   const joinable = listedCharacters.filter((c) => !joining.some((p) => p.id === c.id));
-  const currentSceneSummary = activeChat ? introOf(activeChat) : '';
+  const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
   /** The cards of the open page can have a height of their own. */
   const cardHeight =
@@ -1675,6 +1697,7 @@ export function App() {
           onUnlockMedia={handleUnlockMedia}
           onOpenLightbox={(item) => setLightboxItem(item)}
           onEditChat={handleOpenEditChat}
+          onChangeBehavior={setBehaviorChatId}
         />
 
         {!activeChatId && (
@@ -1704,8 +1727,8 @@ export function App() {
         }
         onOpenPlace={(id, file) => openPlace('create', id, file)}
         onChangePlaces={setCreatePlaces}
-        onCreateChat={({ name, tagline, scene }) =>
-          createNewChatWith(createChars, scene, { name, tagline, places: placesOf(createPlaces).places })
+        onCreateChat={({ name, tagline, scene, greeting }) =>
+          createNewChatWith(createChars, scene, { name, tagline, greeting, places: placesOf(createPlaces).places })
         }
       />
 
@@ -1736,6 +1759,7 @@ export function App() {
         pages={pages}
         pageId={state.tiles.find((t) => t.chatId === editChatId)?.pageId ?? openPage.id}
         characters={editCast}
+        silhouette={currentSilhouette}
         places={editPlaces}
         onClose={() => setEditChatId(null)}
         onAddCharacter={() => {
@@ -1756,6 +1780,12 @@ export function App() {
         }}
         onRemove={setRemoveChatId}
         onSave={handleSaveChat}
+      />
+
+      <BehaviorSheet
+        chat={state.chats.find((c) => c.id === behaviorChatId) ?? null}
+        onClose={() => setBehaviorChatId(null)}
+        onSave={handleSaveBehavior}
       />
 
       <AddCharacterFlow
