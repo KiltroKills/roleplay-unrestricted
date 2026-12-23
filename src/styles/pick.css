@@ -465,7 +465,7 @@
 
 /* ---------- Everything ---------- */
 
-.pp :is(.pp-looks, .pp-list) h3 {
+.pp-list h3 {
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
@@ -527,102 +527,60 @@
   gap: 12px;
 }
 
-.pp-strip {
-  display: flex;
-  gap: 10px;
-  margin: 0 -16px;
-  padding: 8px 16px 4px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
+/* The describe box of Customize, small enough to leave the list in view. */
+.pp .cz-say {
+  gap: 8px;
+  padding: 0;
+  border: 0;
 }
 
-.pp-look {
+.pp .cz-well {
+  min-height: 0;
+}
+
+.pp .cz-text {
   flex: none;
-  width: 78px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 18px;
-  text-align: center;
+  height: 64px;
+  min-height: 0;
+  padding: 10px 12px 0;
+  font-size: 16px;
+  line-height: 22px;
 }
 
-.pp-look span {
-  display: block;
-  margin-top: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.pp .cz-well-foot {
+  padding: 0 8px 8px;
 }
 
-.pp-look i {
-  position: relative;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: var(--cz-well);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
+.pp .cz-picture {
+  height: 32px;
+  gap: 7px;
+  padding: 0 10px 0 7px;
+  font-size: 14px;
 }
 
-.pp-look:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.pp-look.on {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.pp-look.on i {
-  box-shadow: 0 0 0 2px var(--open), 0 0 0 4px var(--text);
-}
-
-.pp-look svg.i {
+.pp .cz-picture svg.i {
   width: 22px;
   height: 22px;
+  stroke-width: 1.7;
 }
 
-.pp-mini > * {
-  position: absolute;
-  border-radius: var(--round);
+.pp .cz-thumb {
+  width: 32px;
+  height: 32px;
 }
 
-.pp-mini b {
-  inset: 0 74% 0 0;
-  border-radius: 0;
-  background: var(--menu);
+.pp .cz-unpick {
+  height: 32px;
 }
 
-.pp-mini u {
-  left: 4%;
-  top: 12%;
-  width: 18%;
-  height: 14%;
-  background: var(--buttons);
+.pp .cz-btn.btn-primary {
+  height: 40px;
+  font-size: 16px;
 }
 
-.pp-mini s {
-  left: 33%;
-  top: 24%;
-  width: 25%;
-  height: 60%;
-  background: var(--cards);
-  box-shadow: 0 0 0 1px rgb(128 128 128 / 0.3);
-}
-
-.pp-mini s:last-child {
-  left: 63%;
-}
-
-.pp-kept {
-  display: flex;
-  gap: 1px;
-  margin-top: 10px;
-}
-
-.pp-kept .lk-tool {
-  height: 42px;
+.pp .cz-btn .cost svg.gem {
+  width: 18px;
+  height: 17px;
 }
 
 /* ---------- What parts can wear ---------- */

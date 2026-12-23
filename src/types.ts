@@ -60,7 +60,7 @@ export interface ChatMessage {
 /** A background a chat can have, named after the place it shows. */
 export interface ChatPlace {
   name: string;
-  /** Its colour. Missing when it is covered and the page's own colour is under that. */
+  /** Its colour. Missing when it is covered and the app's own colour is under that. */
   color?: string;
   /** The gradient, image or video over the colour, and its options. */
   look?: Look;
@@ -82,7 +82,7 @@ export interface ChatThread {
   greeting?: string;
   /** How the characters should act, as it was typed under Change Behavior. */
   behavior?: string;
-  /** Its own backgrounds. Without any it has the one of its page. */
+  /** Its own backgrounds. Without any it has the app's. */
   places?: ChatPlace[];
   /** Which of them it is at. Missing for the one it starts with. */
   placeAt?: number;
@@ -266,19 +266,12 @@ export interface Theme extends Partial<Record<LookPart, string>> {
   own?: Record<string, OwnLook>;
 }
 
-/** A whole look the visitor kept, to go back to later. */
-export interface SavedLook {
-  id: string;
-  name: string;
-  look: Theme;
-}
-
 /** A page of tiles. None is more than the others, and all of them can be removed. */
 export interface HomePage {
   id: string;
   name: string;
-  /** The background part of a theme. It is the page's own, so changing one leaves the others alone. */
-  background: Theme;
+  /** The background part of a theme, for this page alone. Missing while it has the app's. */
+  background?: Theme;
 }
 
 export interface AppSettings {
@@ -294,20 +287,18 @@ export interface AppState {
   tiles: HomeTile[];
   /** In the order of their tabs. Without any, Home is blank and the tiles wait for the next page. */
   pages: HomePage[];
-  /** The background part of a theme, while there is no page to keep it. */
-  blankBackground?: Theme;
+  /** The same for the other tabs, and for Home while there is no page to keep it. */
+  tabBackgrounds?: Partial<Record<TabId, Theme>>;
   /** The page that was open last, which Home opens on. Missing for the first one. */
   openPageId?: string;
   chats: ChatThread[];
   media: MediaItem[];
   settings: AppSettings;
   /**
-   * Saved from the Customize dialog, without a background: that is up to each page.
+   * Saved from the Customize dialog. Its background is behind everything that has none of its own.
    * Missing while the app wears its own look.
    */
   theme?: Theme;
-  /** Looks to switch between, in the order they were kept. */
-  savedLooks?: SavedLook[];
   silIndex: number;
   /** Missing while signed out: the app then opens on the login screen. */
   account?: { provider: AuthProvider };

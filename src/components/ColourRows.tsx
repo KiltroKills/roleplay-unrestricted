@@ -76,6 +76,8 @@ interface ColourRowsProps {
   ids?: string;
   /** The background is a chat's own. Its files go with the chat, so Customize does not offer them. */
   isPlace?: boolean;
+  /** For a background that can go along with the app's: whether it has its own, and what Reset does then. */
+  follows?: { isOwn: boolean; onFollow: () => void };
   /** Taken as soon as the rows are there: it was dropped on what the dialog is for. */
   startFile?: File;
   /** What changes, given the look at that moment: a file can still be loading while other things are picked. */
@@ -97,6 +99,7 @@ export function ColourRows({
   only,
   ids = 'cz',
   isPlace,
+  follows,
   startFile,
   onUpdate,
   onGenerateBackground,
@@ -247,8 +250,13 @@ export function ColourRows({
     setLook(part, { options: { ...lookOf(part)?.options, [id]: value } });
 
   const reset = (part: LookPart) => {
-    setKinds((prev) => ({ ...prev, [part]: 'colour' }));
     setProblem('');
+    if (follows) {
+      setKinds({});
+      follows.onFollow();
+      return;
+    }
+    setKinds((prev) => ({ ...prev, [part]: 'colour' }));
     onUpdate((now) => {
       const looks = { ...now.looks };
       delete looks[part];
@@ -434,8 +442,10 @@ export function ColourRows({
         const label = LABELS[part];
         const isOpen = openPart === part;
         const kind = kindOf(part);
-        const isChanged =
-          !!draft[part] || !!draft.looks?.[part] || (part === 'background' && !!draft.backgroundImage);
+        const isChanged = follows
+          ? follows.isOwn
+          : !!draft[part] || !!draft.looks?.[part] || (part === 'background' && !!draft.backgroundImage);
+        const resetLabel = follows ? 'Same as the whole app' : `Reset ${label.toLowerCase()}`;
         const cover = fillCss(draft.looks?.[part]?.fill, false) ??
           (part === 'background' && draft.backgroundImage ? `url("${draft.backgroundImage}")` : null);
         const toggle = () => onOpenPart?.(isOpen ? null : part);
@@ -451,8 +461,8 @@ export function ColourRows({
                     <button
                       type="button"
                       className="cz-undo"
-                      aria-label={`Reset ${label.toLowerCase()}`}
-                      title={`Reset ${label.toLowerCase()}`}
+                      aria-label={resetLabel}
+                      title={resetLabel}
                       disabled={!isChanged}
                       onClick={() => {
                         reset(part);

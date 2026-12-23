@@ -59,20 +59,20 @@
   object-fit: contain;
 }
 
-.app-shell[data-wallpaper] .chat-main {
+.area[data-wallpaper] .chat-main {
   isolation: isolate;
 }
 
-/* A chat with a background of its own, whatever the page has. */
-.app-shell[data-chat-page="cover"] :is(.chat-main, .composer-wrap) {
+/* The background all chats have, whatever the app has. */
+.area[data-chat-page="cover"] :is(.chat-main, .composer-wrap) {
   background: none;
 }
 
-.app-shell[data-chat-page="cover"] .chat-main {
+.area[data-chat-page="cover"] .chat-main {
   isolation: isolate;
 }
 
-.app-shell[data-chat-page="plain"] :is(.chat-main, .composer-wrap) {
+.area[data-chat-page="plain"] :is(.chat-main, .composer-wrap) {
   background: var(--bg);
 }
 

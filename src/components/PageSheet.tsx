@@ -3,7 +3,7 @@ import type { SilhouetteId } from '../types';
 import { ColourRows } from './ColourRows';
 import { Icon } from './Icons';
 import { LookSheet } from './LookSheet';
-import { isPageChanged, PAGE_NAME_LIMIT, type PageDraft } from '../lib/pages';
+import { isPageChanged, PAGE_NAME_LIMIT, withDraftLook, type PageDraft } from '../lib/pages';
 import { cleanTheme } from '../lib/theme';
 
 interface PageSheetProps {
@@ -18,6 +18,8 @@ interface PageSheetProps {
   silhouette: SilhouetteId;
   /** Given what is there at that moment: a file can still be loading while a name is typed. */
   onChange: (update: (draft: PageDraft) => PageDraft) => void;
+  /** Takes the background off again, so the page has the one of the app. */
+  onFollowApp: () => void;
   onGenerate: (kind: 'image' | 'video') => void;
   onCancel: () => void;
   onRemove: (pageId: string) => void;
@@ -32,6 +34,7 @@ export function PageSheet({
   note,
   silhouette,
   onChange,
+  onFollowApp,
   onGenerate,
   onCancel,
   onRemove,
@@ -91,13 +94,14 @@ export function PageSheet({
               key={round}
               only="background"
               ids="cz-page"
+              follows={{ isOwn: shown.isOwn, onFollow: onFollowApp }}
               draft={shown.look}
               silhouette={silhouette}
               visit={visit}
               dropPlace={dropPlace}
               openPart="background"
               onUpdate={(change) =>
-                onChange((now) => ({ ...now, look: cleanTheme({ ...now.look, ...change(now.look) }) }))
+                onChange((now) => withDraftLook(now, (look) => cleanTheme({ ...look, ...change(look) })))
               }
               onGenerateBackground={onGenerate}
             />

@@ -1,7 +1,7 @@
-import type { ChatPlace, ChatThread, HomePage, Theme } from '../types';
+import type { ChatPlace, ChatThread, Theme } from '../types';
 import { fillCss } from './looks';
 import { chatPageLook, withoutOwn } from './own';
-import { wearPage } from './pages';
+import { wearBackground } from './pages';
 import { cleanTheme, isSameTheme } from './theme';
 import { findUpload, removeUpload, uploadById } from './uploads';
 
@@ -79,8 +79,8 @@ export function placesFor(chat: ChatThread, drafts: PlaceDraft[]): Pick<ChatThre
  * Opens the backgrounds of a chat at the one that shows. A chat without any opens with
  * what it shows instead, which becomes its own once something about it is changed.
  */
-export function editPlacesOf(chat: ChatThread, shown: Theme, page: HomePage): PlacesEdit {
-  const places = chat.places ? draftsOf(chat) : [withBackground({ id: draftId(0), name: '' }, shown, page)];
+export function editPlacesOf(chat: ChatThread, shown: Theme, app: Theme): PlacesEdit {
+  const places = chat.places ? draftsOf(chat) : [withBackground({ id: draftId(0), name: '' }, shown, app)];
   const at = draftIdAt(chat);
   return { chatId: chat.id, places, start: places, at, startAt: at, hasBegun: hasBegun(chat) };
 }
@@ -117,27 +117,25 @@ export function placeOf(chat: ChatThread | null): ChatPlace | undefined {
   return fill && !fillCss(fill, false) ? undefined : place;
 }
 
-/** The look all pages share, with this place as the background, in full. The page is the one the chat is on. */
-export function wearPlace(shared: Theme, { color, look }: ChatPlace, page: HomePage): Theme {
+/** The look of the app, with this place as the background, in full. */
+export function wearPlace(app: Theme, { color, look }: ChatPlace): Theme {
   const upload = findUpload(look?.fill);
   // A place from when it was only a picture does not say whether that is a video.
   const own = upload ? { ...look, fill: { kind: upload.kind, id: upload.id, tone: upload.tone } } : look;
   // The background all chats have gives way to the one this chat has.
-  return wearPage(withoutOwn(shared, 'chat-page'), {
-    background: { background: color ?? page.background.background, looks: { background: own } },
-  });
+  return wearBackground(withoutOwn(app, 'chat-page'), { background: color ?? app.background, looks: { background: own } });
 }
 
 /** The look as a chat without backgrounds of its own shows it: with the background all chats have, if there is one. */
-export function shownInChat(worn: Theme): Theme {
-  const { color, fill, dim, blur, speed } = chatPageLook(worn) ?? {};
-  if (!color && !fill) return worn;
+export function shownInChat(app: Theme): Theme {
+  const { color, fill, dim, blur, speed } = chatPageLook(app) ?? {};
+  if (!color && !fill) return app;
   const own = fill && fill !== 'none' ? { fill, levels: { dim, blur, speed } } : undefined;
   return cleanTheme({
-    ...worn,
-    background: color ?? worn.background,
+    ...app,
+    background: color ?? app.background,
     backgroundImage: undefined,
-    looks: { ...worn.looks, background: own },
+    looks: { ...app.looks, background: own },
   });
 }
 
@@ -151,11 +149,11 @@ async function ratioOf(src: string): Promise<number | undefined> {
 const BLACK = '#000000';
 
 /** The place with the background of this look. The shape of a new picture still has to be read. */
-export function withBackground<T extends ChatPlace>(place: T, look: Theme, page: HomePage): T {
+export function withBackground<T extends ChatPlace>(place: T, look: Theme, app: Theme): T {
   const { background = BLACK, looks } = cleanTheme(look);
   const own = looks?.background;
-  const isPageColor = background === (page.background.background ?? BLACK);
-  const next = { ...place, color: own?.fill && isPageColor ? undefined : background, look: own };
+  const isAppColor = background === (app.background ?? BLACK);
+  const next = { ...place, color: own?.fill && isAppColor ? undefined : background, look: own };
   return fileOf(next) === fileOf(place) ? next : { ...next, ratio: undefined };
 }
 
@@ -166,12 +164,12 @@ export async function withShape<T extends ChatPlace>(place: T): Promise<T> {
 }
 
 /** Whether these are the same backgrounds, with the same names, order and start. */
-export const isSamePlaces = (a: PlaceDraft[], b: PlaceDraft[], page: HomePage): boolean =>
+export const isSamePlaces = (a: PlaceDraft[], b: PlaceDraft[]): boolean =>
   a.length === b.length &&
   startOf(a) === startOf(b) &&
   a.every((p, i) => {
     const q = b[i];
-    return p === q || (p.id === q.id && p.name.trim() === q.name.trim() && isSameTheme(wearPlace({}, p, page), wearPlace({}, q, page)));
+    return p === q || (p.id === q.id && p.name.trim() === q.name.trim() && isSameTheme(wearPlace({}, p), wearPlace({}, q)));
   });
 
 /** A place was once only a picture. */

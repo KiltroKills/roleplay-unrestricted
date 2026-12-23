@@ -1,17 +1,38 @@
-import { createContext, useContext, useEffect, useRef, type CSSProperties } from 'react';
+import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Theme } from '../types';
 import { cn } from '../lib/cn';
 import { coverOf, levelOf, optionOf, type Cover } from '../lib/looks';
 import { chatPageLook } from '../lib/own';
+import { areaProps } from '../lib/theme';
 
 /** Which page is in front. Only its background video plays. */
 type Place = 'home' | 'tab' | 'chat';
 
-export const LookContext = createContext<{ theme: Theme; moves: boolean; front: Place }>({
+interface LookInUse {
+  /** The look of the whole app. */
+  theme: Theme;
+  /** The same with the background of the open page, tab or chat, for that part alone. */
+  areas: Record<Place, Theme>;
+  moves: boolean;
+  front: Place;
+}
+
+export const LookContext = createContext<LookInUse>({
   theme: {},
+  areas: { home: {}, tab: {}, chat: {} },
   moves: true,
   front: 'home',
 });
+
+/** The part of the app that a page, a tab or a chat fills. Its background goes no further than this. */
+export function Area({ place, children }: { place: Place; children: ReactNode }) {
+  const { areas, moves } = useContext(LookContext);
+  return (
+    <div className="area" {...areaProps(areas[place], moves)}>
+      {children}
+    </div>
+  );
+}
 
 /** A silent video that plays round and round. */
 export function LoopVideo({
@@ -68,7 +89,8 @@ function chatCover(theme: Theme, moves: boolean) {
 
 /** What the background is covered with, behind one page. */
 export function Backdrop({ place }: { place: Place | 'shell' }) {
-  const { theme, moves, front } = useContext(LookContext);
+  const { theme: app, areas, moves, front } = useContext(LookContext);
+  const theme = place === 'shell' ? app : areas[place];
   const own = place === 'chat' ? chatCover(theme, moves) : undefined;
   if (own === null) return null;
   const look = theme.looks?.background;

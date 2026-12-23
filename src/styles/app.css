@@ -119,13 +119,19 @@ svg.gem {
   overflow: hidden;
 }
 
-/* A picture as the background shows in full on every page. Backdrop draws it. */
-.app-shell[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main, .composer-wrap) {
+/* Only passes on its look: what is in it is laid out as if it were not there. */
+.area {
+  display: contents;
+  color: var(--text);
+}
+
+/* A picture as the background shows in full. Backdrop draws it. */
+.area[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main, .composer-wrap) {
   background: none;
 }
 
 /* Buttons that sit on the picture itself bring their own surface. */
-.app-shell[data-wallpaper] :is(.ch-act-btn, .cb-photo) {
+.area[data-wallpaper] :is(.ch-act-btn, .cb-photo) {
   background: var(--surface);
   color: var(--card-text);
 }
@@ -779,7 +785,7 @@ svg.gem {
 }
 
 /* On a picture, or over the tiles, it needs a surface of its own. */
-.app-shell[data-wallpaper] .pg.new,
+.area[data-wallpaper] .pg.new,
 .home-scroll.dragging .pg.new {
   background: var(--surface);
   color: var(--card-text);
@@ -1075,21 +1081,26 @@ svg.gem {
 }
 
 .tile-act {
+  --act-w: clamp(24px, 12.5cqi, 42px);
+  --act-icon: clamp(13px, 7.6cqi, 26px);
+  --act-gap: clamp(5px, 4.2cqi, 14px);
   position: absolute;
   top: 0;
   right: 0;
   display: flex;
   z-index: 2;
-  padding-right: clamp(2px, 6.5cqi, 22px);
+  /* The bin ends as far from the side as it starts from the top. In its own square it is
+     drawn a 24th further in from the side, and its button is wider than the icon. */
+  margin-right: calc(var(--act-gap) - var(--act-icon) / 24 - (var(--act-w) - var(--act-icon)) / 2);
 }
 
 .tile-act-btn {
-  width: clamp(24px, 12.5cqi, 42px);
+  width: var(--act-w);
   height: clamp(24px, 14cqi, 46px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: clamp(5px, 4.2cqi, 14px);
+  padding-top: var(--act-gap);
   color: #ffffff;
   transition: opacity 120ms var(--ease-standard);
 }
@@ -1105,8 +1116,8 @@ svg.gem {
 }
 
 .tile-act-btn svg.i {
-  width: clamp(13px, 7.6cqi, 26px);
-  height: clamp(13px, 7.6cqi, 26px);
+  width: var(--act-icon);
+  height: var(--act-icon);
   stroke-width: 1.8;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
@@ -2248,7 +2259,7 @@ svg.gem {
 }
 
 /* On a picture these words have nothing behind them but the picture. */
-.app-shell:is([data-wallpaper], [data-chat-page="cover"]) :is(.chat-cast, .m-top) {
+.area:is([data-wallpaper], [data-chat-page="cover"]) :is(.chat-cast, .m-top) {
   --muted: var(--text);
   text-shadow: 0 0 10px var(--bg), 0 1px 3px var(--bg);
 }
@@ -6640,7 +6651,7 @@ svg.gem {
   }
 
   /* Above the message box, not on it. */
-  .main-area:has(> .chat-layer.show) ~ .status-banner {
+  .main-area:has(> .area > .chat-layer.show) ~ .status-banner {
     bottom: 96px;
   }
 }

@@ -212,13 +212,14 @@ function chatSizes({ messageSize, messageWidth, messageGap, faceSize, faceShape,
   return css;
 }
 
-export function themeCss(theme: Theme, moves: boolean): string {
+/** `chat` is the look in the open chat, whose boxes stand on its own background. */
+export function themeCss(theme: Theme, moves: boolean, chat: Theme): string {
   let css = menuRules(theme) + chatSizes(theme);
   if (theme.names || theme.looks?.names) css += namesRules(theme, moves);
   for (const part of CHAT_PARTS) {
     if (!theme[part] && !theme.looks?.[part]) continue;
     const where = WHERE[part as keyof typeof WHERE];
-    const style = boxStyle(theme, part, moves);
+    const style = boxStyle(chat, part, moves);
     css += rule(where, style);
     // An edge takes the place of the line that shows where the cursor is.
     if (part === 'composer' && style['box-shadow']) {

@@ -39,7 +39,7 @@ export const GEM_PACKS: GemPack[] = [
 export const LANGUAGES = ['English', 'Español', 'Français', 'Italiano', 'Deutsch', '日本語'] as const;
 
 /** The page a visitor starts with. It can be renamed and removed like any other. */
-export const FIRST_PAGE: HomePage = { id: 'home', name: 'Home', background: {} };
+export const FIRST_PAGE: HomePage = { id: 'home', name: 'Home' };
 
 export function createInitialState(): AppState {
   return {

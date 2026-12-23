@@ -5,20 +5,20 @@ import type {
   HideableMenuItem,
   LookPart,
   MenuPart,
-  SavedLook,
   SilhouetteId,
   Theme,
 } from '../types';
 import { ColourRows, type DropPlace } from './ColourRows';
-import { GemIcon, Icon } from './Icons';
+import { Icon } from './Icons';
+import { DescribeBox } from './DescribeBox';
 import { FontSheet } from './FontSheet';
 import { MenuRows } from './MenuRows';
 import { PickLayer } from './PickLayer';
-import { PictureStrip, type Picture } from './PictureStrip';
+import type { Picture } from './PictureStrip';
 import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
 import { mergeOrder } from '../lib/arrange';
-import { MEDIA_TYPES, readStill } from '../lib/art';
+import { readStill } from '../lib/art';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
 import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
@@ -68,9 +68,6 @@ interface CustomizeSheetProps {
   /** Generate is open on top. */
   isGenerating: boolean;
   onGenerateBackground: (kind: 'image' | 'video') => void;
-  /** Looks the visitor kept to switch between. */
-  looks: SavedLook[];
-  onChangeLooks: (update: (looks: SavedLook[]) => SavedLook[]) => void;
   /** Shows the saved look for as long as this is on. */
   onCompare: (isComparing: boolean) => void;
   /** Something on the page is being picked, so the dialog is out of the way. */
@@ -191,8 +188,6 @@ export function CustomizeSheet({
   onNeedGems,
   isGenerating,
   onGenerateBackground,
-  looks,
-  onChangeLooks,
   onCompare,
   isPicking,
   onPicking,
@@ -228,8 +223,8 @@ export function CustomizeSheet({
   /** What had the focus when the question came up. */
   const leaveFrom = useRef<Element | null>(null);
   const applyTimer = useRef<number | null>(null);
-  const pictureInputRef = useRef<HTMLInputElement>(null);
-  const pictureButtonRef = useRef<HTMLButtonElement>(null);
+  /** The describe box in the panel of Pick on page, while it is there. */
+  const panelBox = useRef<HTMLDivElement>(null);
   /** Goes up on closing, so a slow read cannot land in the next visit. */
   const visit = useRef(0);
   const dropPlace: DropPlace = useRef(null);
@@ -309,15 +304,11 @@ export function CustomizeSheet({
   useFileDrop(open && !isGenerating, (files) => {
     if (isLeaving || resetOpen || fontFor || busy) return;
     if (dropPlace.current) dropPlace.current(files);
-    else if (!isPicking) void addPictures(files);
+    else if (!isPicking || panelBox.current) void addPictures(files);
   });
 
   const handleApply = () => {
     if (busy) return;
-    if (!text.trim() && pictures.length === 0) {
-      sheetRef.current?.querySelector('textarea')?.focus();
-      return;
-    }
     const result = describeStyle(text, draft, sizes, colorsOf(pictures));
     if (result.kind === 'unknown') {
       setSpoken('No style found in that. Name a colour, size, font or mood, like "navy background with pink buttons".');
@@ -350,6 +341,24 @@ export function CustomizeSheet({
       setSpoken(`Changed ${listParts(result.parts)}.`);
       onApply(cleanTheme(withRowsLast(draft, result.theme)));
     }, 520);
+  };
+
+  /** The box is in this dialog, and in the panel of Pick on page. Both have the same text and pictures. */
+  const describe = {
+    text,
+    pictures,
+    busy,
+    spoken,
+    onType: (typed: string) => {
+      setText(typed);
+      setSpoken('');
+    },
+    onAddPictures: (files: File[]) => void addPictures(files),
+    onRemovePicture: (id: string) => {
+      setPictures((prev) => prev.filter((p) => p.id !== id));
+      setSpoken('');
+    },
+    onApply: handleApply,
   };
 
   const section = TABS.find((t) => t.id === tab) ?? TABS[0];
@@ -559,79 +568,7 @@ export function CustomizeSheet({
         </div>
 
         <div className="cz-body">
-          <div className="cz-say">
-            <div className="cz-well">
-              <textarea
-                className="cz-text"
-                aria-label="Describe what you want to style"
-                placeholder="Describe what you want to style"
-                maxLength={400}
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  setSpoken('');
-                }}
-              />
-              <p className="sr-only" role="status">
-                {spoken}
-              </p>
-              <div className="cz-well-foot">
-                {pictures.length > 0 && (
-                  <PictureStrip
-                    pictures={pictures}
-                    disabled={busy}
-                    onRemove={(id) => {
-                      setPictures((prev) => prev.filter((p) => p.id !== id));
-                      setSpoken('');
-                      pictureButtonRef.current?.focus({ preventScroll: true });
-                    }}
-                  />
-                )}
-                <button
-                  ref={pictureButtonRef}
-                  type="button"
-                  className="cz-picture"
-                  disabled={busy}
-                  onClick={() => pictureInputRef.current?.click()}
-                >
-                  <Icon name="image" />
-                  Add image or video
-                </button>
-                <input
-                  ref={pictureInputRef}
-                  type="file"
-                  accept={MEDIA_TYPES}
-                  multiple
-                  className="sr-only"
-                  aria-label="Upload images or videos to take colours from"
-                  tabIndex={-1}
-                  onChange={(e) => {
-                    const files = [...(e.target.files ?? [])];
-                    e.target.value = '';
-                    void addPictures(files);
-                  }}
-                />
-              </div>
-            </div>
-            <button
-              type="button"
-              className={cn('btn-primary cz-btn', busy && 'loading')}
-              aria-disabled={busy}
-              onClick={handleApply}
-            >
-              {busy ? (
-                <span className="spin" aria-label="Applying your style" />
-              ) : (
-                <>
-                  Apply
-                  <span className="cost" aria-label={`for ${COST.style} gems`}>
-                    <GemIcon />
-                    {COST.style}
-                  </span>
-                </>
-              )}
-            </button>
-          </div>
+          <DescribeBox {...describe} />
 
           <div className="cz-panel">
             <div className="cz-tabs" role="tablist" aria-label="What to change" onKeyDown={handleTabKeys}>
@@ -921,14 +858,13 @@ export function CustomizeSheet({
           isDesktop={isDesktop}
           draft={draft}
           canSave={!isSameTheme(draft, saved)}
-          looks={looks}
           steps={steps}
           character={character}
           silhouette={silhouette}
           visit={visit}
           dropPlace={dropPlace}
           onChange={(change) => onChange((now) => cleanTheme(change(now)))}
-          onChangeLooks={onChangeLooks}
+          describe={<DescribeBox ref={panelBox} {...describe} />}
           onGenerateBackground={onGenerateBackground}
           onCompare={onCompare}
           onSave={onSave}

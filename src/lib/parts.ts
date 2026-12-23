@@ -162,7 +162,7 @@ export const PARTS: Part[] = [
     sizes: 'block',
   }),
 
-  home('page', 'Page background', '.home-layer, .tab-layer', [], { row: 'background', stays: true }),
+  home('page', 'App background', '.home-layer, .tab-layer', [], { row: 'background', stays: true }),
   home('gems', 'Gem counter', '.gems', [box('Box'), words('Number', '.gem-count'), picture('Heart', 'svg.gem', { id: 'heart' }), icon('Plus', '.gem-plus svg.i')], { isPressed: true, page: undefined }),
   home('search', 'Search bar', '.home-layer .search', [box('Box'), words('Words', '.search-input::placeholder', { says: true, isPlain: true }), icon('Icon', ':scope > svg.i', { swaps: true })], {
     likes: [LIKES.searches],
