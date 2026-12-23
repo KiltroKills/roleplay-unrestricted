@@ -3,11 +3,12 @@ import type { Character, SilhouetteId } from '../types';
 import { Icon, SilhouetteSvg } from './Icons';
 import { Portrait } from './Portrait';
 import { TagField } from './TagField';
+import { VoicePicker } from './VoicePicker';
 import { CHARACTER_LIMITS as LIMITS } from '../data/seed';
 import type { Art } from '../lib/art';
 import { cn } from '../lib/cn';
 import { nextId } from '../lib/id';
-import { CAN_SPEAK, findVoice, useVoice, VOICES } from '../lib/voice';
+import { findVoice } from '../lib/voice';
 
 export interface CharacterDraft {
   name: string;
@@ -93,7 +94,6 @@ export function CharacterForm({
 }: CharacterFormProps) {
   const [tab, setTab] = useState<FormTab>('character');
   const [choosingVoice, setChoosingVoice] = useState(false);
-  const { playing, play, stop } = useVoice();
   const voiceRowRef = useRef<HTMLButtonElement>(null);
   const voiceBackRef = useRef<HTMLButtonElement>(null);
   const addGreetingRef = useRef<HTMLButtonElement>(null);
@@ -112,7 +112,6 @@ export function CharacterForm({
     requestAnimationFrame(() => voiceBackRef.current?.focus({ preventScroll: true }));
   };
   const closeVoices = () => {
-    stop();
     setChoosingVoice(false);
     requestAnimationFrame(() => voiceRowRef.current?.focus({ preventScroll: true }));
   };
@@ -388,49 +387,15 @@ export function CharacterForm({
             <span />
           </div>
 
-          <div className="cf">
-            <ul className="cv-list">
-              {VOICES.map((v) => {
-                const isPlaying = playing === v.id;
-                return (
-                  <li className="cv-row" key={v.id}>
-                    {CAN_SPEAK && (
-                      <button
-                        type="button"
-                        className="cv-play"
-                        aria-label={isPlaying ? `Stop ${v.name}` : `Hear ${v.name}`}
-                        onClick={() =>
-                          isPlaying
-                            ? stop()
-                            : play(v.id, v, 'There you are. Sit down and tell me how your day went.')
-                        }
-                      >
-                        <Icon name={isPlaying ? 'stop' : 'play'} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="cv-pick"
-                      aria-pressed={v.id === draft.voiceId}
-                      onClick={() => {
-                        onChange({ voiceId: v.id });
-                        closeVoices();
-                      }}
-                    >
-                      <span className="src-tx">
-                        <b>{v.name}</b>
-                        <span>{v.note}</span>
-                      </span>
-                      {v.id === draft.voiceId && <Icon name="check" />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            {!CAN_SPEAK && (
-              <p className="cf-hint">This browser cannot play voices, but the choice is saved.</p>
-            )}
-          </div>
+          <VoicePicker
+            isOpen={choosingVoice}
+            about={[draft.name, draft.tagline, draft.description, ...draft.tags].join(' ').trim()}
+            voiceId={draft.voiceId}
+            onPick={(voiceId) => {
+              onChange({ voiceId });
+              closeVoices();
+            }}
+          />
 
           {voice && (
             <div className="sheet-foot">

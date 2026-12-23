@@ -131,7 +131,7 @@ export function AddCharacterFlow({
     const run = ++reading.current;
     setProblem(null);
     setIsReading(true);
-    const read = await readArt(file, 'character');
+    const read = await readArt(file);
     if (run !== reading.current) return;
     if ('problem' in read) {
       setIsReading(false);
@@ -404,7 +404,7 @@ export function AddCharacterFlow({
                   // Without a reference it films the photo the form has.
                   const src = art?.photo ?? drawPortrait(silhouette);
                   if (!reference && !src) throw new Error('nothing to film');
-                  return makeArt(reference ?? (src ? { src } : undefined), [], signal, 'character');
+                  return makeArt(reference ?? (src ? { src } : undefined), [], signal);
                 },
                 onVideo: (made) => {
                   wear(made);

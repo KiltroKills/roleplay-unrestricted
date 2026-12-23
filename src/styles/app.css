@@ -2166,6 +2166,21 @@ svg.gem {
   height: 18px;
 }
 
+.m-wait {
+  margin: 6px 0 0;
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(18px * var(--text-scale));
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The face and the button stay beside the bubble while the line is under it. */
+.m:has(.m-wait) > .av,
+.m:has(.m-wait) > .m-say {
+  margin-bottom: calc(6px + 18px * var(--text-scale));
+}
+
 .typing .bubble {
   display: flex;
   gap: 5px;
@@ -3567,8 +3582,22 @@ svg.gem {
   background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
-.cv-list {
+.cv-group {
   flex: none;
+  margin-bottom: 14px;
+}
+
+.cv-group h3 {
+  font-weight: 400;
+}
+
+.cv-play .spin,
+.m-say .spin {
+  width: 18px;
+  height: 18px;
+}
+
+.cv-list {
   margin: 0;
   padding: 0;
   list-style: none;

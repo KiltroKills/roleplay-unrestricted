@@ -4,17 +4,20 @@ import { settleChat, withTime } from './chats';
 import { formatTileLabel } from './format';
 import { withNamesApart } from './looks';
 import { cleanPages } from './pages';
+import { withPlaceLooks } from './places';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
 /** Raise this whenever saved state from an older version needs cleaning up on load. */
-const SEED_VERSION = 6;
+const SEED_VERSION = 7;
 /** From this one on, the built-in characters are gone. */
 const NO_BUILT_INS = 4;
 /** From this one on, names have a look of their own. */
 const NAMES_APART = 5;
 /** From this one on, Home is one of the pages. */
 const HOME_IS_A_PAGE = 6;
+/** From this one on, a chat's backgrounds can be a colour or a gradient too. */
+const PLACES_HAVE_LOOKS = 7;
 
 /** Chats started without a scene used to be saved with this one, about two built-in characters. */
 const BUILT_IN_SCENE = 'Summer party at a cliffside villa in Positano.';
@@ -149,7 +152,9 @@ export function loadState(): AppState {
     }
     const version = parsed.seedVersion ?? 1;
     const state = removeBuiltInCharacters(parsed);
-    const chats = state.chats.map((c) => withTime(c, state.characters));
+    const chats = state.chats
+      .map((c) => withTime(c, state.characters))
+      .map((c) => (version < PLACES_HAVE_LOOKS ? withPlaceLooks(c) : c));
     // Cleaned with the pages, which take the background out of it.
     const theme = version < NAMES_APART ? (withNamesApart(state.theme) as AppState['theme']) : state.theme;
     return cleanPages({ ...state, chats, theme }, version < HOME_IS_A_PAGE);
