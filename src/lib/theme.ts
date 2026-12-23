@@ -26,8 +26,7 @@ export const SIZE_RANGE: Record<SizeKey, { min: number; max: number }> = {
   tileNameSize: { min: 11, max: 32 },
 };
 
-export const DEFAULT_MENU_ORDER: TabId[] = ['home', 'chat', 'profile', 'shop', 'settings'];
-export const HIDEABLE: HideableMenuItem[] = [...DEFAULT_MENU_ORDER, 'search'];
+export const DEFAULT_MENU_ORDER: HideableMenuItem[] = ['home', 'chat', 'profile', 'shop', 'settings', 'search'];
 
 /** Names the first version saved, before the fonts had a list of their own. */
 const RENAMED_FONTS: Record<string, FontId> = { serif: 'merriweather', mono: 'geist-mono' };
@@ -67,8 +66,26 @@ function isTextNeeded(theme: Theme): boolean {
 
 /* ---------- Applying it ---------- */
 
-export function getMenuOrder(theme: Theme): TabId[] {
+export function getMenuOrder(theme: Theme): HideableMenuItem[] {
   return theme.menuOrder ?? DEFAULT_MENU_ORDER;
+}
+
+const isPage = (id: HideableMenuItem): id is TabId => id !== 'search';
+
+/** The menu's pages, before and after the search box. */
+export function getMenuPages(theme: Theme): { above: TabId[]; below: TabId[] } {
+  const shown = getMenuOrder(theme).filter((id) => !isMenuItemHidden(theme, id));
+  const at = shown.indexOf('search');
+  return at < 0
+    ? { above: shown.filter(isPage), below: [] }
+    : { above: shown.slice(0, at).filter(isPage), below: shown.slice(at).filter(isPage) };
+}
+
+/** The pages in the visitor's own order. Nothing until one of them is moved. */
+export function getOwnPageOrder(theme: Theme): TabId[] | undefined {
+  const usual = DEFAULT_MENU_ORDER.filter(isPage);
+  const pages = theme.menuOrder?.filter(isPage);
+  return pages?.some((id, i) => id !== usual[i]) ? pages : undefined;
 }
 
 export function isMenuItemHidden(theme: Theme, id: TabId | 'search'): boolean {
@@ -232,7 +249,7 @@ export function cleanTheme(input: unknown): Theme {
   if (raw.hideTileNames === true) out.hideTileNames = true;
 
   if (Array.isArray(raw.menuOrder)) {
-    const known = raw.menuOrder.filter((id, i, all): id is TabId =>
+    const known = raw.menuOrder.filter((id, i, all): id is HideableMenuItem =>
       DEFAULT_MENU_ORDER.includes(id) && all.indexOf(id) === i,
     );
     const order = [...known, ...DEFAULT_MENU_ORDER.filter((id) => !known.includes(id))];
@@ -240,7 +257,7 @@ export function cleanTheme(input: unknown): Theme {
   }
   if (Array.isArray(raw.hiddenMenu)) {
     const list = raw.hiddenMenu;
-    const hidden = HIDEABLE.filter((id) => list.includes(id));
+    const hidden = DEFAULT_MENU_ORDER.filter((id) => list.includes(id));
     if (hidden.length > 0) out.hiddenMenu = hidden;
   }
   return out;

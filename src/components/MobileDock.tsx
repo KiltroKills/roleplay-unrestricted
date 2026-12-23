@@ -1,7 +1,7 @@
 import type { TabId, Theme } from '../types';
 import { Icon } from './Icons';
 import { cn } from '../lib/cn';
-import { isMenuItemHidden } from '../lib/theme';
+import { getOwnPageOrder, isMenuItemHidden } from '../lib/theme';
 
 interface MobileDockProps {
   activeTab: TabId;
@@ -27,9 +27,8 @@ export function MobileDock({
 }: MobileDockProps) {
   const isTabbed = activeTab !== 'home';
   // The dock keeps its own order until the visitor sets one for the menu.
-  const ordered = theme.menuOrder
-    ? theme.menuOrder.flatMap((id) => ITEMS.filter((item) => item.id === id))
-    : ITEMS;
+  const ordered =
+    getOwnPageOrder(theme)?.flatMap((id) => ITEMS.filter((item) => item.id === id)) ?? ITEMS;
   // The open page keeps its button even when hidden: tapping it is the way back to Home.
   const isShown = (id: TabId) => !isMenuItemHidden(theme, id) || activeTab === id;
   // Settings holds the way to Customize, which takes its place when it is hidden.

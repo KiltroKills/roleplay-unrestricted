@@ -98,7 +98,7 @@ export interface GemPack {
   popular?: boolean;
 }
 
-/** Menu parts a visitor can hide: every one of them. */
+/** Menu parts a visitor can hide or move: every one of them. */
 export type HideableMenuItem = TabId | 'search';
 
 /** The parts of the app that have a colour, and a dropdown under Customize. */
@@ -145,7 +145,7 @@ export interface Theme {
   font?: FontId;
   boldText?: true;
   hideTileNames?: true;
-  menuOrder?: TabId[];
+  menuOrder?: HideableMenuItem[];
   hiddenMenu?: HideableMenuItem[];
 }
 

@@ -5,7 +5,7 @@ import { getImageDims } from '../data/assets';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { characterMatches, chatMatches } from '../lib/search';
-import { getMenuOrder, isMenuItemHidden } from '../lib/theme';
+import { getMenuPages, isMenuItemHidden } from '../lib/theme';
 
 interface SidebarProps {
   open: boolean;
@@ -57,6 +57,24 @@ export function Sidebar({
   const earlierChats = visibleChats
     .filter((c) => c.section === 'earlier' && matchChat(c))
     .slice(0, q ? 10 : 3);
+
+  const pages = getMenuPages(theme);
+  const renderPage = (id: TabId) => {
+    const item = MENU_ITEMS[id];
+    const isActive = !activeChatId && activeTab === id;
+    return (
+      <button
+        key={id}
+        type="button"
+        className={cn('dr-row', isActive && 'on')}
+        aria-current={isActive ? 'page' : undefined}
+        onClick={() => onSelectTab(id)}
+      >
+        <Icon name={item.icon} />
+        <span>{item.label}</span>
+      </button>
+    );
+  };
 
   const renderChatRow = (chat: ChatThread) => {
     const isActive = activeChatId === chat.id;
@@ -141,25 +159,12 @@ export function Sidebar({
           </div>
         </div>
 
-        {/* Desktop navigation links */}
-        <nav className="sb-nav-desk" aria-label="Main">
-          {getMenuOrder(theme).filter((id) => !isMenuItemHidden(theme, id)).map((id) => {
-            const item = MENU_ITEMS[id];
-            const isActive = !activeChatId && activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                className={cn('dr-row', isActive && 'on')}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => onSelectTab(id)}
-              >
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        {/* Desktop navigation links, around the search box */}
+        {pages.above.length > 0 && (
+          <nav className="sb-nav-desk" aria-label="Main">
+            {pages.above.map(renderPage)}
+          </nav>
+        )}
 
         {/* Search chats */}
         {showSearch && (
@@ -174,6 +179,12 @@ export function Sidebar({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
+        )}
+
+        {pages.below.length > 0 && (
+          <nav className="sb-nav-desk below" aria-label={pages.above.length > 0 ? 'More' : 'Main'}>
+            {pages.below.map(renderPage)}
+          </nav>
         )}
 
         {/* Mobile drawer quick rows */}

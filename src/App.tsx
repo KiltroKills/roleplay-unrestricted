@@ -25,7 +25,7 @@ import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
 import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
 import { optionOf, withoutFill } from './lib/looks';
-import { cleanTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
+import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
 import { clearUploads, loadUploads, useUploads } from './lib/uploads';
 import { Icon, IconSprite } from './components/Icons';
 import { Sidebar } from './components/Sidebar';
@@ -111,6 +111,7 @@ export function App() {
 
   // Customize dialog: holds the unsaved look while it is open
   const [themeDraft, setThemeDraft] = useState<Theme | null>(null);
+  const [isLeavingTheme, setIsLeavingTheme] = useState(false);
   // Background picture sheet (right click on the background, or Customize)
   const [backgroundStep, setBackgroundStep] = useState<PhotoStep>('closed');
 
@@ -707,6 +708,17 @@ export function App() {
     setThemeDraft(stateRef.current.theme ?? OWN_LOOK);
   }, []);
 
+  const handleDiscardTheme = useCallback(() => {
+    setIsLeavingTheme(false);
+    setThemeDraft(null);
+  }, []);
+
+  /** Cancel, a click outside and Escape all come here, so none loses changes. */
+  const handleCancelTheme = useCallback(() => {
+    if (themeDraft && !isSameTheme(themeDraft, stateRef.current.theme ?? OWN_LOOK)) setIsLeavingTheme(true);
+    else handleDiscardTheme();
+  }, [handleDiscardTheme, themeDraft]);
+
   const handleSaveTheme = useCallback(() => {
     if (!themeDraft) return;
     setState((prev) => ({ ...prev, theme: themeDraft }));
@@ -717,6 +729,8 @@ export function App() {
   const handleApplyStyle = useCallback((next: Theme) => {
     setState((prev) => ({ ...prev, gems: prev.gems - COST.style, theme: next }));
     setThemeDraft(next);
+    // Applying saves, so there is nothing left to ask about.
+    setIsLeavingTheme(false);
   }, []);
 
   const handleBackground = useCallback(
@@ -1017,7 +1031,7 @@ export function App() {
       } else if (backgroundStep !== 'closed') {
         setBackgroundStep('closed');
       } else if (themeDraft) {
-        setThemeDraft(null);
+        handleCancelTheme();
       } else if (addCharMode !== 'closed') {
         // The photo steps sit on top of the form, and the list on the choice.
         if (addCharMode === 'source' || addCharMode === 'generate') setAddCharMode('form');
@@ -1042,6 +1056,7 @@ export function App() {
     menuTileId,
     quickChatCharId,
     duplicateChatId,
+    handleCancelTheme,
     removeChatId,
     renameOpen,
     restartChatId,
@@ -1260,7 +1275,10 @@ export function App() {
         draft={theme}
         saved={state.theme ?? OWN_LOOK}
         onChange={setThemeDraft}
-        onCancel={() => setThemeDraft(null)}
+        onCancel={handleCancelTheme}
+        isLeaving={isLeavingTheme}
+        onStay={() => setIsLeavingTheme(false)}
+        onDiscard={handleDiscardTheme}
         onSave={handleSaveTheme}
         onApply={handleApplyStyle}
         onNeedGems={() => setShopOpen(true)}

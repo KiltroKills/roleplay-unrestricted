@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Character, HideableMenuItem, LookPart, SilhouetteId, TabId, Theme } from '../types';
+import type { Character, HideableMenuItem, LookPart, SilhouetteId, Theme } from '../types';
 import { ColourRows } from './ColourRows';
 import { GemIcon, Icon } from './Icons';
 import { FontSheet } from './FontSheet';
+import { MenuRows } from './MenuRows';
 import { PictureStrip, type Picture } from './PictureStrip';
-import { MENU_ITEMS } from './Sidebar';
 import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
@@ -16,7 +16,6 @@ import { colorsFromPixels } from '../lib/pictureColors';
 import {
   cleanTheme,
   countChanges,
-  getMenuOrder,
   isMenuItemHidden,
   isSameTheme,
   SIZE_RANGE,
@@ -37,7 +36,12 @@ interface CustomizeSheetProps {
   /** The look that is kept if the dialog is cancelled. */
   saved: Theme;
   onChange: (theme: Theme) => void;
+  /** Closes the dialog, or asks first when there are unsaved changes. */
   onCancel: () => void;
+  /** Asking whether to throw the changes away. */
+  isLeaving: boolean;
+  onStay: () => void;
+  onDiscard: () => void;
   onSave: () => void;
   /** Pays for a described style and keeps it. */
   onApply: (theme: Theme) => void;
@@ -97,6 +101,9 @@ export function CustomizeSheet({
   saved,
   onChange,
   onCancel,
+  isLeaving,
+  onStay,
+  onDiscard,
   onSave,
   onApply,
   onNeedGems,
@@ -126,6 +133,10 @@ export function CustomizeSheet({
   const resetRef = useRef<HTMLElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const leaveRef = useRef<HTMLDivElement>(null);
+  const stayRef = useRef<HTMLButtonElement>(null);
+  /** What had the focus when the question came up. */
+  const leaveFrom = useRef<Element | null>(null);
   const applyTimer = useRef<number | null>(null);
   const pictureInputRef = useRef<HTMLInputElement>(null);
   const pictureButtonRef = useRef<HTMLButtonElement>(null);
@@ -251,6 +262,17 @@ export function CustomizeSheet({
     resetButtonRef.current?.focus({ preventScroll: true });
   };
   useSheetOnTop(resetOpen, resetRef, closeReset);
+
+  useEffect(() => {
+    if (isLeaving) leaveFrom.current = document.activeElement;
+  }, [isLeaving]);
+  const stay = () => {
+    onStay();
+    const from = leaveFrom.current;
+    const back = from instanceof HTMLElement && sheetRef.current?.contains(from) ? from : sheetRef.current;
+    back?.focus({ preventScroll: true });
+  };
+  useSheetOnTop(isLeaving, stayRef, stay);
   const closeFonts = () => {
     setFontsOpen(false);
     fontButtonRef.current?.focus({ preventScroll: true });
@@ -325,12 +347,6 @@ export function CustomizeSheet({
     </div>
   );
 
-  const order = getMenuOrder(draft);
-  const moveItem = (id: TabId, by: number) => {
-    const next = order.filter((x) => x !== id);
-    next.splice(order.indexOf(id) + by, 0, id);
-    update({ menuOrder: next });
-  };
   const toggleItem = (id: HideableMenuItem) => {
     const hidden = draft.hiddenMenu ?? [];
     update({
@@ -557,41 +573,7 @@ export function CustomizeSheet({
               )}
 
               {tab === 'menu' && (
-                <>
-                  {order.map((id, i) => {
-                    const { label, icon } = MENU_ITEMS[id];
-                    return (
-                      <div className="cz-item" key={id}>
-                        <Icon name={icon} />
-                        <span className="cz-name">{label}</span>
-                        <button
-                          type="button"
-                          className="cz-move up"
-                          aria-label={`Move ${label} up`}
-                          disabled={i === 0}
-                          onClick={() => moveItem(id, -1)}
-                        >
-                          <Icon name="chev" />
-                        </button>
-                        <button
-                          type="button"
-                          className="cz-move"
-                          aria-label={`Move ${label} down`}
-                          disabled={i === order.length - 1}
-                          onClick={() => moveItem(id, 1)}
-                        >
-                          <Icon name="chev" />
-                        </button>
-                        {menuSwitch(id, label)}
-                      </div>
-                    );
-                  })}
-                  <div className="cz-item">
-                    <Icon name="search" />
-                    <span className="cz-name">Search chats</span>
-                    {menuSwitch('search', 'Search chats')}
-                  </div>
-                </>
+                <MenuRows theme={draft} onReorder={(menuOrder) => update({ menuOrder })} renderSwitch={menuSwitch} />
               )}
             </div>
 
@@ -619,6 +601,33 @@ export function CustomizeSheet({
           </div>
         </div>
       </section>
+
+      {/* Leaving with changes that were not saved */}
+      <div className={cn('scrim', isLeaving && 'on')} style={{ zIndex: 50 }} aria-hidden="true" onClick={stay} />
+      <div
+        ref={leaveRef}
+        className={cn('alert-dialog default-look', isLeaving && 'on')}
+        style={{ zIndex: 51 }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="cz-leave-title"
+        aria-describedby="cz-leave-text"
+        aria-hidden={!isLeaving}
+        inert={!isLeaving}
+        data-slot="unsaved-alert"
+        onKeyDown={(e) => trapTab(e, leaveRef.current)}
+      >
+        <h3 id="cz-leave-title">You have unsaved changes</h3>
+        <p id="cz-leave-text">If you leave now, they will be lost.</p>
+        <div className="al-btns">
+          <button ref={stayRef} type="button" onClick={stay}>
+            Keep Editing
+          </button>
+          <button type="button" className="red" onClick={onDiscard}>
+            Discard
+          </button>
+        </div>
+      </div>
 
       {/* Reset: the tab that is open, or everything */}
       <div

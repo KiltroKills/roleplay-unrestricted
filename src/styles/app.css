@@ -4469,11 +4469,67 @@ svg.gem {
   border: 0;
 }
 
+/* Each row's place is measured from the list. */
+.cz-items {
+  position: relative;
+}
+
 .cz-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 60px;
+  user-select: none;
+  scroll-margin: 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cz-item {
+    cursor: grab;
+  }
+}
+
+.cz-items.dragging .cz-item:not(.held) {
+  transition: transform 160ms var(--ease-standard);
+}
+
+.cz-items .cz-item.held {
+  z-index: 1;
+  border-color: transparent;
+  cursor: grabbing;
+}
+
+.cz-item.held::before {
+  content: "";
+  position: absolute;
+  inset: 0 -8px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--surface), var(--text) 12%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+/* Wider than it looks, for a finger. The margins take the extra back. */
+.cz-grip {
+  flex: none;
+  align-self: stretch;
+  width: 36px;
+  margin: 0 -8px 0 -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  touch-action: none;
+}
+
+.cz-grip svg.i {
+  width: 18px;
+  height: 18px;
+}
+
+.cz-item:hover .cz-grip,
+.cz-item.held .cz-grip {
+  color: var(--text);
 }
 
 .cz-item + .cz-item {
@@ -4880,6 +4936,8 @@ svg.gem {
   .cz-item {
     gap: 10px;
     min-height: 40px;
+    /* Clear of the bar with Reset and Save. */
+    scroll-margin-bottom: 72px;
   }
 
   .cz-move,
@@ -5168,6 +5226,10 @@ svg.gem {
     display: flex;
     flex-direction: column;
     margin-bottom: 10px;
+  }
+
+  .sb-nav-desk.below {
+    margin-top: 10px;
   }
 
   .sb-nav-desk .dr-row {
@@ -5742,5 +5804,9 @@ svg.gem {
   }
   .alert-dialog {
     transition-property: opacity, visibility;
+  }
+
+  .cz-items.dragging .cz-item:not(.held) {
+    transition: none;
   }
 }
