@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import type { Character, ChatThread } from '../types';
 import { LookContext } from './Covers';
+import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { playOn } from '../lib/faceVideo';
 import { useUploads } from '../lib/uploads';
@@ -131,8 +132,15 @@ function FaceVideo({ src, still, className }: { src: string; still: string; clas
   );
 }
 
-/** The first two characters of a chat, for its row in a list and its top bar. */
+/** The first two characters of a chat, for its row in a list and its top bar. Nobody can be in it, too. */
 export function ChatFaces({ chat, charactersById }: { chat: ChatThread; charactersById: Record<string, Character> }) {
+  if (chat.avatars.length === 0) {
+    return (
+      <span className="no-face" aria-hidden="true">
+        <Icon name="user" />
+      </span>
+    );
+  }
   return chat.avatars
     .slice(0, 2)
     .map((src, i) => <Face key={i} src={src} videoId={charactersById[chat.characterIds[i]]?.videoId} />);

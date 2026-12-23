@@ -24,6 +24,7 @@ interface GridTileProps {
   onOpenChat: (chatId: string) => void;
   onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
+  onRemoveChat: (chatId: string) => void;
 }
 
 export function GridTile({
@@ -40,6 +41,7 @@ export function GridTile({
   onOpenChat,
   onEditChat,
   onTogglePin,
+  onRemoveChat,
 }: GridTileProps) {
   // Repeats stay out of the tab order, so Tab still gets past the grid.
   const tabIndex = repeat ? -1 : undefined;
@@ -72,6 +74,10 @@ export function GridTile({
               />
             ))}
           </div>
+        ) : tile.photos.length === 0 ? (
+          <span className="tile-empty" aria-hidden="true">
+            <Icon name="user" />
+          </span>
         ) : (
           <Portrait
             photo={tile.photos[0]}
@@ -120,6 +126,19 @@ export function GridTile({
           }}
         >
           <Icon name="pin" />
+        </button>
+        <button
+          type="button"
+          className="tile-act-btn rm"
+          tabIndex={tabIndex}
+          aria-label={`Remove ${tile.label}`}
+          title="Remove chat"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemoveChat(tile.chatId);
+          }}
+        >
+          <Icon name="trash" />
         </button>
       </div>
     </div>

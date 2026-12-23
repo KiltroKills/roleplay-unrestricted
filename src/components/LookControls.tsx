@@ -291,6 +291,23 @@ export function GradientEditor({ fill, onChange }: { fill: Gradient; onChange: (
   );
 }
 
+/** Stands where the image or video will be, and takes one in every way there is. */
+export function EmptyFrame({ kind, busy, onUpload }: { kind: 'image' | 'video'; busy: boolean; onUpload: () => void }) {
+  const hasMouse = window.matchMedia('(hover: hover)').matches;
+  return (
+    <button type="button" className="lk-empty" aria-disabled={busy} onClick={() => !busy && onUpload()}>
+      {busy ? (
+        <span className="spin lt" aria-label="Reading the file" />
+      ) : (
+        <>
+          <Icon name={kind} />
+          {hasMouse ? 'Drag in or paste an image or video' : 'Upload an image or video'}
+        </>
+      )}
+    </button>
+  );
+}
+
 /** The visitor's own images or videos, after the tile that adds one. */
 export function UploadStrip({
   kind,
@@ -298,7 +315,6 @@ export function UploadStrip({
   pickedId,
   picture,
   busy,
-  canRemove,
   onUpload,
   onGenerate,
   onPick,
@@ -310,7 +326,6 @@ export function UploadStrip({
   /** A generated photo, which is kept with the theme. */
   picture?: string;
   busy: boolean;
-  canRemove: (id: string) => boolean;
   onUpload: () => void;
   /** Left out where nothing can be generated. */
   onGenerate?: () => void;
@@ -359,17 +374,15 @@ export function UploadStrip({
             aria-pressed={upload.id === pickedId}
             onClick={() => onPick(upload)}
           />
-          {canRemove(upload.id) && (
-            <button
-              type="button"
-              className="lk-forget"
-              aria-label={`Delete ${kind} ${i + 1}`}
-              title="Delete"
-              onClick={() => onRemove(upload)}
-            >
-              <Icon name="x" />
-            </button>
-          )}
+          <button
+            type="button"
+            className="lk-forget"
+            aria-label={`Delete ${kind} ${i + 1}`}
+            title="Delete"
+            onClick={() => onRemove(upload)}
+          >
+            <Icon name="x" />
+          </button>
         </span>
       ))}
     </div>

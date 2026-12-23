@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { SilhouetteId, Theme } from '../types';
+import type { SilhouetteId } from '../types';
 import { ColourRows } from './ColourRows';
 import { Icon } from './Icons';
 import { LookSheet } from './LookSheet';
@@ -16,7 +16,6 @@ interface PageSheetProps {
   /** Said first, when there is something to know about a new page. */
   note?: string;
   silhouette: SilhouetteId;
-  kept: Theme[];
   /** Given what is there at that moment: a file can still be loading while a name is typed. */
   onChange: (update: (draft: PageDraft) => PageDraft) => void;
   onGenerate: (kind: 'image' | 'video') => void;
@@ -32,7 +31,6 @@ export function PageSheet({
   spareName,
   note,
   silhouette,
-  kept,
   onChange,
   onGenerate,
   onCancel,
@@ -94,7 +92,6 @@ export function PageSheet({
               only="background"
               ids="cz-page"
               draft={shown.look}
-              kept={kept}
               silhouette={silhouette}
               visit={visit}
               dropPlace={dropPlace}

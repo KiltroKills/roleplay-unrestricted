@@ -52,7 +52,11 @@ export function splitPreviewSpeaker(preview: string): { speaker: string | null; 
   };
 }
 
+/** What a chat with nobody in it is called when no name was typed. */
+export const UNNAMED = 'New chat';
+
 export function formatTileLabel(names: string[]): string {
+  if (names.length === 0) return UNNAMED;
   const quoted = names.map((n) => `"${n}"`);
   return quoted.length === 2 ? quoted.join(' & ') : quoted.join(', ');
 }

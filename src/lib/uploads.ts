@@ -24,6 +24,8 @@ interface StoredUpload {
   isCharacter?: boolean;
   /** A chat's background, which Customize does not offer either. */
   isPlace?: boolean;
+  /** Deleted by the visitor. A saved look can still show it, so it goes once none does. */
+  isGone?: boolean;
 }
 
 export interface Upload {
@@ -33,8 +35,11 @@ export interface Upload {
   still: string;
   video?: string;
   moving?: string;
+  /** Of the file itself, in bytes. */
+  size: number;
   isCharacter?: boolean;
   isPlace?: boolean;
+  isGone?: boolean;
 }
 
 export const MAX_VIDEO_MB = 80;
@@ -83,7 +88,7 @@ function publish(next: Upload[]) {
   listeners.forEach((listener) => listener());
 }
 
-function show({ id, kind, tone, still, video, moving, isCharacter, isPlace }: StoredUpload): Upload {
+function show({ id, kind, tone, still, video, moving, isCharacter, isPlace, isGone }: StoredUpload): Upload {
   if (moving) movingBlobs.set(id, moving);
   return {
     id,
@@ -93,7 +98,9 @@ function show({ id, kind, tone, still, video, moving, isCharacter, isPlace }: St
     still: URL.createObjectURL(still),
     video: video && URL.createObjectURL(video),
     moving: moving && URL.createObjectURL(moving),
+    size: (video ?? still).size,
     isPlace,
+    isGone,
   };
 }
 
@@ -131,6 +138,19 @@ export const uploadById = (id: string): Upload | undefined => uploads.find((u) =
 export function findUpload(fill: Fill | undefined): Upload | undefined {
   return fill && fill.kind !== 'gradient' ? uploadById(fill.id) : undefined;
 }
+
+/** Whether a picker still has this fill's file to go back to. */
+export const isListed = (fill: Fill | undefined): boolean => {
+  const upload = findUpload(fill);
+  return !!upload && !upload.isGone;
+};
+
+/** What a picker offers: everything of its kind, and a deleted one only while it is the one being worn. */
+export const offered = (from: Upload[], kind: Upload['kind'], fill: Fill | undefined, isPlace = false) =>
+  from.filter((u) => u.kind === kind && isFor(u, isPlace) && (!u.isGone || u === findUpload(fill)));
+
+/** The backgrounds of chats are only offered to chats, and the videos of characters nowhere. */
+const isFor = (upload: Upload, isPlace: boolean) => !upload.isCharacter && (isPlace || !upload.isPlace);
 
 /**
  * The picture for CSS: the moving one while things may move, else the still.
@@ -262,11 +282,32 @@ export async function readVideo(file: File, wantsMoving: boolean): Promise<Clip>
 /** Who an upload is for that Customize does not offer. */
 export type Owner = 'character' | 'place';
 
-/** Adds a file from the visitor's device. Throws when it cannot be read. */
+const bytesOf = async (src: string | Blob) =>
+  new Uint8Array(await (typeof src === 'string' ? await fetch(src) : new Response(src)).arrayBuffer());
+
+/** The same file, when it was added before. It goes back in the list if it was deleted. */
+async function addedBefore(kind: Upload['kind'], file: Blob, owner?: Owner): Promise<Upload | undefined> {
+  if (owner === 'character') return undefined;
+  const alike = uploads.filter((u) => u.kind === kind && u.size === file.size && isFor(u, owner === 'place'));
+  if (alike.length === 0) return undefined;
+  const bytes = await bytesOf(file);
+  for (const { id, video, still } of alike) {
+    const other = await bytesOf(video ?? still);
+    if (other.some((byte, i) => byte !== bytes[i])) continue;
+    if (uploadById(id)?.isGone) setGone(id, undefined);
+    return uploadById(id);
+  }
+  return undefined;
+}
+
+/** Adds a file from the visitor's device, once however often it is added. Throws when it cannot be read. */
 export async function addUpload(file: File, owner?: Owner): Promise<{ upload: Upload; isKept: boolean }> {
-  return file.type.startsWith('video/')
-    ? keep('video', await readVideo(file, !owner), owner)
-    : keep('image', { still: await (await fetch(await readPhoto(file, BACKGROUND_SIDE))).blob() }, owner);
+  const isVideo = file.type.startsWith('video/');
+  const kind = isVideo ? 'video' : 'image';
+  const still = isVideo ? undefined : await (await fetch(await readPhoto(file, BACKGROUND_SIDE))).blob();
+  const same = await addedBefore(kind, still ?? file, owner);
+  if (same) return { upload: same, isKept: true };
+  return keep(kind, still ? { still } : await readVideo(file, !owner), owner);
 }
 
 /** Adds a video that was made here. */
@@ -313,6 +354,23 @@ function forget({ id, still, video, moving }: Upload) {
     if (url) URL.revokeObjectURL(url);
     paced.delete(key);
   }
+}
+
+function setGone(id: string, isGone: true | undefined) {
+  publish(uploads.map((u) => (u.id === id ? { ...u, isGone } : u)));
+  void inStore('readwrite', (store) => {
+    const read = store.get(id);
+    read.onsuccess = () => void (read.result && store.put({ ...read.result, isGone }));
+    return read;
+  }).catch(() => undefined);
+}
+
+/** Deletes one that was picked from: it is in no list any more, and `sweepUploads` does the rest. */
+export const dropUpload = (id: string) => setGone(id, true);
+
+/** Forgets the deleted ones that nothing shows any more. */
+export function sweepUploads(isUsed: (id: string) => boolean) {
+  for (const { id, isGone } of uploads) if (isGone && !isUsed(id)) removeUpload(id);
 }
 
 export function removeUpload(id: string) {

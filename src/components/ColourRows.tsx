@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { Character, Fill, Look, LookPart, SilhouetteId, Theme } from '../types';
-import { ColourField, GradientEditor, InkRow, Segments, Slider, UploadStrip } from './LookControls';
+import { ColourField, EmptyFrame, GradientEditor, InkRow, Segments, Slider, UploadStrip } from './LookControls';
 import {
   BackgroundPreview,
   ButtonTypes,
@@ -16,9 +16,9 @@ import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
 import { pickMedia } from '../lib/fileDrop';
 import { CHAT_PARTS, fillCss, firstGradient, levelOf, lookVars, optionOf, PARTS } from '../lib/looks';
-import { usesUpload, withoutUpload } from '../lib/own';
+import { withoutUpload } from '../lib/own';
 import { resolveColors } from '../lib/theme';
-import { findUpload, removeUpload, useUploads, type Upload } from '../lib/uploads';
+import { dropUpload, findUpload, isListed, offered, useUploads, type Upload } from '../lib/uploads';
 
 type Kind = 'colour' | Fill['kind'];
 
@@ -56,15 +56,13 @@ const LEADS: LookPart[] = ['cards', 'buttons'];
 
 const SHAPE_CORNERS: Record<string, number> = { square: 0, soft: 4, pill: 9 };
 
-/** Takes files that were dropped on the page. Empty while the rows have no place for one. */
+/** Takes files that were dropped on the page or pasted. Empty while the rows have no place for one. */
 export type DropPlace = RefObject<((files: File[]) => void) | null>;
 
 interface ColourRowsProps {
   /** The rows to show, in order. */
   parts?: LookPart[];
   draft: Theme;
-  /** Every look that is saved, the app's, its pages' and its chats', so nothing they need is deleted. */
-  kept: Theme[];
   character?: Character;
   silhouette: SilhouetteId;
   /** Goes up when the dialog closes, so a slow file cannot land in the next visit. */
@@ -92,7 +90,6 @@ interface ColourRowsProps {
 export function ColourRows({
   parts = [],
   draft,
-  kept,
   character,
   silhouette,
   visit,
@@ -179,7 +176,7 @@ export function ColourRows({
     const before = last.current[`${part}/${kind}`];
     if (kind === 'gradient') return wear(part, before ?? firstGradient(colors[part]));
     // Nothing comes with the app: until a file is added, only Upload is there.
-    if (before && findUpload(before)) wear(part, before);
+    if (isListed(before)) wear(part, before);
     else if (part === 'background' && kind === 'image' && lastPicture.current) {
       wear(part, undefined, lastPicture.current);
     }
@@ -203,7 +200,7 @@ export function ColourRows({
     setProblem(trouble);
   };
 
-  // A dropped file goes to the open part, once that is on Image or Video. Alone, it takes one at any time.
+  // A dropped or pasted file goes to the open part, once that is on Image or Video. Alone, it takes one at any time.
   useEffect(() => {
     const isFile = !!openPart && ['image', 'video'].includes(kinds[openPart] ?? kindOf(openPart));
     dropPlace.current =
@@ -225,13 +222,27 @@ export function ColourRows({
     void takeFile('background', startFile);
   }, []);
 
-  const isSavedLook = (id: string) => kept.some((look) => usesUpload(look, id));
-
-  const handleRemoveUpload = (upload: Upload) => {
+  /** Stays among the images or videos, where the file was. */
+  const handleRemoveUpload = (part: LookPart, upload: Upload) => {
+    setProblem('');
+    setKinds((prev) => ({ ...prev, [part]: upload.kind }));
     onUpdate((now) => withoutUpload(now, upload.id));
-    // Stays among the images or videos, where the file was.
-    if (openPart) setKinds((prev) => ({ ...prev, [openPart]: upload.kind }));
-    removeUpload(upload.id);
+    dropUpload(upload.id);
+  };
+
+  /** Deletes what the background's preview shows. */
+  const handleRemoveWorn = () => {
+    const upload = findUpload(lookOf('background')?.fill);
+    if (upload) return handleRemoveUpload('background', upload);
+    if (kindOf('background') === 'gradient') {
+      handleKind('background', 'colour');
+      delete last.current['background/gradient'];
+      return;
+    }
+    // A generated photo is kept in the look itself.
+    lastPicture.current = undefined;
+    setKinds((prev) => ({ ...prev, background: 'image' }));
+    onUpdate(() => ({ backgroundImage: undefined }));
   };
 
   const setOption = (part: LookPart, id: string, value: string) =>
@@ -260,22 +271,20 @@ export function ColourRows({
     const isBox = CHAT_PARTS.includes(part);
     const hasRim = isBox && ['line', 'glow'].includes(optionOf(part, look, 'edge'));
     const isFile = kind === 'image' || kind === 'video';
-    const files = uploads.filter((u) => u.kind === kind && !u.isCharacter && (isPlace || !u.isPlace));
 
     const strip = isFile && (
       <UploadStrip
         kind={kind}
-        uploads={files}
+        uploads={offered(uploads, kind, fill, isPlace)}
         pickedId={fill && fill.kind !== 'gradient' ? fill.id : undefined}
         picture={picture}
         busy={busyPart === part}
-        canRemove={(id) => !isSavedLook(id)}
         onUpload={() => chooseFile(part)}
         onGenerate={
           part === 'background' && (kind === 'image' || canMakeClips) ? () => onGenerateBackground(kind) : undefined
         }
         onPick={(upload) => wear(part, { kind, id: upload.id, tone: upload.tone })}
-        onRemove={handleRemoveUpload}
+        onRemove={(upload) => handleRemoveUpload(part, upload)}
       />
     );
     const kindPicker = (
@@ -294,7 +303,7 @@ export function ColourRows({
           <BackgroundPreview
             theme={draft}
             onReplace={isFile ? () => chooseFile(part) : undefined}
-            onRemove={() => handleKind(part, 'colour')}
+            onRemove={handleRemoveWorn}
           />
         )}
         {part === 'cards' && (
@@ -324,6 +333,9 @@ export function ColourRows({
           />
         )}
         {fill?.kind === 'gradient' && <GradientEditor fill={fill} onChange={(next) => wear(part, next)} />}
+        {isFile && !fill && !picture && (
+          <EmptyFrame kind={kind} busy={busyPart === part} onUpload={() => chooseFile(part)} />
+        )}
         {strip}
         {problem && (
           <p className="lk-problem" role="alert">

@@ -59,7 +59,7 @@ import {
   type PlaceEdit,
 } from './lib/places';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
-import { chatPageLook } from './lib/own';
+import { chatPageLook, usesUpload } from './lib/own';
 import { ownCss } from './lib/ownStyles';
 import { isWindow, partById, type Part, type PickPage } from './lib/parts';
 import { themeCss } from './lib/partStyles';
@@ -69,6 +69,7 @@ import {
   addUpload,
   clearUploads,
   loadUploads,
+  sweepUploads,
   useUploads,
   type Upload,
 } from './lib/uploads';
@@ -93,6 +94,7 @@ import { CustomizeSheet } from './components/CustomizeSheet';
 
 const OWN_LOOK: Theme = {};
 
+const NOBODY = 'Nobody is in this chat. Add a character in Edit Chat to get a reply.';
 const NOT_KEPT = 'This browser has no room to keep it. It lasts until you close the page.';
 
 /** Bare background: a right click on any of these opens its options. */
@@ -286,6 +288,12 @@ export function App() {
       void loadUploads(new Set([...videos, ...backgrounds]));
     }
   }, []);
+
+  // While a look is being changed, Undo and Cancel can still go back to a deleted file.
+  const isChangingLook = !!(themeDraft || pageDraft || placeEdit);
+  useEffect(() => {
+    if (!isChangingLook) sweepUploads((id) => keptLooks.some((kept) => usesUpload(kept, id)));
+  }, [isChangingLook, keptLooks, uploads]);
 
   // The browser's own bars and the page behind the app take the background too.
   const isSignedIn = !!state.account;
@@ -666,6 +674,10 @@ export function App() {
         ),
       }));
 
+      if (chat.characterIds.length === 0) {
+        showBanner(NOBODY);
+        return;
+      }
       const turnIndex = chat.messages.filter((m) => m.role === 'user').length;
       const speakerId = chat.characterIds[turnIndex % chat.characterIds.length];
       const speaker = charactersById[speakerId] ?? stateRef.current.characters[0];
@@ -678,19 +690,23 @@ export function App() {
         }
       });
     },
-    [charactersById, streamCharacterMessage, triggerMediaInChat],
+    [charactersById, showBanner, streamCharacterMessage, triggerMediaInChat],
   );
 
   // Request photo or video directly from composer button
   const handleRequestMedia = useCallback(
     (chatId: string, kind: 'photo' | 'video') => {
+      if (stateRef.current.chats.find((c) => c.id === chatId)?.characterIds.length === 0) {
+        showBanner(NOBODY);
+        return;
+      }
       const prompt =
         kind === 'photo'
           ? 'Send me a photo right now'
           : 'Send me a quick video right now';
       handleSendMessage(chatId, prompt);
     },
-    [handleSendMessage],
+    [handleSendMessage, showBanner],
   );
 
   // Open an existing chat
@@ -1423,6 +1439,7 @@ export function App() {
           onOpenTileChat={handleOpenChat}
           onEditChat={handleOpenEditChat}
           onTogglePin={handleTogglePin}
+          onRemoveChat={setRemoveChatId}
           onSelectPage={handleSelectPage}
           onEditPage={handleEditPage}
           onNewPage={handleNewPage}
@@ -1608,7 +1625,6 @@ export function App() {
         silhouette={currentSilhouette}
         draft={picked}
         saved={worn}
-        kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
         onCancel={handleCancelTheme}
         isLeaving={isLeavingTheme}
@@ -1653,7 +1669,6 @@ export function App() {
         silhouette={currentSilhouette}
         draft={picked}
         saved={worn}
-        kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
         onGenerate={handleGenerateBackground}
         onCancel={handleCancelTheme}
@@ -1664,7 +1679,6 @@ export function App() {
         edit={placeEdit}
         behind={backgroundStep !== 'closed'}
         silhouette={currentSilhouette}
-        kept={keptLooks}
         onChange={(update) => setPlaceEdit((prev) => prev && { ...prev, look: update(prev.look) })}
         onGenerate={handleGenerateBackground}
         onCancel={handleCancelTheme}
@@ -1677,7 +1691,6 @@ export function App() {
         spareName={sparePageName}
         note={pageNote}
         silhouette={currentSilhouette}
-        kept={keptLooks}
         onChange={(update) => setPageDraft((prev) => prev && update(prev))}
         onGenerate={handleGenerateBackground}
         onCancel={handleCancelTheme}

@@ -15,7 +15,6 @@ import {
   ownKey,
   pasteLook,
   pieceElement,
-  usesUpload,
   withOwn,
   withoutOwn,
   withoutUpload,
@@ -59,8 +58,6 @@ interface PickPanelProps {
   isDesktop: boolean;
   draft: Theme;
   canSave: boolean;
-  /** Every look that is saved. Their images and videos cannot be deleted. */
-  kept: Theme[];
   looks: SavedLook[];
   steps: Steps;
   character?: Character;
@@ -208,7 +205,7 @@ function wordsOf(element: Element | null): string {
 let copied: Record<string, OwnLook> | null = null;
 
 function PartOptions(props: PickPanelProps & { picked: Picked }) {
-  const { picked, draft, kept, visit, dropPlace, onChange, onPicked, onPointScope } = props;
+  const { picked, draft, visit, dropPlace, onChange, onPicked, onPointScope } = props;
   const { part, element, own, state, scope } = picked;
   const piece = picked.piece ?? part.pieces[0];
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -344,7 +341,6 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
               onChangeOne={(patch) => onChange((now) => withOwn(now, single, patch))}
               visit={visit}
               dropPlace={dropPlace}
-              isKept={(id) => kept.some((l) => usesUpload(l, id))}
               onForget={(id) => onChange((now) => ({ ...now, ...withoutUpload(now, id) }))}
             />
             {state === 'normal' && <OnThePage {...props} part={part} piece={piece} scope={scope} own={own} look={look} />}
@@ -381,7 +377,6 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
 function RowOptions({
   part,
   draft,
-  kept,
   character,
   silhouette,
   visit,
@@ -398,7 +393,6 @@ function RowOptions({
           only={part.row}
           ids="pp"
           draft={draft}
-          kept={kept}
           character={character}
           silhouette={silhouette}
           visit={visit}

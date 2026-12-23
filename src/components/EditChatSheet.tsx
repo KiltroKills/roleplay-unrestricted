@@ -7,6 +7,7 @@ import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { plainName, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
+import { UNNAMED } from '../lib/format';
 import type { PlaceDraft } from '../lib/places';
 
 interface EditChatSheetProps {
@@ -88,10 +89,9 @@ export function EditChatSheet({
     setName((now) => (now === given ? title : now));
   }, [chatId, title]);
 
-  const canSave = characters.length > 0;
   const edit = { name, characters, wish, pageId: page, places };
   const submit = () => {
-    if (chatId && canSave) onSave(chatId, edit);
+    if (chatId) onSave(chatId, edit);
   };
 
   return (
@@ -132,7 +132,7 @@ export function EditChatSheet({
             id="edit-chat-name"
             type="text"
             className="field-input"
-            placeholder={characters.map((c) => c.name).join(', ')}
+            placeholder={characters.map((c) => c.name).join(', ') || UNNAMED}
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -240,12 +240,7 @@ export function EditChatSheet({
               <Icon name="chev" />
             </button>
           </div>
-          <button
-            type="button"
-            className={cn('btn-primary', !canSave && 'off')}
-            disabled={!canSave}
-            onClick={submit}
-          >
+          <button type="button" className="btn-primary" onClick={submit}>
             <span>Save</span>
           </button>
         </div>

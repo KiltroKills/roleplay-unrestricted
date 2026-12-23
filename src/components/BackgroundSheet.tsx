@@ -9,8 +9,6 @@ interface SheetProps {
   /** Generate is open on top. */
   behind: boolean;
   silhouette: SilhouetteId;
-  /** Every look that is saved. Their images and videos cannot be deleted. */
-  kept: Theme[];
   onChange: (update: (now: Theme) => Theme) => void;
   onGenerate: (kind: 'image' | 'video') => void;
   onCancel: () => void;
@@ -33,7 +31,6 @@ export function BackgroundSheet({
   silhouette,
   draft,
   saved,
-  kept,
   place,
   onChange,
   onGenerate,
@@ -61,7 +58,6 @@ export function BackgroundSheet({
             isPlace={!!place}
             startFile={place?.file}
             draft={draft}
-            kept={kept}
             silhouette={silhouette}
             visit={visit}
             dropPlace={dropPlace}

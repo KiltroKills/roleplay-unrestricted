@@ -45,9 +45,9 @@ export function copyName(name: string, taken: string[]): string {
   }
 }
 
-/** A name made from the cast is made again for the new cast. One that was typed stays. */
+/** A name made from the cast is made again for the new cast. One that was typed stays, and so does any when nobody is left. */
 const relabel = (label: string, before: string[], after: string[]) =>
-  label === formatTileLabel(before) ? formatTileLabel(after) : label;
+  after.length > 0 && label === formatTileLabel(before) ? formatTileLabel(after) : label;
 
 const portraits = (characters: Character[]) => ({
   photos: characters.map((c) => c.photo),
@@ -64,7 +64,7 @@ const allCharacters = (state: AppState) => [...state.characters, ...state.previo
 export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppState {
   const chat = state.chats.find((c) => c.id === chatId);
   const { characters } = edit;
-  if (!chat || characters.length === 0) return state;
+  if (!chat) return state;
 
   const before = castOf(chat.characterIds, allCharacters(state)).map((c) => c.name);
   const after = characters.map((c) => c.name);
