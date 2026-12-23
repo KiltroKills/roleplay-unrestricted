@@ -2981,7 +2981,8 @@ svg.gem {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-.char-remove {
+.char-remove,
+.place-star {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -3077,14 +3078,37 @@ svg.gem {
   object-position: center;
 }
 
-.place-pic .char-remove {
+/* One in each upper corner. A picture too narrow for both has them stand out at its sides. */
+.place-pic :is(.char-remove, .place-star) {
+  --corner: min(4px, calc(50% - 26px));
+  right: var(--corner);
   z-index: 2;
 }
 
-.place-pic .char-remove::after {
+.place-pic .place-star {
+  right: auto;
+  left: var(--corner);
+}
+
+.place-pic :is(.char-remove, .place-star)::after {
   content: "";
   position: absolute;
-  inset: -6px;
+  inset: -6px -6px -6px -2px;
+}
+
+.place-pic .place-star::after {
+  inset: -6px -2px -6px -6px;
+}
+
+.place-star svg.i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+
+/* The one the chat starts with. */
+.place-star.on svg.i {
+  fill: currentColor;
 }
 
 .place .field-input {

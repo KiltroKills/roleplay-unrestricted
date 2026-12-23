@@ -66,6 +66,8 @@ export interface ChatPlace {
   look?: Look;
   /** Width over height of that image or video. */
   ratio?: number;
+  /** It has the star: the chat starts with it. */
+  isStart?: boolean;
 }
 
 export interface ChatThread {
@@ -77,7 +79,7 @@ export interface ChatThread {
   scene: string;
   /** Its own backgrounds. Without any it has the one of its page. */
   places?: ChatPlace[];
-  /** Which of them it is at. Missing for the first one. */
+  /** Which of them it is at. Missing for the one it starts with. */
   placeAt?: number;
   tagline?: string;
   messages: ChatMessage[];
