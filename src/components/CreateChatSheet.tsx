@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
+import { GreetingList } from './GreetingList';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
-import { CHARACTER_LIMITS, COST, MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
+import { COST, MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
 import { chatTagline } from '../lib/cast';
 import { cn } from '../lib/cn';
+import { CHAT_GREETINGS_HINT, newGreeting, textsOf } from '../lib/greetings';
 import { useLater } from '../lib/later';
 import type { PlaceDraft } from '../lib/places';
 
@@ -21,7 +23,7 @@ interface CreateChatSheetProps {
   /** Changes the background with this id, or adds one. */
   onOpenPlace: (id?: string, file?: File) => void;
   onChangePlaces: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
-  onCreateChat: (chat: { name: string; tagline: string; scene: string; greeting: string }) => void;
+  onCreateChat: (chat: { name: string; tagline: string; scene: string; greetings: string[] }) => void;
 }
 
 export function CreateChatSheet({
@@ -40,7 +42,8 @@ export function CreateChatSheet({
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
   const [scene, setScene] = useState('');
-  const [greeting, setGreeting] = useState('');
+  const [greetings, setGreetings] = useState(() => [newGreeting()]);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [creating, setCreating] = useState(false);
   const later = useLater(open);
 
@@ -49,7 +52,7 @@ export function CreateChatSheet({
       setName('');
       setTagline('');
       setScene('');
-      setGreeting('');
+      setGreetings([newGreeting()]);
       setCreating(false);
     }
   }, [open]);
@@ -65,7 +68,7 @@ export function CreateChatSheet({
         name: name.trim(),
         tagline: tagline.trim(),
         scene: scene.trim(),
-        greeting: greeting.trim(),
+        greetings: textsOf(greetings),
       });
     }, 520);
   };
@@ -97,7 +100,7 @@ export function CreateChatSheet({
           <span />
         </div>
 
-        <div className="form-body">
+        <div ref={bodyRef} className="form-body">
           <div className="char-row">
             {selectedCharacters.map((ch) => {
               return (
@@ -172,16 +175,16 @@ export function CreateChatSheet({
             onChange={(e) => setScene(e.target.value)}
           />
 
-          <label className="label" htmlFor="create-greeting-input">
+          <label className="label" htmlFor={`create-greeting-${greetings[0].id}`}>
             Greeting
           </label>
-          <textarea
-            id="create-greeting-input"
-            className="field-textarea two-lines"
+          <GreetingList
+            ids="create-greeting"
+            greetings={greetings}
+            root={bodyRef}
             placeholder="The first thing they say to you"
-            maxLength={CHARACTER_LIMITS.greeting}
-            value={greeting}
-            onChange={(e) => setGreeting(e.target.value)}
+            hint={CHAT_GREETINGS_HINT}
+            onChange={setGreetings}
           />
 
           <span className="label" id="create-places-label">

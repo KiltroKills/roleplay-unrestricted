@@ -3768,46 +3768,112 @@ svg.gem {
   height: auto;
 }
 
-.cf-greeting {
-  flex: 1 0 auto;
+/* The greetings of a character or a chat. */
+.gr {
+  flex: none;
   display: flex;
   flex-direction: column;
 }
 
-.cf-greeting .field-textarea {
-  flex: 1 0 118px;
-  height: auto;
+.gr ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Several greetings start short and grow with their text. */
-.cf-greeting.many {
-  flex: none;
+.gr-item {
+  display: flex;
+  align-items: flex-start;
 }
 
-.cf-greeting.many .field-textarea {
-  flex: none;
+.gr-item + .gr-item {
+  margin-top: 6px;
+}
+
+.gr-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Grows with its text, up to a point. */
+.gr .field-textarea {
   field-sizing: content;
+  height: auto;
   min-height: 72px;
   max-height: 190px;
 }
 
-.cf-remove {
-  width: 24px;
-  height: 24px;
-  margin: -3px 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Alone on its tab, a character's one greeting has room to spare. */
+.cf-panel .gr:not(.many) .field-textarea {
+  min-height: 118px;
 }
 
-.cf-remove:hover {
+.gr .cf-count {
+  margin: 4px 2px 0 auto;
+  font-size: calc(12px * var(--text-scale));
+  line-height: calc(16px * var(--text-scale));
+  color: var(--muted);
+}
+
+/* Beside the box, and as wide as a finger needs without looking it. */
+.gr-grip,
+.gr-remove {
+  flex: none;
+  width: 34px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  transition: color 120ms var(--ease-standard);
+}
+
+.gr-grip {
+  cursor: grab;
+  touch-action: none;
+}
+
+.gr-remove {
+  justify-content: flex-end;
+}
+
+.gr-grip:hover,
+.gr-remove:hover,
+.gr-item[data-held] .gr-grip {
   color: var(--text);
 }
 
-.cf-remove svg.i {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.2;
+.gr-grip svg.i,
+.gr-remove svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+[data-dragging] > :is(.gr, .cf-panel) .gr-grip {
+  cursor: grabbing;
+}
+
+[data-dragging] .gr-item:not([data-held]) {
+  transition: translate 160ms var(--ease-standard);
+}
+
+.gr-item[data-held] {
+  position: relative;
+  z-index: 3;
+  background: color-mix(in srgb, var(--surface), var(--text) 6%);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--surface), var(--text) 6%), 0 8px 22px 6px rgba(0, 0, 0, 0.45);
+}
+
+.gr > .cf-row {
+  margin-top: 8px;
+}
+
+/* Places in it are measured from it while something is dragged. */
+.cf,
+.form-body,
+.ec-body {
+  position: relative;
 }
 
 .cf-pair {
@@ -4037,10 +4103,8 @@ svg.gem {
     padding: 0 12px 0 14px;
   }
 
-  .cf-remove {
+  .gr-remove {
     width: 44px;
-    height: 44px;
-    margin: -13px -14px -13px 0;
   }
 }
 
@@ -6789,6 +6853,7 @@ svg.gem {
   }
 
   .sidebar[data-dragging] [data-list]:not([data-held]),
+  [data-dragging] .gr-item:not([data-held]),
   .cz-items.dragging .cz-item:not(.held),
   .home-pages.dragging .pg,
   .home-scroll.dragging .home-grid .tile,

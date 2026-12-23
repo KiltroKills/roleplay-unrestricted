@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, ChatThread, HomePage, SilhouetteId } from '../types';
+import { GreetingList } from './GreetingList';
 import { Icon, SilhouetteSvg } from './Icons';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
-import { CHARACTER_LIMITS, MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
-import { greetingOf, keptTagline, plainName, type ChatEdit } from '../lib/cast';
+import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
+import { greetingDraftsOf, keptTagline, plainName, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
 import { UNNAMED } from '../lib/format';
+import { CHAT_GREETINGS_HINT, type GreetingDraft } from '../lib/greetings';
 import type { PlaceDraft } from '../lib/places';
+
+/** What is in the form while it is closed. */
+const NO_GREETINGS: GreetingDraft[] = [{ id: 'none', text: '' }];
 
 interface EditChatSheetProps {
   /** Null while closed. */
@@ -62,7 +67,10 @@ export function EditChatSheet({
   const [name, setName] = useState('');
   /** Until it is typed in, the box shows the line the chat would be saved with. */
   const [tagline, setTagline] = useState<string>();
-  const [greeting, setGreeting] = useState<string>();
+  /** The same for the greetings: until they are changed, the ones the chat has. */
+  const [greetings, setGreetings] = useState<GreetingDraft[]>();
+  const shownGreetings = greetings ?? (chat ? greetingDraftsOf(chat) : NO_GREETINGS);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(pageId);
   const sheetRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -73,7 +81,7 @@ export function EditChatSheet({
     if (!chatId) return;
     setName(plainName(shownName));
     setTagline(undefined);
-    setGreeting(undefined);
+    setGreetings(undefined);
     setPage(pageId);
     openerRef.current = document.activeElement as HTMLElement | null;
     const stopFocus = focusWhenShown(() => sheetRef.current);
@@ -94,7 +102,7 @@ export function EditChatSheet({
     setName((now) => (now === given ? title : now));
   }, [chatId, title]);
 
-  const edit = { name, tagline, greeting, characters, pageId: page, places };
+  const edit = { name, tagline, greetings, characters, pageId: page, places };
   const submit = () => {
     if (chatId) onSave(chatId, edit);
   };
@@ -129,7 +137,7 @@ export function EditChatSheet({
           <span />
         </div>
 
-        <div className="ec-body">
+        <div ref={bodyRef} className="ec-body">
           <label className="label" htmlFor="edit-chat-name">
             Chat name
           </label>
@@ -159,16 +167,16 @@ export function EditChatSheet({
             onKeyDown={(e) => e.key === 'Enter' && submit()}
           />
 
-          <label className="label" htmlFor="edit-chat-greeting">
+          <label className="label" htmlFor={`edit-chat-greeting-${shownGreetings[0].id}`}>
             Greeting
           </label>
-          <textarea
-            id="edit-chat-greeting"
-            className="field-textarea two-lines"
-            placeholder="No greeting"
-            maxLength={CHARACTER_LIMITS.greeting}
-            value={greeting ?? (chat ? greetingOf(chat) : '')}
-            onChange={(e) => setGreeting(e.target.value)}
+          <GreetingList
+            ids="edit-chat-greeting"
+            greetings={shownGreetings}
+            root={bodyRef}
+            placeholder={shownGreetings.length > 1 ? 'Another way they can start' : 'No greeting'}
+            hint={CHAT_GREETINGS_HINT}
+            onChange={setGreetings}
           />
 
           {pages.length > 1 && chat?.homeTileId && (

@@ -78,8 +78,8 @@ export interface ChatThread {
   avatars: string[];
   /** As it was typed for the start of the chat. It opens the chat, in full. */
   scene: string;
-  /** The first line, as it was typed for this chat. Empty for none, missing for the character's own. */
-  greeting?: string;
+  /** What it can open with, in turn, as typed for this chat. Empty for nothing, missing for the characters' own. */
+  greetings?: string[];
   /** How the characters should act, as it was typed under Change Behavior. */
   behavior?: string;
   /** Its own backgrounds. Without any it has the app's. */

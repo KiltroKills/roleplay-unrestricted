@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
+import { GreetingList } from './GreetingList';
 import { Icon, SilhouetteSvg } from './Icons';
 import { Portrait } from './Portrait';
 import { TagField } from './TagField';
@@ -7,26 +8,24 @@ import { VoicePicker } from './VoicePicker';
 import { CHARACTER_LIMITS as LIMITS } from '../data/seed';
 import type { Art } from '../lib/art';
 import { cn } from '../lib/cn';
-import { nextId } from '../lib/id';
+import { newGreeting, type GreetingDraft } from '../lib/greetings';
 import { findVoice } from '../lib/voice';
 
 export interface CharacterDraft {
   name: string;
   tagline: string;
   description: string;
-  greetings: { id: string; text: string }[];
+  greetings: GreetingDraft[];
   aiGreeting: boolean;
   voiceId?: string;
   tags: string[];
 }
 
-const newGreeting = () => ({ id: nextId(), text: '' });
-
 /** Stands in for a description that was left empty. */
 export const plainPersona = (name: string) => `Expressive, distinct character named ${name}.`;
 
 export function draftOf(char: Character): CharacterDraft {
-  const greetings = (char.greetings ?? []).map((text) => ({ ...newGreeting(), text }));
+  const greetings = (char.greetings ?? []).map((text) => newGreeting(text));
   return {
     name: char.name,
     tagline: char.tagline ?? '',
@@ -96,15 +95,8 @@ export function CharacterForm({
   const [choosingVoice, setChoosingVoice] = useState(false);
   const voiceRowRef = useRef<HTMLButtonElement>(null);
   const voiceBackRef = useRef<HTMLButtonElement>(null);
-  const addGreetingRef = useRef<HTMLButtonElement>(null);
-  const newGreetingId = useRef<string | null>(null);
-
-  // A greeting that was just added is ready to type in.
-  useEffect(() => {
-    if (!newGreetingId.current) return;
-    document.getElementById(`cf-greeting-${newGreetingId.current}`)?.focus();
-    newGreetingId.current = null;
-  }, [draft.greetings]);
+  /** What the fields are in, which scrolls. */
+  const formRef = useRef<HTMLDivElement>(null);
 
   // The panel that slides away is inert, so focus follows the one that comes in.
   const openVoices = () => {
@@ -124,17 +116,6 @@ export function CharacterForm({
     document.getElementById(`cf-tab-${next}`)?.focus();
   };
 
-  const addGreeting = () => {
-    const greeting = newGreeting();
-    newGreetingId.current = greeting.id;
-    onChange({ greetings: [...draft.greetings, greeting] });
-  };
-
-  const removeGreeting = (id: string) => {
-    onChange({ greetings: draft.greetings.filter((g) => g.id !== id) });
-    requestAnimationFrame(() => addGreetingRef.current?.focus());
-  };
-
   const voice = findVoice(draft.voiceId);
   const canSubmit = draft.name.trim().length > 0 && !isReading;
 
@@ -150,7 +131,7 @@ export function CharacterForm({
             <span />
           </div>
 
-          <div className="cf">
+          <div ref={formRef} className="cf">
             <button
               type="button"
               className="cf-photo addf"
@@ -285,59 +266,17 @@ export function CharacterForm({
                 </>
               ) : (
                 <>
-                  {draft.greetings.map((greeting, i) => (
-                    <div
-                      className={cn('cf-greeting', draft.greetings.length > 1 && 'many')}
-                      key={greeting.id}
-                    >
-                      <div className="cf-head">
-                        <label htmlFor={`cf-greeting-${greeting.id}`}>
-                          {i === 0 ? 'Greeting' : `Greeting ${i + 1}`}
-                        </label>
-                        <Count value={greeting.text} max={LIMITS.greeting} />
-                        {draft.greetings.length > 1 && (
-                          <button
-                            type="button"
-                            className="cf-remove"
-                            aria-label={`Remove greeting ${i + 1}`}
-                            onClick={() => removeGreeting(greeting.id)}
-                          >
-                            <Icon name="x" />
-                          </button>
-                        )}
-                      </div>
-                      <textarea
-                        id={`cf-greeting-${greeting.id}`}
-                        className="field-textarea"
-                        placeholder="The first thing they say to you"
-                        maxLength={LIMITS.greeting}
-                        value={greeting.text}
-                        onChange={(e) =>
-                          onChange({
-                            greetings: draft.greetings.map((g) =>
-                              g.id === greeting.id ? { ...g, text: e.target.value } : g,
-                            ),
-                          })
-                        }
-                      />
-                    </div>
-                  ))}
-
-                  <button
-                    ref={addGreetingRef}
-                    type="button"
-                    className="cf-row"
-                    aria-disabled={draft.greetings.length >= LIMITS.greetings}
-                    onClick={() => draft.greetings.length < LIMITS.greetings && addGreeting()}
-                  >
-                    <Icon name="plus" />
-                    <span>
-                      Add a greeting ({draft.greetings.length}/{LIMITS.greetings})
-                    </span>
-                  </button>
-                  {draft.greetings.length > 1 && !draft.aiGreeting && (
-                    <p className="cf-hint">Each new chat opens with the next one.</p>
-                  )}
+                  <div className="cf-head">
+                    <label htmlFor={`cf-greeting-${draft.greetings[0].id}`}>Greeting</label>
+                  </div>
+                  <GreetingList
+                    ids="cf-greeting"
+                    greetings={draft.greetings}
+                    root={formRef}
+                    placeholder="The first thing they say to you"
+                    hint={draft.aiGreeting ? undefined : 'Each new chat opens with the next one.'}
+                    onChange={(greetings) => onChange({ greetings })}
+                  />
 
                   <button
                     type="button"

@@ -834,9 +834,9 @@ export function App() {
       {
         name = '',
         tagline: typed = '',
-        greeting = '',
+        greetings = [],
         places = [],
-      }: { name?: string; tagline?: string; greeting?: string; places?: ChatPlace[] } = {},
+      }: { name?: string; tagline?: string; greetings?: string[]; places?: ChatPlace[] } = {},
     ) => {
       if (chars.length === 0) return;
       if (stateRef.current.gems < COST.create) {
@@ -864,7 +864,7 @@ export function App() {
         places: places.length > 0 ? places : undefined,
         tagline,
         isTaglineSet: typed ? true : undefined,
-        greeting: greeting || undefined,
+        greetings: greetings.length > 0 ? greetings : undefined,
         preview: `${chars[0].name}: Starting scene...`,
         updatedAt: Date.now(),
         homeTileId: tileId,
@@ -889,7 +889,8 @@ export function App() {
         const chatsBefore = stateRef.current.chats.filter((c) => c.characterIds.includes(char.id));
         return lines[chatsBefore.length % lines.length];
       };
-      // One that was typed for this chat opens it alone.
+      // Greetings that were typed for this chat open it alone, the first one now.
+      const [greeting] = greetings;
       const firstLine = greeting || openingFor(chars[0], false);
       const secondLine = chars.length > 1 && !greeting ? openingFor(chars[1], true) : '';
 
@@ -1410,7 +1411,7 @@ export function App() {
     (chatId: string) => {
       const targetChat = withUnsavedEdit(stateRef.current, chatId).chats.find((c) => c.id === chatId);
       if (!targetChat) return;
-      const { messages, preview } = getRestartMessagesForChat(targetChat, charactersById);
+      const { messages, preview } = getRestartMessagesForChat(targetChat, charactersById, !!unsavedEdit?.greetings);
       setState((prev) => {
         const edited = withUnsavedEdit(prev, chatId);
         return {
@@ -1758,8 +1759,8 @@ export function App() {
         }
         onOpenPlace={(id, file) => openPlace('create', id, file)}
         onChangePlaces={setCreatePlaces}
-        onCreateChat={({ name, tagline, scene, greeting }) =>
-          createNewChatWith(createChars, scene, { name, tagline, greeting, places: placesOf(createPlaces).places })
+        onCreateChat={({ name, tagline, scene, greetings }) =>
+          createNewChatWith(createChars, scene, { name, tagline, greetings, places: placesOf(createPlaces).places })
         }
       />
 

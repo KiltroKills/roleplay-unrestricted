@@ -1,5 +1,6 @@
 import type { AppState, Character, ChatThread, HomeTile } from '../types';
 import { formatPreview, formatTileLabel } from './format';
+import { filled, type GreetingDraft } from './greetings';
 import { forgetPicks } from './pages';
 import { placesFor, type PlaceDraft } from './places';
 
@@ -9,8 +10,8 @@ export interface ChatEdit {
   characters: Character[];
   /** Missing while its box was left alone. Empty for a chat without one. */
   tagline?: string;
-  /** The same for the greeting. */
-  greeting?: string;
+  /** The same for the greetings. */
+  greetings?: GreetingDraft[];
   /** The page its tile is on. */
   pageId: string;
   places: PlaceDraft[];
@@ -34,18 +35,36 @@ export function keptTagline(chat: ChatThread, characters: Character[]): string |
 /** What a character said first, unless the visitor did. */
 const openerOf = ({ messages: [first] }: ChatThread) => (first?.role === 'character' && !first.media ? first : undefined);
 
-/** What a chat opens with. */
-export function greetingOf(chat: ChatThread): string {
+/** What a chat opened with. In one without greetings, whoever comes first there was not greeting. */
+function greetingOf(chat: ChatThread): string {
+  if (chat.greetings?.length === 0) return '';
   const opener = openerOf(chat);
-  return chat.greeting ?? opener?.pending ?? opener?.text ?? '';
+  return (opener?.pending ?? opener?.text) || chat.greetings?.[0] || '';
 }
 
-/** A chat that opens with another greeting, or with none. The rest of what was said stays. */
-function withGreeting(chat: ChatThread, typed: string, characters: Character[]): ChatThread {
-  const text = typed.trim();
-  // In a chat that has none, whoever comes first there was not greeting.
-  const opener = chat.greeting === '' ? undefined : openerOf(chat);
-  if (text === greetingOf(chat).trim() && (opener || !text)) return { ...chat, greeting: text };
+/** A chat's greetings, for changing them. Without any there is an empty box. */
+export function greetingDraftsOf(chat: ChatThread): GreetingDraft[] {
+  const opener = greetingOf(chat);
+  const texts = chat.greetings?.length ? chat.greetings : [opener];
+  return texts.map((text, at) => ({ id: `was-${at}`, text, isOpener: text === opener, wasFirst: at === 0 }));
+}
+
+/**
+ * What a chat opens with once its greetings were changed: the same one, however it reads
+ * now, or the first when that is gone. While nobody has written in it, it opens with the
+ * first as soon as another one was put there.
+ */
+function openingOf(chat: ChatThread, greetings: GreetingDraft[]): string {
+  const isNew = !chat.messages.some((m) => m.role === 'user');
+  const isMoved = greetings.findIndex((g) => g.wasFirst) > 0;
+  const opener = isNew && isMoved ? undefined : greetings.find((g) => g.isOpener);
+  return (opener ?? greetings[0])?.text ?? '';
+}
+
+/** A chat that opens with this instead, or with nothing. The rest of what was said stays. */
+function withOpening(chat: ChatThread, text: string, characters: Character[]): ChatThread {
+  const opener = chat.greetings?.length === 0 ? undefined : openerOf(chat);
+  if (text === greetingOf(chat).trim() && (opener || !text)) return chat;
   const characterId = opener?.characterId ?? characters[0]?.id;
   // One that is still being typed out goes on under its old id, which then is on nothing.
   const id = opener && !opener.typing && !opener.streaming ? opener.id : `${chat.id}-g${Date.now()}`;
@@ -55,7 +74,7 @@ function withGreeting(chat: ChatThread, typed: string, characters: Character[]):
   const speaker = characters.find((c) => c.id === characterId)?.name ?? 'Character';
   const isLast = rest.length === 0 && messages.length !== 0;
   const preview = isLast ? formatPreview(speaker, text) : messages.length === 0 ? 'No messages yet.' : chat.preview;
-  return { ...chat, greeting: text, messages, preview };
+  return { ...chat, messages, preview };
 }
 
 /** What a chat is called where it is open or edited: the name on its tile. */
@@ -120,7 +139,7 @@ export function removeCharacter(state: AppState, id: string): AppState {
   });
 }
 
-/** Saves the name, the tagline, the greeting, the cast and the backgrounds of a chat, on its tile too. */
+/** Saves the name, the tagline, the greetings, the cast and the backgrounds of a chat, on its tile too. */
 export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppState {
   const chat = state.chats.find((c) => c.id === chatId);
   const { characters } = edit;
@@ -141,10 +160,12 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
   const isTaglineSet = edit.tagline !== undefined ? true : chat.isTaglineSet;
   const tagline = edit.tagline === undefined ? keptTagline(chat, characters) : edit.tagline.trim() || undefined;
 
+  const greetings = edit.greetings && filled(edit.greetings);
   // One that was typed while nobody was there to say it is said now.
-  const greeting = edit.greeting ?? (openerOf(chat) ? undefined : chat.greeting);
+  const opening = greetings ? openingOf(chat, greetings) : openerOf(chat) ? undefined : chat.greetings?.[0];
   const editedChat: ChatThread = {
-    ...(greeting === undefined ? chat : withGreeting(chat, greeting, characters)),
+    ...(opening === undefined ? chat : withOpening(chat, opening, characters)),
+    greetings: greetings ? greetings.map((g) => g.text) : chat.greetings,
     title: nameFor(chat.title),
     isNameTitle: chat.isNameTitle || isRenamed,
     characterIds: ids,
@@ -215,7 +236,7 @@ export function editCharacter(state: AppState, next: Character): AppState {
         title: relabel(chat.title, before, cast.map((c) => c.name)),
         avatars: cast.slice(0, 2).map((c) => c.face),
         tagline: taglines.get(chat.id),
-        greeting: inText(chat.greeting),
+        greetings: chat.greetings?.map((g) => inText(g) ?? g),
         messages: chat.messages.map((m) =>
           m.characterId === next.id
             ? {

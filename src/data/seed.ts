@@ -55,9 +55,11 @@ export function createInitialState(): AppState {
   };
 }
 
+/** `isFresh` is for greetings that were just changed: they start over with the first. */
 export function getRestartMessagesForChat(
   chat: ChatThread,
   charactersById: Record<string, Character>,
+  isFresh = false,
 ): { messages: ChatThread['messages']; preview: string } {
   const chars = chat.characterIds
     .map((id) => charactersById[id])
@@ -66,8 +68,11 @@ export function getRestartMessagesForChat(
     return { messages: [], preview: 'Chat restarted.' };
   }
   const stamp = Date.now();
-  if (chat.greeting !== undefined) {
-    const { greeting } = chat;
+  if (chat.greetings) {
+    // Restarting moves on to the greeting after the one the chat had.
+    const { greetings } = chat;
+    const last = isFresh ? -1 : greetings.indexOf(chat.messages[0]?.text);
+    const greeting = greetings[(last + 1) % greetings.length] ?? '';
     const opener = { id: `${chat.id}-r${stamp}-0`, role: 'character' as const, characterId: chars[0].id, text: greeting };
     return {
       messages: greeting ? [opener] : [],
