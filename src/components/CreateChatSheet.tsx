@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GreetingList } from './GreetingList';
-import { GemIcon, Icon, SilhouetteSvg } from './Icons';
+import { Icon, SilhouetteSvg } from './Icons';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
-import { COST, MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
+import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
 import { chatTagline } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { CHAT_GREETINGS_HINT, newGreeting, textsOf } from '../lib/greetings';
-import { useLater } from '../lib/later';
 import type { PlaceDraft } from '../lib/places';
 
 interface CreateChatSheetProps {
@@ -23,7 +22,8 @@ interface CreateChatSheetProps {
   /** Changes the background with this id, or adds one. */
   onOpenPlace: (id?: string, file?: File) => void;
   onChangePlaces: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
-  onCreateChat: (chat: { name: string; tagline: string; scene: string; greetings: string[] }) => void;
+  /** Who the visitor plays as is asked after this, and then the chat is made. */
+  onNext: (chat: { name: string; tagline: string; scene: string; greetings: string[] }) => void;
 }
 
 export function CreateChatSheet({
@@ -37,15 +37,13 @@ export function CreateChatSheet({
   onRemoveCharacter,
   onOpenPlace,
   onChangePlaces,
-  onCreateChat,
+  onNext,
 }: CreateChatSheetProps) {
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
   const [scene, setScene] = useState('');
   const [greetings, setGreetings] = useState(() => [newGreeting()]);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [creating, setCreating] = useState(false);
-  const later = useLater(open);
 
   useEffect(() => {
     if (!open) {
@@ -53,25 +51,10 @@ export function CreateChatSheet({
       setTagline('');
       setScene('');
       setGreetings([newGreeting()]);
-      setCreating(false);
     }
   }, [open]);
 
-  const canCreate = selectedCharacters.length > 0 && !creating;
-
-  const handleSubmit = () => {
-    if (!canCreate) return;
-    setCreating(true);
-    later(() => {
-      setCreating(false);
-      onCreateChat({
-        name: name.trim(),
-        tagline: tagline.trim(),
-        scene: scene.trim(),
-        greetings: textsOf(greetings),
-      });
-    }, 520);
-  };
+  const canGoOn = selectedCharacters.length > 0;
 
   return (
     <>
@@ -202,25 +185,18 @@ export function CreateChatSheet({
         <div className="sheet-foot">
           <button
             type="button"
-            className={cn(
-              'btn-primary',
-              selectedCharacters.length === 0 && 'off',
-              creating && 'loading',
-            )}
-            disabled={!canCreate}
-            onClick={handleSubmit}
+            className={cn('btn-primary', !canGoOn && 'off')}
+            disabled={!canGoOn}
+            onClick={() =>
+              onNext({
+                name: name.trim(),
+                tagline: tagline.trim(),
+                scene: scene.trim(),
+                greetings: textsOf(greetings),
+              })
+            }
           >
-            {creating ? (
-              <span className="spin" aria-label="Creating chat" />
-            ) : (
-              <span className="with-cost">
-                Create chat
-                <span className="cost">
-                  <GemIcon />
-                  {COST.create}
-                </span>
-              </span>
-            )}
+            <span>Next</span>
           </button>
         </div>
 

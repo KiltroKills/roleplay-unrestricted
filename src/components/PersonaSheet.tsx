@@ -2,22 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import type { Persona, SilhouetteId } from '../types';
 import { ArtSource, useArt, type ArtStep } from './ArtSource';
 import { Count } from './CharacterForm';
-import { Icon, SilhouetteSvg } from './Icons';
+import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { Portrait } from './Portrait';
 import { SearchField } from './SearchField';
-import { CHARACTER_LIMITS as LIMITS } from '../data/seed';
+import { CHARACTER_LIMITS as LIMITS, COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { focusWhenShown, onEnter, trapTab } from '../lib/dialog';
 import { pickMedia, useFileDrop } from '../lib/fileDrop';
-import { MAX_PERSONAS, PERSONA_PHOTO_SIDE } from '../lib/personas';
+import { INCOGNITO, MAX_PERSONAS, PERSONA_PHOTO_SIDE } from '../lib/personas';
 import { drawPortrait } from '../lib/photo';
 import { nameMatches } from '../lib/search';
 
 /** What the window is open for. */
 export type PersonaAsk =
-  /** A new chat, which starts once someone is picked. */
+  /** The last step of a new chat, which is made once someone or Incognito is picked. */
   | { for: 'start'; start: (personaId: string) => void }
-  /** Another one for a chat there already is. */
+  /** Another one, or Incognito, for a chat there already is. */
   | { for: 'chat'; chatId: string }
   /** The one for all chats, when that is turned on. */
   | { for: 'default' }
@@ -81,8 +81,10 @@ export function PersonaSheet({
   const formRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
+  // Without a default it is Incognito already, so only a chat has that to pick.
+  const pickable = ask?.for === 'default' ? personas : [INCOGNITO, ...personas];
   // One that was removed since is not picked any more.
-  const pickedId = !lastPickedId || personas.some((p) => p.id === lastPickedId) ? lastPickedId : startId;
+  const pickedId = !lastPickedId || pickable.some((p) => p.id === lastPickedId) ? lastPickedId : startId;
 
   const isOpen = step !== 'closed';
   const isForm = step === 'form' || step === 'source' || step === 'generate';
@@ -144,29 +146,32 @@ export function PersonaSheet({
   };
 
   const q = query.trim().toLowerCase();
-  const found = q ? personas.filter((p) => nameMatches(p.name, p.description ?? '', q)) : personas;
-  const picked = personas.find((p) => p.id === pickedId);
+  const found = pickable.filter((p) => !q || nameMatches(p.name, 'description' in p ? (p.description ?? '') : '', q));
+  const picked = pickable.find((p) => p.id === pickedId);
 
-  const tile = (persona: Persona) => {
-    const { id, name, photo, videoId } = persona;
+  const tile = (one: Persona | typeof INCOGNITO) => {
+    const { id, name } = one;
+    const persona = 'photo' in one ? one : undefined;
     return (
       <div key={id} className="ps-tile">
         <button
           type="button"
-          className={cn('pick-tile', pickedId === id && 'sel')}
+          className={cn('pick-tile', !persona && 'ps-incognito', pickedId === id && 'sel')}
           aria-pressed={pickedId === id}
           onClick={() => setPickedId(id)}
           onDoubleClick={() => onPick(id)}
         >
-          <Portrait photo={photo} videoId={videoId} />
+          {persona ? <Portrait photo={persona.photo} videoId={persona.videoId} /> : <Icon name="incognito" />}
           <span className="nm">{name}</span>
           <span className="chk" aria-hidden="true">
             <Icon name="check" />
           </span>
         </button>
-        <button type="button" className="ps-pen" aria-label={`Edit ${name}`} onClick={() => openForm(persona)}>
-          <Icon name="pencil" />
-        </button>
+        {persona && (
+          <button type="button" className="ps-pen" aria-label={`Edit ${name}`} onClick={() => openForm(persona)}>
+            <Icon name="pencil" />
+          </button>
+        )}
       </div>
     );
   };
@@ -198,7 +203,7 @@ export function PersonaSheet({
             >
               <div className="sheet-nav">
                 <button type="button" className="nav-btn" onClick={onClose}>
-                  Cancel
+                  {ask?.for === 'start' ? 'Back' : 'Cancel'}
                 </button>
                 <h2>Who do you play as?</h2>
                 <span />
@@ -243,9 +248,17 @@ export function PersonaSheet({
                   disabled={!picked}
                   onClick={() => onPick(pickedId)}
                 >
-                  <span>
-                    {ask?.for === 'default' ? 'Use in all chats' : picked ? `Play as ${picked.name}` : 'Pick a persona'}
-                  </span>
+                  {ask?.for === 'start' ? (
+                    <span className="with-cost">
+                      Create chat
+                      <span className="cost">
+                        <GemIcon />
+                        {COST.create}
+                      </span>
+                    </span>
+                  ) : (
+                    <span>{ask?.for === 'default' ? 'Use in all chats' : `Play as ${(picked ?? INCOGNITO).name}`}</span>
+                  )}
                 </button>
               </div>
             </div>

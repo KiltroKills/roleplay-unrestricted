@@ -40,7 +40,7 @@ import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/form
 import { nextId } from './lib/id';
 import { memoriesWith, rememberFrom, togglePin } from './lib/memories';
 import { copiedChatId, copyChat, editMessage, removeMessage, rewindChat } from './lib/messages';
-import { personaOf, removePersona, savePersona } from './lib/personas';
+import { INCOGNITO, personaOf, removePersona, savePersona } from './lib/personas';
 import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
 import type { Reference } from './lib/art';
@@ -153,7 +153,7 @@ interface NewChatDetails {
   tagline?: string;
   greetings?: string[];
   places?: ChatPlace[];
-  /** Who the visitor plays as. Missing when it was not asked. */
+  /** Who the visitor plays as: a persona, or `INCOGNITO`. */
   personaId?: string;
 }
 
@@ -958,18 +958,17 @@ export function App() {
     [openPage.id, streamCharacterMessage],
   );
 
-  /** With a persona for all chats, it first asks who the visitor plays as in this one. */
+  /** Opens the shop when there are too few gems for a new chat. */
+  const canPayForChat = () => {
+    if (state.gems >= COST.create) return true;
+    showBanner(`You need ${moreGems(COST.create - state.gems)} to start a chat.`);
+    setShopOpen(true);
+    return false;
+  };
+
+  /** The last step of a new chat asks who the visitor plays as in it. */
   const handleStartChat = (chars: Character[], sceneText: string, details: NewChatDetails = {}) => {
-    if (chars.length === 0) return;
-    if (state.gems < COST.create) {
-      showBanner(`You need ${moreGems(COST.create - state.gems)} to start a chat.`);
-      setShopOpen(true);
-      return;
-    }
-    if (!state.defaultPersonaId) {
-      createNewChatWith(chars, sceneText, details);
-      return;
-    }
+    if (chars.length === 0 || !canPayForChat()) return;
     askPersona({
       for: 'start',
       start: (personaId) => createNewChatWith(chars, sceneText, { ...details, personaId }),
@@ -990,8 +989,10 @@ export function App() {
     );
 
   const handlePickPersona = (personaId: string) => {
-    const name = state.personas.find((p) => p.id === personaId)?.name;
+    const name = [INCOGNITO, ...state.personas].find((p) => p.id === personaId)?.name;
     if (!name) return;
+    // A photo generated for a new persona can have used up what the chat costs.
+    if (personaAsk?.for === 'start' && !canPayForChat()) return;
     setPersonaStep('closed');
     if (personaAsk?.for === 'start') {
       personaAsk.start(personaId);
@@ -1945,7 +1946,7 @@ export function App() {
         }
         onOpenPlace={(id, file) => openPlace('create', id, file)}
         onChangePlaces={setCreatePlaces}
-        onCreateChat={({ name, tagline, scene, greetings }) =>
+        onNext={({ name, tagline, scene, greetings }) =>
           handleStartChat(createChars, scene, { name, tagline, greetings, places: placesOf(createPlaces).places })
         }
       />
@@ -1962,7 +1963,7 @@ export function App() {
           setAddCharTarget('quick');
           setAddCharMode('form');
         }}
-        onStartChat={(charIds, scene, isSameScene) => {
+        onNext={(charIds, scene, isSameScene) => {
           const cast = charIds
             .map((id) => charactersById[id])
             .filter((c): c is Character => !!c);
@@ -2020,7 +2021,10 @@ export function App() {
         step={personaStep}
         personas={state.personas}
         defaultId={state.defaultPersonaId}
-        startId={(personaAsk?.for === 'chat' && activeChat ? personaOf(state, activeChat)?.id : state.defaultPersonaId) ?? ''}
+        startId={
+          (personaAsk?.for === 'chat' && activeChat ? personaOf(state, activeChat)?.id : state.defaultPersonaId) ??
+          (personaAsk?.for === 'default' ? '' : INCOGNITO.id)
+        }
         isDesktop={isDesktop}
         gems={state.gems}
         silhouette={currentSilhouette}

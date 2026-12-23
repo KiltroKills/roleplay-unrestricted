@@ -6,9 +6,12 @@ export const MAX_PERSONAS = 50;
 /** Longest side kept from a persona's photo: small enough that all of them fit in saved state. */
 export const PERSONA_PHOTO_SIDE = 480;
 
+/** Playing as nobody in particular, which a chat keeps in place of a persona's id. */
+export const INCOGNITO = { id: 'incognito', name: 'Incognito' };
+
 type WithPersonas = Pick<AppState, 'personas' | 'defaultPersonaId'>;
 
-/** Who the visitor plays as in a chat: the one picked there, else the one for all chats. */
+/** Who the visitor plays as in a chat: the one picked there, else the one for all chats. Nobody when that is Incognito. */
 export function personaOf({ personas, defaultPersonaId }: WithPersonas, chat: ChatThread): Persona | undefined {
   // Yourself could once be picked too, which was kept as an empty one.
   const id = chat.personaId || defaultPersonaId;
@@ -27,7 +30,7 @@ export function savePersona(state: AppState, persona: Persona, isDefault: boolea
   };
 }
 
-/** The chats they were picked in go back to the one for all chats, if there is one. */
+/** The chats they were picked in go back to the one for all chats, or to Incognito. */
 export function removePersona(state: AppState, id: string): AppState {
   return {
     ...state,

@@ -2281,6 +2281,12 @@ svg.gem {
   height: 52%;
 }
 
+/* The visitor as Incognito: a hat and glasses, wider than an outline of a person. */
+.av.no-face svg.i {
+  width: 72%;
+  height: 72%;
+}
+
 .dr-chat .no-face {
   width: 30px;
   height: 30px;
@@ -4068,6 +4074,15 @@ svg.gem {
   height: 34px;
   margin: auto;
   stroke-width: 2.2;
+}
+
+.ps-incognito > svg.i {
+  position: absolute;
+  /* Clear of the name under it. */
+  inset: 0 0 12%;
+  width: 58%;
+  height: 58%;
+  margin: auto;
 }
 
 /* The default for all chats, above the visitor's personas in Profile. */

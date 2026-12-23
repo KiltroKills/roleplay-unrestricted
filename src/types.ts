@@ -107,7 +107,7 @@ export interface ChatThread {
   behavior?: string;
   /** What it keeps in mind, the newest first. */
   memories?: Memory[];
-  /** Who the visitor plays as here. Missing for the one picked for all chats, if there is one. */
+  /** Who the visitor plays as here, a persona or `INCOGNITO`. Missing for the one for all chats. */
   personaId?: string;
   /** Its own backgrounds. Without any it has the app's. */
   places?: ChatPlace[];
@@ -313,7 +313,7 @@ export interface AppState {
   previousUploads: Character[];
   /** Who the visitor can play as, the newest first. */
   personas: Persona[];
-  /** The one for all chats. While there is one, each new chat asks who the visitor plays as. */
+  /** The one for all chats, which each new chat has picked as it asks. Missing for Incognito. */
   defaultPersonaId?: string;
   tiles: HomeTile[];
   /** In the order of their tabs. Without any, Home is blank and the tiles wait for the next page. */

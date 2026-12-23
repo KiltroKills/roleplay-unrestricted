@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
-import { GemIcon, Icon, SilhouetteSvg } from './Icons';
+import { Icon, SilhouetteSvg } from './Icons';
 import { Portrait } from './Portrait';
 import { SearchField } from './SearchField';
-import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
+import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 import { cutAtWord } from '../lib/format';
-import { useLater } from '../lib/later';
 import { characterMatches } from '../lib/search';
 
 interface QuickChatSheetProps {
@@ -19,7 +18,8 @@ interface QuickChatSheetProps {
   silhouette: SilhouetteId;
   onClose: () => void;
   onAddCharacter: () => void;
-  onStartChat: (characterIds: string[], scene: string, isSameScene: boolean) => void;
+  /** Who the visitor plays as is asked after this, and then the chat is made. */
+  onNext: (characterIds: string[], scene: string, isSameScene: boolean) => void;
 }
 
 export function QuickChatSheet({
@@ -31,15 +31,13 @@ export function QuickChatSheet({
   silhouette,
   onClose,
   onAddCharacter,
-  onStartChat,
+  onNext,
 }: QuickChatSheetProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [sceneMode, setSceneMode] = useState<'same' | 'new'>('same');
   const [customScene, setCustomScene] = useState('');
-  const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const rowRef = useRef<HTMLDivElement>(null);
-  const later = useLater(open);
   // With no scene to carry over from an open chat, there is only a new one.
   const canReuseScene = currentSceneSummary.length > 0;
   const reuseScene = canReuseScene && sceneMode === 'same';
@@ -52,7 +50,6 @@ export function QuickChatSheet({
       setSelectedIds(initialCharacterId ? [initialCharacterId] : characters.slice(0, 1).map((c) => c.id));
       setSceneMode('same');
       setCustomScene('');
-      setLoading(false);
       setQuery('');
     }
     wasOpenRef.current = open;
@@ -82,15 +79,6 @@ export function QuickChatSheet({
   const found = q ? characters.filter((c) => characterMatches(c, q)) : characters;
   // Whoever is in the chat stays in view, after the ones that were found.
   const shown = q ? [...found, ...characters.filter((c) => selectedIds.includes(c.id) && !found.includes(c))] : characters;
-
-  const handleStart = () => {
-    if (selectedIds.length === 0 || loading) return;
-    setLoading(true);
-    later(() => {
-      setLoading(false);
-      onStartChat(selectedIds, reuseScene ? currentSceneSummary : customScene.trim(), reuseScene);
-    }, 520);
-  };
 
   return (
     <>
@@ -223,25 +211,11 @@ export function QuickChatSheet({
 
           <button
             type="button"
-            className={cn(
-              'btn-primary qs-start',
-              selectedIds.length === 0 && 'off',
-              loading && 'loading',
-            )}
-            disabled={selectedIds.length === 0 || loading}
-            onClick={handleStart}
+            className={cn('btn-primary qs-start', selectedIds.length === 0 && 'off')}
+            disabled={selectedIds.length === 0}
+            onClick={() => onNext(selectedIds, reuseScene ? currentSceneSummary : customScene.trim(), reuseScene)}
           >
-            {loading ? (
-              <span className="spin" aria-label="Starting chat" />
-            ) : (
-              <span className="with-cost">
-                Start chat
-                <span className="cost">
-                  <GemIcon />
-                  {COST.create}
-                </span>
-              </span>
-            )}
+            <span>Next</span>
           </button>
         </div>
       </section>

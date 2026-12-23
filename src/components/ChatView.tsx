@@ -13,6 +13,7 @@ import { plainName } from '../lib/cast';
 import { formatComposerPlaceholder, formatSeconds, moreGems, parseNarration } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPinned } from '../lib/memories';
+import { INCOGNITO } from '../lib/personas';
 import { CAN_SPEAK, useVoice, voiceOf } from '../lib/voice';
 
 /** What the menu beside a message does with it. Editing happens right there. */
@@ -49,12 +50,12 @@ interface ChatViewProps {
   onEditMessage: (chatId: string, messageId: string, text: string, scene?: string) => void;
 }
 
-/** The visitor's own face: their persona's, or an outline. */
+/** The visitor's own face: their persona's, or a hat and glasses. */
 function OwnFace({ persona }: { persona?: Persona }) {
   if (persona) return <Face src={persona.photo} videoId={persona.videoId} className="av" />;
   return (
     <span className="av no-face">
-      <Icon name="user" />
+      <Icon name="incognito" />
     </span>
   );
 }
@@ -510,7 +511,7 @@ export function ChatView({
                 )}
                 <button type="button" className="ch-you" onClick={() => onChoosePersona(chat.id)}>
                   <OwnFace persona={persona} />
-                  <span>Playing as {persona?.name ?? 'yourself'}</span>
+                  <span>Playing as {persona?.name ?? INCOGNITO.name}</span>
                   <Icon name="chev" />
                 </button>
               </header>
@@ -535,7 +536,7 @@ export function ChatView({
                             <Icon name="pin-fill" />
                           </span>
                         )}
-                        <span className="who">{persona?.name ?? 'You'}</span>
+                        <span className="who">{persona?.name ?? INCOGNITO.name}</span>
                       </div>
                       {editingId === msg.id ? (
                         editor(chat.id, msg)
