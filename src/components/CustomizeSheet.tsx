@@ -35,7 +35,6 @@ interface CustomizeSheetProps {
   draft: Theme;
   /** The look that is kept if the dialog is cancelled. */
   saved: Theme;
-  homeName: string;
   /** Every look that is saved. Their images and videos cannot be deleted. */
   kept: Theme[];
   onChange: (update: (now: Theme) => Theme) => void;
@@ -51,7 +50,7 @@ interface CustomizeSheetProps {
   onNeedGems: () => void;
   /** Generate is open on top. */
   isGenerating: boolean;
-  onGenerateBackground: () => void;
+  onGenerateBackground: (kind: 'image' | 'video') => void;
 }
 
 const TABS: { id: ThemeSection; label: string; icon: string; covers: string }[] = [
@@ -102,7 +101,6 @@ export function CustomizeSheet({
   silhouette,
   draft,
   saved,
-  homeName,
   kept,
   onChange,
   onCancel,
@@ -580,7 +578,7 @@ export function CustomizeSheet({
               )}
 
               {tab === 'menu' && (
-                <MenuRows theme={draft} homeName={homeName} onReorder={(menuOrder) => update({ menuOrder })} renderSwitch={menuSwitch} />
+                <MenuRows theme={draft} onReorder={(menuOrder) => update({ menuOrder })} renderSwitch={menuSwitch} />
               )}
             </div>
 

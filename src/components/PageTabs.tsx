@@ -4,19 +4,18 @@ import { Icon } from './Icons';
 import { cn } from '../lib/cn';
 
 interface PageTabsProps {
-  homeName: string;
   pages: HomePage[];
-  /** The page on show. Missing for Home. */
-  pageId?: string;
-  /** The tab a tile is being held over: a page's id, '' for Home, 'new' for New page. */
+  /** The page on show. */
+  pageId: string;
+  /** The page whose tab a tile is being held over. */
   dropTab: string | null;
-  onSelect: (pageId: string | undefined) => void;
-  onEdit: (pageId: string | undefined) => void;
+  onSelect: (pageId: string) => void;
+  onEdit: (pageId: string) => void;
   onNew: () => void;
 }
 
-/** Home and the pages beside it. A tile dropped on a tab moves to that page. */
-export function PageTabs({ homeName, pages, pageId, dropTab, onSelect, onEdit, onNew }: PageTabsProps) {
+/** A tab for each page. A tile dropped on one moves to that page. */
+export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew }: PageTabsProps) {
   const listRef = useRef<HTMLElement>(null);
 
   // The row scrolls sideways, so the open page is brought into view.
@@ -26,10 +25,10 @@ export function PageTabs({ homeName, pages, pageId, dropTab, onSelect, onEdit, o
 
   return (
     <nav ref={listRef} className="home-pages" aria-label="Pages">
-      {[{ id: undefined, name: homeName }, ...pages].map(({ id, name }) => {
+      {pages.map(({ id, name }) => {
         const isOpen = id === pageId;
         return (
-          <div key={id ?? ''} className={cn('pg', isOpen && 'on', dropTab === (id ?? '') && 'drop')} data-tab={id ?? ''}>
+          <div key={id} className={cn('pg', isOpen && 'on', dropTab === id && 'drop')} data-tab={id}>
             <button
               type="button"
               className="pg-name"
@@ -46,7 +45,7 @@ export function PageTabs({ homeName, pages, pageId, dropTab, onSelect, onEdit, o
           </div>
         );
       })}
-      <div className={cn('pg new', dropTab === 'new' && 'drop')} data-tab="new">
+      <div className="pg new">
         <button type="button" className="pg-name" aria-haspopup="dialog" onClick={onNew}>
           <Icon name="plus" />
           New page

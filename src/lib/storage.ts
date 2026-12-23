@@ -2,12 +2,14 @@ import type { AppState, Character } from '../types';
 import { createInitialState } from '../data/seed';
 import { formatTileLabel } from './format';
 import { cleanPages } from './pages';
-import { cleanTheme } from './theme';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
 /** Raise this whenever saved state from an older version needs cleaning up on load. */
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
+/** The first version without built-in characters, and the first with Home among the pages. */
+const NO_BUILT_INS = 4;
+const HOME_IS_A_PAGE = 5;
 
 /** Chats started without a scene used to be saved with this one, about two built-in characters. */
 const BUILT_IN_SCENE = 'Summer party at a cliffside villa in Positano.';
@@ -55,7 +57,7 @@ function isUpload(src: string | undefined): boolean {
  * mixed both kinds carries on with the uploaded ones.
  */
 function removeBuiltInCharacters(saved: AppState): AppState {
-  if ((saved.seedVersion ?? 1) >= SEED_VERSION) return saved;
+  if ((saved.seedVersion ?? 1) >= NO_BUILT_INS) return saved;
 
   const allCharacters = [...(saved.previousUploads ?? []), ...(saved.characters ?? [])];
   const nameById = new Map(allCharacters.map((c) => [c.id, c.name]));
@@ -141,8 +143,7 @@ export function loadState(): AppState {
     if (!parsed || !Array.isArray(parsed.tiles) || !Array.isArray(parsed.chats)) {
       return createInitialState();
     }
-    const state = cleanPages(removeBuiltInCharacters(parsed));
-    return state.theme ? { ...state, theme: cleanTheme(state.theme) } : state;
+    return cleanPages(removeBuiltInCharacters(parsed), (parsed.seedVersion ?? 1) < HOME_IS_A_PAGE);
   } catch {
     return createInitialState();
   }

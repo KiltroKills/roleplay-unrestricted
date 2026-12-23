@@ -14,7 +14,7 @@ interface BackgroundSheetProps {
   /** Every look that is saved. Their images and videos cannot be deleted. */
   kept: Theme[];
   onChange: (update: (now: Theme) => Theme) => void;
-  onGenerate: () => void;
+  onGenerate: (kind: 'image' | 'video') => void;
   onCancel: () => void;
   onSave: () => void;
 }

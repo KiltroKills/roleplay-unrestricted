@@ -11,10 +11,9 @@ interface EditChatSheetProps {
   /** Null while closed. */
   chat: ChatThread | null;
   behind: boolean;
-  /** Home's name, the pages beside it, and the one this chat's tile is on. */
-  homeName: string;
+  /** All pages, and the one this chat's tile is on. */
   pages: HomePage[];
-  pageId?: string;
+  pageId: string;
   /** Who will be in the chat once it is saved. */
   characters: Character[];
   onClose: () => void;
@@ -31,7 +30,6 @@ interface EditChatSheetProps {
 export function EditChatSheet({
   chat,
   behind,
-  homeName,
   pages,
   pageId,
   characters,
@@ -115,15 +113,15 @@ export function EditChatSheet({
             onKeyDown={(e) => e.key === 'Enter' && submit()}
           />
 
-          {pages.length > 0 && chat?.homeTileId && (
+          {pages.length > 1 && chat?.homeTileId && (
             <div role="group" aria-labelledby="edit-chat-page">
               <span className="label ec-page" id="edit-chat-page">
                 Page
               </span>
               <div className="ec-pages">
-                {[{ id: undefined, name: homeName }, ...pages].map((p) => (
+                {pages.map((p) => (
                   <button
-                    key={p.id ?? ''}
+                    key={p.id}
                     type="button"
                     className={cn('pg-pick', p.id === page && 'on')}
                     aria-pressed={p.id === page}

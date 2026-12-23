@@ -6,6 +6,7 @@ import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
 import { nextId } from '../lib/id';
 import { readPhoto } from '../lib/photo';
+import type { Upload } from '../lib/uploads';
 
 const MAX_REFERENCES = 4;
 
@@ -31,6 +32,12 @@ interface PhotoSourceProps {
   /** Called once the photo is there, so leaving early costs nothing. */
   onPay: () => void;
   onPhoto: (src: string) => void;
+  /** Makes Generate give a video, from the first reference photo or the description. */
+  video?: {
+    /** Rejects when it cannot, or once `signal` says to stop. */
+    make: (photo: string | undefined, description: string, signal: AbortSignal) => Promise<Upload>;
+    onVideo: (video: Upload) => void;
+  };
 }
 
 /** Where a photo comes from: the visitor's library, or Generate. */
@@ -49,6 +56,7 @@ export function PhotoSource({
   onNeedGems,
   onPay,
   onPhoto,
+  video,
 }: PhotoSourceProps) {
   const [fileError, setFileError] = useState('');
   const [description, setDescription] = useState('');
@@ -56,6 +64,7 @@ export function PhotoSource({
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState('');
   const generateTimer = useRef<number | null>(null);
+  const filming = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const sourceRef = useRef<HTMLElement>(null);
@@ -77,11 +86,13 @@ export function PhotoSource({
     return focusWhenShown(() => (step === 'source' ? sourceRef.current : generateRef.current));
   }, [step]);
 
-  // Leaving the page stops a photo that is still being made.
+  // Leaving the page stops a photo or video that is still being made.
   useEffect(
     () => () => {
       if (generateTimer.current) window.clearTimeout(generateTimer.current);
       generateTimer.current = null;
+      filming.current?.abort();
+      filming.current = null;
       setGenerating(false);
       setGenError('');
     },
@@ -116,19 +127,39 @@ export function PhotoSource({
     setReferences((prev) => [...prev, ...added].slice(0, MAX_REFERENCES));
   };
 
+  const what = video ? 'video' : 'photo';
+  const cost = video ? COST.video : COST.generate;
   const canGenerate = description.trim().length > 0 && !generating;
 
   // Runs in the page: a reference photo stands in for the result, or a drawing
   // when there is none.
   const handleGenerate = () => {
     if (!canGenerate) return;
-    if (gems < COST.generate) {
-      setGenError(`You need ${COST.generate - gems} more gems to generate a photo.`);
+    if (gems < cost) {
+      setGenError(`You need ${cost - gems} more gems to generate a ${what}.`);
       onNeedGems();
       return;
     }
     setGenError('');
     setGenerating(true);
+    if (video) {
+      const run = new AbortController();
+      filming.current = run;
+      video.make(references[0]?.src, description, run.signal).then(
+        (made) => {
+          if (run.signal.aborted) return;
+          setGenerating(false);
+          onPay();
+          video.onVideo(made);
+        },
+        () => {
+          if (run.signal.aborted) return;
+          setGenerating(false);
+          setGenError('Something went wrong. No gems were used. Try again.');
+        },
+      );
+      return;
+    }
     generateTimer.current = window.setTimeout(() => {
       generateTimer.current = null;
       setGenerating(false);
@@ -330,13 +361,13 @@ export function PhotoSource({
             onClick={handleGenerate}
           >
             {generating ? (
-              <span className="spin" aria-label="Generating the photo" />
+              <span className="spin" aria-label={`Generating the ${what}`} />
             ) : (
               <>
                 Generate
                 <span className="cost">
                   <GemIcon />
-                  {COST.generate}
+                  {cost}
                 </span>
               </>
             )}

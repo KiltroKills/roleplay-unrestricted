@@ -9,7 +9,8 @@ interface AppDialogsProps {
   restartChat: ChatThread | null;
   duplicateChat: ChatThread | null;
   removePage: HomePage | null;
-  homeName: string;
+  /** The page its characters go to. */
+  removePageTo?: string;
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
   accountProvider: AuthProvider;
   currentLanguage: string;
@@ -35,7 +36,7 @@ export function AppDialogs({
   restartChat,
   duplicateChat,
   removePage,
-  homeName,
+  removePageTo,
   settingsModal,
   accountProvider,
   currentLanguage,
@@ -110,7 +111,7 @@ export function AppDialogs({
         data-slot="remove-page-alert"
       >
         <h3 id="rm-page-alert-title">{removePage ? `Remove ${removePage.name}?` : 'Remove page?'}</h3>
-        <p id="rm-page-alert-text">Its characters move to {homeName}. The page and its background are removed.</p>
+        <p id="rm-page-alert-text">Its characters move to {removePageTo}. The page and its background are removed.</p>
         <div className="al-btns">
           <button type="button" onClick={onCloseRemovePage}>
             Cancel

@@ -207,8 +207,12 @@ export function isSameTheme(a: Theme, b: Theme): boolean {
   return JSON.stringify(cleanTheme(a)) === JSON.stringify(cleanTheme(b));
 }
 
-/** Drops anything unknown or out of range, and anything equal to the app's own look. */
-export function cleanTheme(input: unknown): Theme {
+/**
+ * Drops anything unknown or out of range, and anything equal to the app's own look.
+ * `isShared` is for what all pages have in common. Colours follow a page's background
+ * and each page has another one, so a picked colour is kept whatever it matches.
+ */
+export function cleanTheme(input: unknown, isShared = false): Theme {
   if (!input || typeof input !== 'object') return {};
   const raw = input as Record<string, unknown>;
   const out: Theme = {};
@@ -234,7 +238,7 @@ export function cleanTheme(input: unknown): Theme {
   // Picking what the app already does is not a change.
   if (out.background === BLACK) delete out.background;
   for (const key of COLOR_KEYS) {
-    if (key === 'text' && isTextNeeded(out)) continue;
+    if (isShared || (key === 'text' && isTextNeeded(out))) continue;
     if (key !== 'background' && out[key] === resolveColors({ background: out.background })[key]) {
       delete out[key];
     }

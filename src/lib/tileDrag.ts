@@ -29,7 +29,7 @@ export interface TileDrag {
   cell: number;
   from: number;
   to: number;
-  /** The page tab it is over: a page's id, '' for Home. */
+  /** The page whose tab it is over. */
   tab: string | null;
   x0: number;
   pitchX: number;
@@ -150,13 +150,15 @@ export function useTileDrag(options: TileDragOptions) {
     const homeTop = Math.floor(last.cell / cols) * pitch;
     tile.style.translate = `${left - homeLeft}px ${top - homeTop}px`;
 
-    const overTab = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>('[data-tab]')?.dataset.tab ?? null;
+    const under = document.elementFromPoint(at.x, at.y);
+    const overTab = under?.closest<HTMLElement>('[data-tab]')?.dataset.tab ?? null;
     const tab = overTab === now.current.page ? null : overTab;
     const col = clamp(Math.floor((left + last.pitchX / 2 - last.x0) / last.pitchX), 0, cols - 1);
     const row = Math.max(0, Math.floor((top + pitch / 2) / pitch));
     const cell = loops ? row * cols + col : Math.min(cells - 1, row * cols + col);
+    // Over the row of tabs it is not on its way to a place in the grid.
     const to =
-      overTab !== null ? last.from : keepWithKind(last.from, cell < lead ? 0 : now.current.indexAt(cell));
+      under?.closest('.home-pages') ? last.from : keepWithKind(last.from, cell < lead ? 0 : now.current.indexAt(cell));
     if (to === last.to && tab === last.tab) return;
     held.drag = { ...last, to, tab };
     setDrag(held.drag);

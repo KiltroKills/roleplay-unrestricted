@@ -30,7 +30,7 @@ export interface Upload {
 }
 
 export const MAX_VIDEO_MB = 80;
-const FRAMES_PER_SECOND = 12;
+export const FRAMES_PER_SECOND = 12;
 const MOVING_SECONDS = 4;
 const MOVING_SIDE = 400;
 /** Safari can only write PNG, which is far bigger, so its frames are smaller. */
@@ -139,10 +139,15 @@ async function toneOf(src: string): Promise<string> {
   return '#' + sums.map((s) => Math.round(s / (data.length / 4)).toString(16).padStart(2, '0')).join('');
 }
 
-const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
+export const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
   new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no picture'))), type, quality),
   );
+
+/** Longest side of a moving picture's frames, in the format this browser can write. */
+export async function movingSide(sample: HTMLCanvasElement): Promise<number> {
+  return (await toBlob(sample, 'image/webp')).type === 'image/webp' ? MOVING_SIDE : MOVING_SIDE_PNG;
+}
 
 function drawFrame(video: HTMLVideoElement, side: number): HTMLCanvasElement {
   const scale = Math.min(1, side / Math.max(video.videoWidth, video.videoHeight));
@@ -173,7 +178,9 @@ function heard(video: HTMLVideoElement, event: string, ms = 12000): Promise<void
   });
 }
 
-async function readVideo(file: File): Promise<Pick<StoredUpload, 'still' | 'video' | 'moving'>> {
+export type Clip = Pick<StoredUpload, 'still' | 'video' | 'moving'>;
+
+async function readVideo(file: File): Promise<Clip> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   try {
@@ -202,8 +209,7 @@ async function readVideo(file: File): Promise<Pick<StoredUpload, 'still' | 'vide
     const count = Math.max(1, Math.floor(seconds * FRAMES_PER_SECOND));
     const frames: Blob[] = [];
     let size = { width: 0, height: 0 };
-    const sample = await toBlob(drawFrame(video, 16), 'image/webp');
-    const side = sample.type === 'image/webp' ? MOVING_SIDE : MOVING_SIDE_PNG;
+    const side = await movingSide(drawFrame(video, 16));
     for (let i = 0; i < count; i++) {
       await seek(i / FRAMES_PER_SECOND);
       const frame = drawFrame(video, side);
@@ -221,11 +227,15 @@ async function readVideo(file: File): Promise<Pick<StoredUpload, 'still' | 'vide
 
 /** Adds a file from the visitor's device. Throws when it cannot be read. */
 export async function addUpload(file: File): Promise<{ upload: Upload; isKept: boolean }> {
-  const kind = file.type.startsWith('video/') ? 'video' : 'image';
-  const read =
-    kind === 'video'
-      ? await readVideo(file)
-      : { still: await (await fetch(await readPhoto(file, BACKGROUND_SIDE))).blob() };
+  return file.type.startsWith('video/')
+    ? keep('video', await readVideo(file))
+    : keep('image', { still: await (await fetch(await readPhoto(file, BACKGROUND_SIDE))).blob() });
+}
+
+/** Adds a video that was made here. */
+export const addClip = (clip: Clip) => keep('video', clip);
+
+async function keep(kind: Upload['kind'], read: Clip): Promise<{ upload: Upload; isKept: boolean }> {
   const url = URL.createObjectURL(read.still);
   const tone = await toneOf(url).finally(() => URL.revokeObjectURL(url));
   // The time comes first, so ids sort by age.

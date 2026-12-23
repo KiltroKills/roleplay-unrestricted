@@ -15,7 +15,6 @@ const DRAG_START = 4;
 
 interface MenuRowsProps {
   theme: Theme;
-  homeName: string;
   onReorder: (order: HideableMenuItem[]) => void;
   /** The control at the end of a row. */
   renderSwitch: (id: HideableMenuItem, label: string) => ReactNode;
@@ -26,7 +25,7 @@ interface MenuRowsProps {
  * uses the grip, so the rest of the row still scrolls the page. The arrows do
  * the same one step at a time.
  */
-export function MenuRows({ theme, homeName, onReorder, renderSwitch }: MenuRowsProps) {
+export function MenuRows({ theme, onReorder, renderSwitch }: MenuRowsProps) {
   const order = getMenuOrder(theme);
   /** The row in hand, the place it would land in, and how far it has moved. */
   const [drag, setDrag] = useState<{ from: number; to: number; by: number; height: number } | null>(null);
@@ -135,8 +134,7 @@ export function MenuRows({ theme, homeName, onReorder, renderSwitch }: MenuRowsP
   return (
     <ul ref={listRef} className={cn('cz-items', drag && 'dragging')}>
       {order.map((id, i) => {
-        const { icon } = ROWS[id];
-        const label = id === 'home' ? homeName : ROWS[id].label;
+        const { label, icon } = ROWS[id];
         const shift = shiftOf(i);
         return (
           <li

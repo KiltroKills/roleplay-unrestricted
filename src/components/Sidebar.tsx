@@ -1,10 +1,9 @@
-import { Fragment, useState } from 'react';
-import type { Character, ChatThread, HomePage, TabId, Theme } from '../types';
+import { useState } from 'react';
+import type { Character, ChatThread, TabId, Theme } from '../types';
 import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
-import { HOME_NAME } from '../lib/pages';
 import { characterMatches, chatMatches } from '../lib/search';
 import { getMenuPages, isMenuItemHidden } from '../lib/theme';
 
@@ -14,16 +13,9 @@ interface SidebarProps {
   activeChatId: string | null;
   characters: Character[];
   chats: ChatThread[];
-  homeName: string;
-  /** The visitor's own pages, listed under Home. */
-  ownPages: HomePage[];
-  /** The one that is open. Missing for Home. */
-  ownPageId?: string;
   theme: Theme;
   onCloseDrawer: () => void;
   onSelectTab: (tab: TabId) => void;
-  /** Opens one of the visitor's pages, or Home itself. */
-  onSelectOwnPage: (pageId: string | undefined) => void;
   onOpenCreate: () => void;
   onOpenCustomize: () => void;
   onOpenQuickChat: (characterId: string) => void;
@@ -31,7 +23,7 @@ interface SidebarProps {
 }
 
 export const MENU_ITEMS: Record<TabId, { label: string; icon: string }> = {
-  home: { label: HOME_NAME, icon: 'house' },
+  home: { label: 'Home', icon: 'house' },
   chat: { label: 'Chat', icon: 'msg' },
   profile: { label: 'Profile', icon: 'user' },
   shop: { label: 'Shop', icon: 'bag' },
@@ -44,13 +36,9 @@ export function Sidebar({
   activeChatId,
   characters,
   chats,
-  homeName,
-  ownPages,
-  ownPageId,
   theme,
   onCloseDrawer,
   onSelectTab,
-  onSelectOwnPage,
   onOpenCreate,
   onOpenCustomize,
   onOpenQuickChat,
@@ -71,43 +59,20 @@ export function Sidebar({
     .slice(0, q ? 10 : 3);
 
   const pages = getMenuPages(theme);
-  const isHomeOpen = !activeChatId && activeTab === 'home';
-  const renderOwnPages = (className?: string) =>
-    ownPages.map(({ id, name }) => {
-      const isActive = isHomeOpen && ownPageId === id;
-      return (
-        <button
-          key={id}
-          type="button"
-          className={cn('dr-row', className, isActive && 'on')}
-          aria-current={isActive ? 'page' : undefined}
-          onClick={() => {
-            onSelectOwnPage(id);
-            onCloseDrawer();
-          }}
-        >
-          <Icon name="layout" />
-          <span className="pg-row">{name}</span>
-        </button>
-      );
-    });
-
   const renderPage = (id: TabId) => {
     const item = MENU_ITEMS[id];
-    const isActive = id === 'home' ? isHomeOpen && !ownPageId : !activeChatId && activeTab === id;
+    const isActive = !activeChatId && activeTab === id;
     return (
-      <Fragment key={id}>
-        <button
-          type="button"
-          className={cn('dr-row', isActive && 'on')}
-          aria-current={isActive ? 'page' : undefined}
-          onClick={() => (id === 'home' ? onSelectOwnPage(undefined) : onSelectTab(id))}
-        >
-          <Icon name={item.icon} />
-          <span className="pg-row">{id === 'home' ? homeName : item.label}</span>
-        </button>
-        {id === 'home' && renderOwnPages()}
-      </Fragment>
+      <button
+        key={id}
+        type="button"
+        className={cn('dr-row', isActive && 'on')}
+        aria-current={isActive ? 'page' : undefined}
+        onClick={() => onSelectTab(id)}
+      >
+        <Icon name={item.icon} />
+        <span>{item.label}</span>
+      </button>
     );
   };
 
@@ -169,7 +134,7 @@ export function Sidebar({
           <button
             type="button"
             className="wordmark-btn"
-            onClick={() => onSelectOwnPage(undefined)}
+            onClick={() => onSelectTab('home')}
           >
             <span className="wordmark">(anycharacter.ai)</span>
           </button>
@@ -227,14 +192,13 @@ export function Sidebar({
           type="button"
           className="dr-row sb-mobile-only"
           onClick={() => {
-            onSelectOwnPage(undefined);
+            onSelectTab('home');
             onCloseDrawer();
           }}
         >
           <Icon name="house" />
-          <span className="pg-row">{homeName}</span>
+          <span>Home</span>
         </button>
-        {renderOwnPages('sb-mobile-only')}
         <button
           type="button"
           className="dr-row sb-mobile-only"

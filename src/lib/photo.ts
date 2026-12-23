@@ -59,14 +59,14 @@ export function drawPortrait(id: SilhouetteId): string | null {
   return canvas.toDataURL('image/jpeg', 0.86);
 }
 
-/** Draws soft light in the given colours, the first two from top to bottom. */
-export function drawBackdrop(colors: string[]): string | null {
-  const [top, bottom = top, ...lights] = colors;
-  const canvas = document.createElement('canvas');
-  canvas.width = 1600;
-  canvas.height = 1000;
-  const ctx = canvas.getContext('2d');
-  if (!top || !ctx) return null;
+export const BACKDROP = { width: 1600, height: 1000 };
+
+/**
+ * Paints soft light in the given colours, the first two from top to bottom.
+ * The lights wander as `at` goes from 0 to 1, and end where they started.
+ */
+export function paintBackdrop(ctx: CanvasRenderingContext2D, colors: string[], at = 0) {
+  const [top = '#000000', bottom = top, ...lights] = colors;
   const sky = ctx.createLinearGradient(0, 0, 0, 1000);
   sky.addColorStop(0, top);
   sky.addColorStop(1, bottom);
@@ -77,7 +77,10 @@ export function drawBackdrop(colors: string[]): string | null {
     [320, 300, 620],
     [820, 120, 520],
   ];
-  spots.forEach(([x, y, radius], i) => {
+  spots.forEach(([startX, startY, radius], i) => {
+    const turn = 2 * Math.PI * at;
+    const x = startX + 260 * (Math.sin(turn + i * 2) - Math.sin(i * 2));
+    const y = startY + 170 * (Math.cos(turn + i * 2) - Math.cos(i * 2));
     const light = lights[i % Math.max(1, lights.length)] ?? bottom;
     const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
     glow.addColorStop(0, `${light}${i === 0 ? 'b3' : '66'}`);
@@ -85,5 +88,15 @@ export function drawBackdrop(colors: string[]): string | null {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 1600, 1000);
   });
+}
+
+/** The same as a picture. */
+export function drawBackdrop(colors: string[]): string | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = BACKDROP.width;
+  canvas.height = BACKDROP.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  paintBackdrop(ctx, colors);
   return canvas.toDataURL('image/jpeg', 0.86);
 }

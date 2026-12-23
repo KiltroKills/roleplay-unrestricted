@@ -9,6 +9,7 @@ import {
   TextPreview,
 } from './LookPreviews';
 import { Icon } from './Icons';
+import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
 import { fillCss, firstGradient, levelOf, LOOK_PARTS, lookVars, optionOf, PARTS } from '../lib/looks';
 import { resolveColors } from '../lib/theme';
@@ -53,7 +54,7 @@ interface ColourRowsProps {
   ids?: string;
   /** What changes, given the look at that moment: a file can still be loading while other things are picked. */
   onUpdate: (change: (now: Theme) => Partial<Theme>) => void;
-  onGenerateBackground: () => void;
+  onGenerateBackground: (kind: 'image' | 'video') => void;
 }
 
 /** The Colours tab: a row for each part, and a dropdown under the open one. */
@@ -244,7 +245,9 @@ export function ColourRows({
         busy={busyPart === part}
         canRemove={(id) => !isSavedLook(id)}
         onUpload={() => chooseFile(part, kind)}
-        onGenerate={part === 'background' && kind === 'image' ? onGenerateBackground : undefined}
+        onGenerate={
+          part === 'background' && (kind === 'image' || canMakeClips) ? () => onGenerateBackground(kind) : undefined
+        }
         onPick={(upload) => wear(part, { kind, id: upload.id, tone: upload.tone })}
         onRemove={handleRemoveUpload}
       />
