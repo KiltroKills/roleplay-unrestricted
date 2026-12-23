@@ -4,6 +4,7 @@ import { Icon } from './Icons';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
 import { MAX_MEMORY, newMemory } from '../lib/memories';
+import { inList, useMenuDrag } from '../lib/menuDrag';
 
 interface MemoriesSheetProps {
   /** Null while closed. */
@@ -12,19 +13,35 @@ interface MemoriesSheetProps {
   onSave: (chatId: string, memories: Memory[]) => void;
 }
 
-/** Everything one chat keeps in mind, to add to, change and remove. */
+/** Everything one chat keeps in mind, to add to, change, remove and put in order. */
 export function MemoriesSheet({ chat, onClose, onSave }: MemoriesSheetProps) {
   const [memories, setMemories] = useState<Memory[]>([]);
   const [typed, setTyped] = useState('');
+  /** Where one was moved to, for screen readers. */
+  const [moved, setMoved] = useState('');
   const sheetRef = useRef<HTMLElement>(null);
+  /** What the list is in, which scrolls. */
+  const listRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const isOpen = !!chat;
   const chatId = chat?.id;
+  const isMany = memories.length > 1;
+
+  const { handlers } = useMenuDrag({
+    root: listRef,
+    isOn: isMany,
+    handle: '.gr-grip',
+    onMove: (_list, order, movedId) => {
+      setMemories((prev) => order.flatMap((id) => prev.find((m) => m.id === id) ?? []));
+      setMoved(`Memory is now ${order.indexOf(movedId) + 1} of ${order.length}.`);
+    },
+  });
 
   useEffect(() => {
     if (!chatId) return;
     setMemories(chat?.memories ?? []);
     setTyped('');
+    setMoved('');
     const opener = document.activeElement as HTMLElement | null;
     const stopFocus = focusWhenShown(() => sheetRef.current);
     return () => {
@@ -99,13 +116,23 @@ export function MemoriesSheet({ chat, onClose, onSave }: MemoriesSheetProps) {
           </button>
         </div>
 
-        <div className="mem-scroll">
+        <div ref={listRef} className="mem-scroll">
           {memories.length === 0 ? (
             <p className="mem-none">Nothing yet. Things you say about yourself and messages you pin show up here too.</p>
           ) : (
-            <ul className="mem-list" aria-label="Memories">
-              {memories.map((memory) => (
-                <li key={memory.id} className="mem-row">
+            <ul className="mem-list" aria-label="Memories" {...handlers}>
+              {memories.map((memory, i) => (
+                <li key={memory.id} className="mem-row gr-item" {...inList('memories', memory.id)}>
+                  {isMany && (
+                    <button
+                      type="button"
+                      className="gr-grip"
+                      aria-label={`Move memory ${i + 1}: hold Shift and press an arrow key, or drag`}
+                      title="Drag to reorder"
+                    >
+                      <Icon name="grip-lines" />
+                    </button>
+                  )}
                   <div className="mem-text">
                     <textarea
                       aria-label="Memory"
@@ -139,6 +166,10 @@ export function MemoriesSheet({ chat, onClose, onSave }: MemoriesSheetProps) {
             </ul>
           )}
         </div>
+
+        <p className="sr-only" role="status">
+          {moved}
+        </p>
 
         <div className="sheet-foot">
           <button type="button" className="btn-primary" onClick={save}>

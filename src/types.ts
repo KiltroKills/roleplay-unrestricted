@@ -107,7 +107,7 @@ export interface ChatThread {
   behavior?: string;
   /** What it keeps in mind, the newest first. */
   memories?: Memory[];
-  /** Who the visitor plays as here. Empty for themselves, missing for the one picked for all chats. */
+  /** Who the visitor plays as here. Missing for the one picked for all chats, if there is one. */
   personaId?: string;
   /** Its own backgrounds. Without any it has the app's. */
   places?: ChatPlace[];

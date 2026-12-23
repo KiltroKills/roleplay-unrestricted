@@ -39,6 +39,8 @@ interface SidebarProps {
   onOpenCustomize: () => void;
   onOpenQuickChat: (characterId: string) => void;
   onEditCharacter: (characterId: string) => void;
+  /** Asks first. */
+  onRemoveCharacter: (characterId: string) => void;
   onOpenChat: (chatId: string) => void;
   /** `note` says what moved where. */
   onArrange: (what: keyof Arrangement, order: string[], note: string) => void;
@@ -82,6 +84,7 @@ export function Sidebar({
   onOpenCustomize,
   onOpenQuickChat,
   onEditCharacter,
+  onRemoveCharacter,
   onOpenChat,
   onArrange,
   onSaveArranged,
@@ -290,6 +293,8 @@ export function Sidebar({
                     type="button"
                     className="dr-open"
                     aria-label={`Start chat with ${ch.name}`}
+                    // A long name is cut off beside the buttons.
+                    title={ch.name}
                     onClick={() => {
                       onCloseDrawer();
                       onOpenQuickChat(ch.id);
@@ -297,21 +302,32 @@ export function Sidebar({
                   />
                   <Face src={ch.face} videoId={ch.videoId} />
                   <span className="nm">{ch.name}</span>
-                  <button
-                    type="button"
-                    className="dr-edit"
-                    aria-label={`Edit ${ch.name}`}
-                    title="Edit character"
-                    onClick={() => {
-                      onCloseDrawer();
-                      onEditCharacter(ch.id);
-                    }}
-                  >
-                    <Icon name="pencil" part="character-edit" />
-                  </button>
-                  <span className="new" aria-hidden="true">
-                    <Icon name="square-pen" part="character-rows" />
-                  </span>
+                  <div className="dr-acts">
+                    <button
+                      type="button"
+                      className="dr-act dr-edit"
+                      aria-label={`Edit ${ch.name}`}
+                      title="Edit character"
+                      onClick={() => {
+                        onCloseDrawer();
+                        onEditCharacter(ch.id);
+                      }}
+                    >
+                      <Icon name="pencil" part="character-edit" />
+                    </button>
+                    <span className="new" aria-hidden="true">
+                      <Icon name="square-pen" part="character-rows" />
+                    </span>
+                    <button
+                      type="button"
+                      className="dr-act dr-remove"
+                      aria-label={`Remove ${ch.name}`}
+                      title="Remove character"
+                      onClick={() => onRemoveCharacter(ch.id)}
+                    >
+                      <Icon name="trash" part="character-remove" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

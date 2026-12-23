@@ -2039,7 +2039,7 @@ svg.gem {
   height: 17px;
 }
 
-/* A character's row: all of it starts a chat, but for its edit button. */
+/* A character's row: all of it starts a chat, but for its edit and delete buttons. */
 .dr-row.two {
   position: relative;
 }
@@ -2050,29 +2050,51 @@ svg.gem {
   border-radius: inherit;
 }
 
-.dr-edit {
+/* It lies over the row, and lets clicks beside the two buttons through. */
+.dr-acts {
   position: relative;
   flex: none;
-  width: var(--target);
+  display: flex;
+  align-items: center;
+  margin: 0 -6px 0 auto;
+  pointer-events: none;
+}
+
+.dr-acts > * {
+  width: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dr-act {
   height: var(--target);
-  margin: 0 -8px 0 auto;
-  display: grid;
-  place-items: center;
   color: var(--muted);
+  pointer-events: auto;
   transition: color 120ms var(--ease-standard);
 }
 
-.dr-edit:hover {
+.dr-act:hover {
   color: var(--text);
 }
 
-.dr-edit svg.i {
+.dr-remove:hover {
+  color: var(--danger);
+}
+
+.dr-act svg.i {
   width: 16px;
   height: 16px;
 }
 
-.dr-edit + .new {
-  margin-left: 0;
+@media (pointer: coarse) {
+  .dr-acts {
+    margin-right: -10px;
+  }
+
+  .dr-act {
+    width: 44px;
+  }
 }
 
 .dr-label {
@@ -2350,7 +2372,7 @@ svg.gem {
 
 /* Its own blue can be close to the picture's colour, so it gets an edge to stand out by. */
 .area:is([data-wallpaper], [data-chat-page="cover"]) .m-say svg.i {
-  filter: drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 3px var(--bg));
+  filter: drop-shadow(0 0 1px var(--halo, var(--bg))) drop-shadow(0 0 3px var(--halo, var(--bg)));
 }
 
 /* Who the visitor plays as here, under the tagline. */
@@ -2811,15 +2833,6 @@ svg.gem {
   height: 19px;
   fill: currentColor;
   stroke-width: 3;
-}
-
-.m-wait {
-  margin: 6px 0 0;
-  font-size: calc(13px * var(--text-scale));
-  line-height: calc(18px * var(--text-scale));
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .typing .bubble {
@@ -4039,20 +4052,6 @@ svg.gem {
   height: 14px;
 }
 
-.ps-self {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-}
-
-.ps-self svg.i {
-  width: 38%;
-  height: 38%;
-  margin-bottom: 12%;
-}
-
 .ps-new > svg:not(.i) {
   position: absolute;
   inset: 0;
@@ -4139,10 +4138,17 @@ svg.gem {
   text-wrap: balance;
 }
 
+/* Its handle, and how it looks while it is held, are those of the greetings. */
 .mem-row {
-  display: flex;
-  align-items: flex-start;
   border-top: 1px solid var(--line);
+}
+
+.mem-row.gr-item + .mem-row {
+  margin-top: 0;
+}
+
+.mem-row[data-held] {
+  border-color: transparent;
 }
 
 .mem-text {
@@ -4444,7 +4450,7 @@ svg.gem {
   height: 20px;
 }
 
-[data-dragging] > :is(.gr, .cf-panel) .gr-grip {
+[data-dragging] > :is(.gr, .cf-panel, .mem-list) .gr-grip {
   cursor: grabbing;
 }
 
@@ -4466,7 +4472,8 @@ svg.gem {
 /* Places in it are measured from it while something is dragged. */
 .cf,
 .form-body,
-.ec-body {
+.ec-body,
+.mem-scroll {
   position: relative;
 }
 

@@ -66,8 +66,6 @@ let silence: (() => void) | undefined;
 interface Line {
   key: string;
   isLoading: boolean;
-  /** How far the one-time download is, while the line waits for it. */
-  download?: { percent: number; megabytes: number };
 }
 
 /** Plays one line at a time. `heard` is the key of the line that is on. */
@@ -93,11 +91,7 @@ export function useVoice() {
     endRef.current = end;
     setLine({ key, isLoading: true });
     cancel = begin({
-      onDownload: (loaded, total) =>
-        update({
-          download: { percent: Math.floor((loaded / total) * 100), megabytes: Math.round(total / 1e6) },
-        }),
-      onSound: () => update({ isLoading: false, download: undefined }),
+      onSound: () => update({ isLoading: false }),
       onEnd: end,
     });
   }, []);
@@ -118,7 +112,6 @@ export function useVoice() {
   return {
     heard: line?.key ?? null,
     isLoading: line?.isLoading ?? false,
-    download: line?.download,
     preview,
     say,
     stop,

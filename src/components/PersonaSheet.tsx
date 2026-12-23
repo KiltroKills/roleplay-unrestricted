@@ -32,7 +32,7 @@ interface PersonaSheetProps {
   step: PersonaStep;
   personas: Persona[];
   defaultId?: string;
-  /** Who is picked as it opens. Empty for the visitor as themselves. */
+  /** Who is picked as it opens. Empty for nobody yet. */
   startId: string;
   isDesktop: boolean;
   gems: number;
@@ -88,7 +88,6 @@ export function PersonaSheet({
   const isForm = step === 'form' || step === 'source' || step === 'generate';
   const isOnlyForm = ask?.for === 'form';
   const isFull = personas.length >= MAX_PERSONAS;
-  const canBeSelf = ask?.for === 'start' || ask?.for === 'chat';
 
   const openForm = (persona?: Persona) => {
     setEditingId(persona?.id);
@@ -147,30 +146,30 @@ export function PersonaSheet({
   const q = query.trim().toLowerCase();
   const found = q ? personas.filter((p) => nameMatches(p.name, p.description ?? '', q)) : personas;
   const picked = personas.find((p) => p.id === pickedId);
-  const canPick = !!picked || (canBeSelf && pickedId === '');
 
-  const tile = (id: string, label: string, picture: React.ReactNode, persona?: Persona) => (
-    <div key={id || 'self'} className="ps-tile">
-      <button
-        type="button"
-        className={cn('pick-tile', pickedId === id && 'sel')}
-        aria-pressed={pickedId === id}
-        onClick={() => setPickedId(id)}
-        onDoubleClick={() => onPick(id)}
-      >
-        {picture}
-        <span className="nm">{label}</span>
-        <span className="chk" aria-hidden="true">
-          <Icon name="check" />
-        </span>
-      </button>
-      {persona && (
-        <button type="button" className="ps-pen" aria-label={`Edit ${label}`} onClick={() => openForm(persona)}>
+  const tile = (persona: Persona) => {
+    const { id, name, photo, videoId } = persona;
+    return (
+      <div key={id} className="ps-tile">
+        <button
+          type="button"
+          className={cn('pick-tile', pickedId === id && 'sel')}
+          aria-pressed={pickedId === id}
+          onClick={() => setPickedId(id)}
+          onDoubleClick={() => onPick(id)}
+        >
+          <Portrait photo={photo} videoId={videoId} />
+          <span className="nm">{name}</span>
+          <span className="chk" aria-hidden="true">
+            <Icon name="check" />
+          </span>
+        </button>
+        <button type="button" className="ps-pen" aria-label={`Edit ${name}`} onClick={() => openForm(persona)}>
           <Icon name="pencil" />
         </button>
-      )}
-    </div>
-  );
+      </div>
+    );
+  };
 
   return (
     <>
@@ -228,17 +227,7 @@ export function PersonaSheet({
                       </button>
                     </div>
                   )}
-                  {!q &&
-                    canBeSelf &&
-                    tile(
-                      '',
-                      'Yourself',
-                      <span className="ps-self">
-                        <Icon name="user" />
-                      </span>,
-                    )}
-                  {isOpen &&
-                    found.map((p) => tile(p.id, p.name, <Portrait photo={p.photo} videoId={p.videoId} />, p))}
+                  {isOpen && found.map(tile)}
                 </div>
                 <p className="cf-hint">
                   {isFull
@@ -250,12 +239,12 @@ export function PersonaSheet({
               <div className="sheet-foot">
                 <button
                   type="button"
-                  className={cn('btn-primary', !canPick && 'off')}
-                  disabled={!canPick}
+                  className={cn('btn-primary', !picked && 'off')}
+                  disabled={!picked}
                   onClick={() => onPick(pickedId)}
                 >
                   <span>
-                    {ask?.for === 'default' ? 'Use in all chats' : `Play as ${picked?.name ?? 'yourself'}`}
+                    {ask?.for === 'default' ? 'Use in all chats' : picked ? `Play as ${picked.name}` : 'Pick a persona'}
                   </span>
                 </button>
               </div>

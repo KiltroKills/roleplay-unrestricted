@@ -10,7 +10,8 @@ type WithPersonas = Pick<AppState, 'personas' | 'defaultPersonaId'>;
 
 /** Who the visitor plays as in a chat: the one picked there, else the one for all chats. */
 export function personaOf({ personas, defaultPersonaId }: WithPersonas, chat: ChatThread): Persona | undefined {
-  const id = chat.personaId ?? defaultPersonaId;
+  // Yourself could once be picked too, which was kept as an empty one.
+  const id = chat.personaId || defaultPersonaId;
   return personas.find((p) => p.id === id);
 }
 
@@ -26,7 +27,7 @@ export function savePersona(state: AppState, persona: Persona, isDefault: boolea
   };
 }
 
-/** The chats they were picked in go back to the one for all chats, or to the visitor as themselves. */
+/** The chats they were picked in go back to the one for all chats, if there is one. */
 export function removePersona(state: AppState, id: string): AppState {
   return {
     ...state,

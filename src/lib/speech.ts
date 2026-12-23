@@ -9,8 +9,6 @@ import { VOICE_CATALOGUE, type CharacterVoice } from '../data/voices';
 
 /** How a sound reports back while it is made and heard. */
 export interface Listener {
-  /** Bytes of the model fetched so far. Only a first download reports them. */
-  onDownload: (loaded: number, total: number) => void;
   onSound: () => void;
   onEnd: () => void;
 }
@@ -30,7 +28,6 @@ const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
 export const CAN_SPEAK = canRunModel || !!synth;
 
 let model: Promise<PhononTTS> | undefined;
-const downloadListeners = new Set<Listener['onDownload']>();
 
 function loadModel(): Promise<PhononTTS> {
   if (!model) {
@@ -39,10 +36,6 @@ function loadModel(): Promise<PhononTTS> {
         lang: 'en',
         device: 'auto',
         voices: [],
-        onProgress: ({ file, loaded, total, cached }) => {
-          if (file !== 'weights' || cached || !total) return;
-          downloadListeners.forEach((tell) => tell(loaded, total));
-        },
       }),
     );
     // A failed download can be tried again with the next line.
@@ -77,8 +70,7 @@ export function speak(voice: CharacterVoice, text: string, listener: Listener): 
   let stopDevice: (() => void) | undefined;
 
   const read = async () => {
-    downloadListeners.add(listener.onDownload);
-    const tts = await loadModel().finally(() => downloadListeners.delete(listener.onDownload));
+    const tts = await loadModel();
     if (abort.signal.aborted) return;
     if (!tts.voices.includes(voice.id)) {
       await tts.addVoice(voice.id, `${VOICE_CATALOGUE}${voice.file}.safetensors`);

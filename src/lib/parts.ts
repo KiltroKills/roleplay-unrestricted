@@ -155,6 +155,7 @@ export const PARTS: Part[] = [
     isPressed: true,
   }),
   menu('character-edit', 'Edit button of a character row', '.dr-edit', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
+  menu('character-remove', 'Delete button of a character row', '.dr-remove', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Title', '.tt', DIRECT), words('Last line', '.pv', { id: 'last', ...DIRECT }), words('Time', '.ts', { id: 'time', ...DIRECT })], {
     one: 'Chat row',
     likes: [LIKES.menuRows],
@@ -217,7 +218,6 @@ export const PARTS: Part[] = [
   chat('more', 'Three dots beside a message', '.m-more', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   chat('pin-mark', 'Pin beside your name', '.m-pin', [icon('Icon', 'svg.i')]),
   chat('message-menu', 'Menu of a message', '.msg-menu', [box('Box'), words('Words', 'span'), icon('Icons', 'svg.i')], { sizes: 'none' }),
-  chat('voice-wait', 'Voice download line', '.m-wait', [words('Words')]),
   chat('dots', 'Typing dots', '.typing .bubble', [box('Bubble'), box('Dots', 'i', { id: 'dot' })], { sizes: 'text' }),
   chat('media', 'Photos in a chat', '.media', [box('Frame'), picture('Photo', '.blur, .sharp', { id: 'photo' }), words('Words', '.lock b', DIRECT), picture('Heart', '.lock svg.gem', { id: 'heart', ...DIRECT })], { sizes: 'none', isCovered: true }),
   chat('unlock', 'Unlock button', '.lock .get', [box('Button'), words('Words', 'span')], { likes: [LIKES.buttons], isPressed: true }),

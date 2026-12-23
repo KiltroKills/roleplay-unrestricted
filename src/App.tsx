@@ -153,7 +153,7 @@ interface NewChatDetails {
   tagline?: string;
   greetings?: string[];
   places?: ChatPlace[];
-  /** Who the visitor plays as. Empty for themselves, missing when it was not asked. */
+  /** Who the visitor plays as. Missing when it was not asked. */
   personaId?: string;
 }
 
@@ -991,14 +991,15 @@ export function App() {
 
   const handlePickPersona = (personaId: string) => {
     const name = state.personas.find((p) => p.id === personaId)?.name;
+    if (!name) return;
     setPersonaStep('closed');
     if (personaAsk?.for === 'start') {
       personaAsk.start(personaId);
     } else if (personaAsk?.for === 'chat') {
       const { chatId } = personaAsk;
       setState((prev) => ({ ...prev, chats: prev.chats.map((c) => (c.id === chatId ? { ...c, personaId } : c)) }));
-      showBanner(`You play as ${name ?? 'yourself'} here.`);
-    } else if (personaId) {
+      showBanner(`You play as ${name} here.`);
+    } else {
       setState((prev) => ({ ...prev, defaultPersonaId: personaId }));
       showBanner(`${name} is the default for all chats.`);
     }
@@ -1796,6 +1797,7 @@ export function App() {
         onOpenCustomize={handleOpenCustomize}
         onOpenQuickChat={handleNewChat}
         onEditCharacter={handleEditCharacter}
+        onRemoveCharacter={setRemoveCharId}
         onOpenChat={handleOpenChat}
         onArrange={handleArrange}
         onSaveArranged={handleSaveArranged}

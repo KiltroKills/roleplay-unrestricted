@@ -286,7 +286,7 @@ export function ChatView({
   /** The message whose menu is open, and the button it hangs from. */
   const [menu, setMenu] = useState<{ messageId: string; anchor: HTMLElement } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const { heard, isLoading, download, say, stop } = useVoice();
+  const { heard, isLoading, say, stop } = useVoice();
   const msgsRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -638,11 +638,6 @@ export function ChatView({
                       </button>
                     )}
                     {isReady && !isEditing && moreButton(msg, `${ch?.name ?? 'this'}'s`)}
-                    {heard === msg.id && download && (
-                      <p className="m-wait">
-                        One-time voice download: {download.percent}% of {download.megabytes} MB
-                      </p>
-                    )}
                   </div>
                 </div>
               );
