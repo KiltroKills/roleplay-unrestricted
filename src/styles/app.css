@@ -2789,6 +2789,18 @@ svg.gem {
   display: block;
 }
 
+/* A photo of a place keeps its own shape. */
+.char-card.whole {
+  width: auto;
+  max-width: 100%;
+}
+
+.char-card.whole img {
+  position: static;
+  width: auto;
+  max-width: 100%;
+}
+
 .char-card .nm {
   position: absolute;
   left: 0;
@@ -4085,6 +4097,10 @@ svg.gem {
 
 .ec-add b {
   margin-top: 10px;
+}
+
+.ec-body .place-row {
+  margin-bottom: 30px;
 }
 
 .field-textarea.ec-wish {

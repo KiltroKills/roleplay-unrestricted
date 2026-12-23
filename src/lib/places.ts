@@ -1,35 +1,37 @@
 import type { ChatPlace, ChatThread, Theme } from '../types';
+import type { ReadArt } from './art';
 import { addPlacePicture, removeUpload, uploadById } from './uploads';
 
-/** A background in the New chat window. A picture is stored once the chat is made, a video at once. */
-export interface PlaceDraft {
+/** A background in New chat or Edit chat, before it is saved. */
+export interface PlaceDraft extends ChatPlace {
   id: string;
-  name: string;
-  /** The picture, or a still from the video. */
-  src: string;
-  videoId?: string;
-  /** Width over height, so the picture is shown in its own shape. */
-  ratio: number;
 }
 
-export async function ratioOf(src: string): Promise<number> {
+/** Stores a photo for a place on this device, where a video already is. One that no chat gets is deleted after a day. */
+export async function keepPicture({
+  art: { photo, videoId },
+  isKept: isVideoKept,
+}: ReadArt): Promise<{ picture: ChatPlace['picture']; isKept: boolean }> {
   const img = new Image();
-  img.src = src;
+  img.src = photo;
   await img.decode();
-  return img.naturalWidth / img.naturalHeight;
+  const video = videoId ? uploadById(videoId) : undefined;
+  const { upload, isKept } = video ? { upload: video, isKept: isVideoKept } : await addPlacePicture(photo);
+  return { picture: { id: upload.id, tone: upload.tone, ratio: img.naturalWidth / img.naturalHeight }, isKept };
 }
 
-/** Stores the pictures of a new chat on this device. */
-export async function keepPlaces(drafts: PlaceDraft[]): Promise<{ places: ChatPlace[]; isKept: boolean }> {
-  const kept = await Promise.all(
-    drafts.map(async ({ src, videoId }) => {
-      const video = videoId && uploadById(videoId);
-      return video ? { upload: video, isKept: true } : addPlacePicture(src);
-    }),
-  );
+const draftId = (at: number) => `was-${at}`;
+
+/** A chat's places, for changing them in Edit chat. */
+export const draftsOf = (chat: ChatThread): PlaceDraft[] =>
+  (chat.places ?? []).map((p, at) => ({ ...p, id: draftId(at) }));
+
+/** The places as a chat keeps them. It stays where it was at, unless that place is gone. */
+export function placesOf(drafts: PlaceDraft[], wasAt = 0): Pick<ChatThread, 'places' | 'placeAt'> {
+  const at = drafts.findIndex((d) => d.id === draftId(wasAt));
   return {
-    places: kept.map(({ upload: { id, tone } }, i) => ({ name: drafts[i].name.trim(), picture: { id, tone } })),
-    isKept: kept.every((k) => k.isKept),
+    places: drafts.length > 0 ? drafts.map(({ name, picture }) => ({ name: name.trim(), picture })) : undefined,
+    placeAt: at > 0 ? at : undefined,
   };
 }
 
@@ -46,12 +48,12 @@ export function placeOf(chat: ChatThread | null): ChatPlace | undefined {
 }
 
 /** The look with this place as the background, in full. */
-export function wearPlace(look: Theme, { picture }: ChatPlace): Theme {
-  const kind = uploadById(picture.id)?.kind ?? 'image';
+export function wearPlace(look: Theme, { picture: { id, tone } }: ChatPlace): Theme {
+  const kind = uploadById(id)?.kind ?? 'image';
   return {
     ...look,
     backgroundImage: undefined,
-    looks: { ...look.looks, background: { fill: { kind, ...picture } } },
+    looks: { ...look.looks, background: { fill: { kind, id, tone } } },
   };
 }
 

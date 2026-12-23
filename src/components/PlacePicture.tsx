@@ -11,9 +11,9 @@ interface PlacePictureProps {
   title: string;
   isDesktop: boolean;
   gems: number;
-  /** While closed, a file dropped on the backgrounds of New chat goes to the one it lands on, or a new one. */
+  /** While closed, a file dropped on the backgrounds of New chat or Edit chat goes to the one it lands on, or a new one. */
   takesDrops: boolean;
-  onDropOn: (draftId?: string) => void;
+  onDropOn: (id?: string) => void;
   onStepChange: (step: PhotoStep) => void;
   onNeedGems: () => void;
   onPay: (cost: number) => void;
