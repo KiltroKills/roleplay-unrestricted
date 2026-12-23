@@ -126,7 +126,7 @@ interface ChatPlacesSheetProps extends Omit<SheetProps, 'onChange'> {
   onChangePlaces: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
 }
 
-/** What a right click opens in a chat with backgrounds of its own: all of them, over the options of the open one. */
+/** What a right click opens in a chat: all of its own backgrounds, over the options of the open one. */
 export function ChatPlacesSheet({
   edit,
   draft,
