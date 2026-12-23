@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, ChatThread, HomePage } from '../types';
 import { Icon } from './Icons';
-import { getImageDims } from '../data/assets';
+import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { plainName, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
@@ -152,11 +152,10 @@ export function EditChatSheet({
 
           <ul className="ec-cast" aria-label="Characters">
             {characters.map((ch) => {
-              const dims = getImageDims(ch.photo);
               return (
                 <li key={ch.id}>
                   <div className="ec-pic">
-                    <img src={ch.photo} alt="" width={dims.width} height={dims.height} decoding="async" />
+                    <Portrait photo={ch.photo} videoId={ch.videoId} />
                     <button
                       type="button"
                       className="char-remove"

@@ -279,7 +279,7 @@ export function AppDialogs({
           aria-labelledby="priv-title"
         >
           <h3 id="priv-title">Privacy</h3>
-          <p>Your chats and uploaded photos stay on this device.</p>
+          <p>Your chats, photos and videos stay on this device.</p>
           <div className="al-btns single">
             <button type="button" className="strong" onClick={onCloseSettingsModal}>
               Done

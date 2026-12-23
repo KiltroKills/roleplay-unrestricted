@@ -13,6 +13,7 @@ import { Icon } from './Icons';
 import { fontStack, getFont } from '../data/fonts';
 import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
+import { pickMedia } from '../lib/fileDrop';
 import { CHAT_PARTS, fillCss, firstGradient, levelOf, LOOK_PARTS, lookVars, optionOf, PARTS } from '../lib/looks';
 import { resolveColors } from '../lib/theme';
 import { addUpload, findUpload, MAX_VIDEO_MB, removeUpload, useUploads, type Upload } from '../lib/uploads';
@@ -53,6 +54,9 @@ const LEADS: LookPart[] = ['cards', 'buttons'];
 
 const SHAPE_CORNERS: Record<string, number> = { square: 0, soft: 4, pill: 9 };
 
+/** Takes files that were dropped on the page. Empty while the rows have no place for one. */
+export type DropPlace = RefObject<((files: File[]) => void) | null>;
+
 interface ColourRowsProps {
   /** The rows to show, in order. */
   parts?: LookPart[];
@@ -63,6 +67,8 @@ interface ColourRowsProps {
   silhouette: SilhouetteId;
   /** Goes up when the dialog closes, so a slow file cannot land in the next visit. */
   visit: RefObject<number>;
+  /** Filled in here, for the dialog to hand dropped files to. */
+  dropPlace: DropPlace;
   openPart: LookPart | null;
   /** Left out when one part is all there is, which then stays open. */
   onOpenPart?: (part: LookPart | null) => void;
@@ -84,6 +90,7 @@ export function ColourRows({
   character,
   silhouette,
   visit,
+  dropPlace,
   openPart,
   onOpenPart,
   only,
@@ -177,11 +184,13 @@ export function ColourRows({
     (kind === 'image' ? imageInput : videoInput).current?.click();
   };
 
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>, kind: 'image' | 'video') => {
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>, kind: 'image' | 'video') => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
-    const part = target.current;
+    if (file) void takeFile(target.current, kind, file);
+  };
+
+  const takeFile = async (part: LookPart, kind: 'image' | 'video', file: File) => {
     const thisVisit = visit.current;
     if (!file.type.startsWith(`${kind}/`)) {
       setProblem(kind === 'image' ? 'That is not an image. Try a JPG or PNG.' : 'That is not a video. Try an MP4.');
@@ -208,6 +217,24 @@ export function ColourRows({
       setBusyPart(null);
     }
   };
+
+  // A dropped file goes to the open part, once that is on Image or Video. Alone, it takes one at any time.
+  useEffect(() => {
+    const isFile = !!openPart && ['image', 'video'].includes(kinds[openPart] ?? kindOf(openPart));
+    dropPlace.current =
+      openPart && (only || isFile)
+        ? (files) => {
+            if (busyPart) return;
+            const file = pickMedia(files);
+            const kind = file.type.startsWith('video/') ? 'video' : 'image';
+            handleKind(openPart, kind);
+            void takeFile(openPart, kind, file);
+          }
+        : null;
+    return () => {
+      dropPlace.current = null;
+    };
+  });
 
   const isSavedLook = (id: string) =>
     kept.some(({ looks }) =>
@@ -257,7 +284,7 @@ export function ColourRows({
     const isBox = CHAT_PARTS.includes(part);
     const hasRim = isBox && ['line', 'glow'].includes(optionOf(part, look, 'edge'));
     const isFile = kind === 'image' || kind === 'video';
-    const files = uploads.filter((u) => u.kind === kind);
+    const files = uploads.filter((u) => u.kind === kind && !u.isCharacter);
 
     const strip = isFile && (
       <UploadStrip
