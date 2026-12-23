@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { HomePage } from '../types';
 import { Icon } from './Icons';
 import { cn } from '../lib/cn';
+import { useTabDrag } from '../lib/tabDrag';
 
 interface PageTabsProps {
   pages: HomePage[];
@@ -12,11 +13,14 @@ interface PageTabsProps {
   onSelect: (pageId: string) => void;
   onEdit: (pageId: string) => void;
   onNew: () => void;
+  /** The pages in their new order, and the one that was moved. */
+  onReorder: (order: string[], movedId: string) => void;
 }
 
-/** A tab for each page. A tile dropped on one moves to that page. */
-export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew }: PageTabsProps) {
+/** A tab for each page, which can be dragged along the row. A tile dropped on one moves to that page. */
+export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew, onReorder }: PageTabsProps) {
   const listRef = useRef<HTMLElement>(null);
+  const { held, shiftOf, handlers } = useTabDrag({ row: listRef, ids: pages.map((p) => p.id), onReorder });
 
   // The row scrolls sideways, so the open page is brought into view.
   useEffect(() => {
@@ -24,11 +28,17 @@ export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew }: Pa
   }, [pageId, pages.length]);
 
   return (
-    <nav ref={listRef} className="home-pages" aria-label="Pages">
-      {pages.map(({ id, name }) => {
+    <nav ref={listRef} className={cn('home-pages', held >= 0 && 'dragging')} aria-label="Pages" {...handlers}>
+      {pages.map(({ id, name }, i) => {
         const isOpen = id === pageId;
+        const shift = shiftOf(i);
         return (
-          <div key={id} className={cn('pg', isOpen && 'on', dropTab === id && 'drop')} data-tab={id}>
+          <div
+            key={id}
+            className={cn('pg', isOpen && 'on', dropTab === id && 'drop', held === i && 'held')}
+            style={shift ? { translate: `${shift}px 0px` } : undefined}
+            data-tab={id}
+          >
             <button
               type="button"
               className="pg-name"

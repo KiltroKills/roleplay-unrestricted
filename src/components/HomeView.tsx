@@ -118,6 +118,8 @@ interface HomeViewProps {
   onNewPage: () => void;
   /** The open page's tiles in their new order, and the one that was moved. */
   onReorder: (order: string[], movedId: string) => void;
+  /** The same for the pages. */
+  onReorderPages: (order: string[], movedId: string) => void;
   onMoveTile: (tileId: string, pageId: string) => void;
 }
 
@@ -142,6 +144,7 @@ export function HomeView({
   onEditPage,
   onNewPage,
   onReorder,
+  onReorderPages,
   onMoveTile,
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
@@ -375,7 +378,7 @@ export function HomeView({
   return (
     <section
       className={cn('home-layer', behind && 'behind', pushed && 'pushed')}
-      aria-label={pages.find((p) => p.id === pageId)?.name}
+      aria-label={pages.find((p) => p.id === pageId)?.name ?? 'Home'}
       data-slot="home-view"
       inert={behind}
     >
@@ -425,6 +428,7 @@ export function HomeView({
           onSelect={onSelectPage}
           onEdit={onEditPage}
           onNew={onNewPage}
+          onReorder={onReorderPages}
         />
 
         {/* Portrait Grid */}

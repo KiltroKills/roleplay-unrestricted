@@ -704,6 +704,7 @@ svg.gem {
 /* Home and the pages beside it, in one row that scrolls sideways */
 
 .home-pages {
+  position: relative;
   display: flex;
   gap: 6px;
   margin-bottom: 10px;
@@ -734,6 +735,13 @@ svg.gem {
   transition: background-color 120ms var(--ease-standard);
 }
 
+/* A long press lifts a tab, so it must not select its name. */
+.pg {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .pg:hover {
   background: color-mix(in srgb, var(--surface), var(--card-text) 8%);
 }
@@ -747,6 +755,7 @@ svg.gem {
 .pg.new {
   position: sticky;
   right: 0;
+  z-index: 2;
   background: var(--bg);
   color: var(--text);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
@@ -766,6 +775,22 @@ svg.gem {
 .pg.drop {
   background: color-mix(in srgb, var(--surface), var(--card-text) 26%);
   box-shadow: inset 0 0 0 2px var(--card-text);
+}
+
+.home-pages.dragging,
+.home-pages.dragging button {
+  cursor: grabbing;
+}
+
+.home-pages.dragging .pg {
+  transition: translate 160ms var(--ease-standard);
+}
+
+.home-pages.dragging .pg.held {
+  position: relative;
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 45%, transparent);
+  transition: none;
 }
 
 .pg-name {
@@ -3811,6 +3836,14 @@ svg.gem {
   margin-bottom: 14px;
 }
 
+.page-note {
+  margin: 0 0 12px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(19px * var(--text-scale));
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
 /* Edit chat */
 
 .ec-pages {
@@ -6137,6 +6170,7 @@ svg.gem {
   }
 
   .cz-items.dragging .cz-item:not(.held),
+  .home-pages.dragging .pg,
   .home-scroll.dragging .home-grid .tile,
   .home-scroll.dragging .home-grid .tile.held {
     transition: none;
