@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { ChatBit, HideableMenuItem, LookPart, SavedLook, TabId, Theme } from '../types';
+import type { ChatBit, HideableMenuItem, LookPart, MenuPart, SavedLook, TabId, Theme } from '../types';
 import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
 import { contrast, inkOn, mix } from './color';
 import { CHAT_PARTS, cleanLooks, fillCss, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
@@ -48,6 +48,12 @@ export const START_SIZE = {
 const CHAT_BITS: ChatBit[] = ['faces', 'edit'];
 
 export const DEFAULT_MENU_ORDER: HideableMenuItem[] = ['home', 'chat', 'profile', 'shop', 'settings', 'search'];
+/** What stands above and below those. */
+const MENU_TOP: MenuPart[] = ['logo', 'create', 'customize'];
+const MENU_LISTS: MenuPart[] = ['characters', 'chats'];
+const MENU_PARTS: MenuPart[] = [...MENU_TOP, ...DEFAULT_MENU_ORDER, ...MENU_LISTS];
+/** On phones the bar at the bottom has the other pages, and Create is New chat. */
+const DRAWER_PARTS: MenuPart[] = ['search', 'home', 'create', 'customize', ...MENU_LISTS];
 
 /** Names the first version saved, before the fonts had a list of their own. */
 const RENAMED_FONTS: Record<string, FontId> = { serif: 'merriweather', mono: 'geist-mono' };
@@ -96,20 +102,32 @@ function isTextNeeded(theme: Theme): boolean {
 
 /* ---------- Applying it ---------- */
 
+/** Every part of the menu, from the top. */
+export const getMenuParts = (theme: Theme): MenuPart[] => theme.menuOrder ?? MENU_PARTS;
+export const getDrawerParts = (theme: Theme): MenuPart[] => theme.drawerOrder ?? DRAWER_PARTS;
+
+const isMenuItem = (id: MenuPart): id is HideableMenuItem => (DEFAULT_MENU_ORDER as MenuPart[]).includes(id);
+export const isPage = (id: MenuPart): id is TabId => isMenuItem(id) && id !== 'search';
+
+/** The pages and the search box, without what stands around them. */
 export function getMenuOrder(theme: Theme): HideableMenuItem[] {
-  return theme.menuOrder ?? DEFAULT_MENU_ORDER;
+  return getMenuParts(theme).filter(isMenuItem);
 }
 
-const isPage = (id: HideableMenuItem): id is TabId => id !== 'search';
+/** What is dragged into place in the menu itself. */
+export type Arrangement = Pick<Theme, 'menuOrder' | 'drawerOrder' | 'characterOrder' | 'chatOrder'>;
 
-/** The menu's pages, before and after the search box. */
-export function getMenuPages(theme: Theme): { above: TabId[]; below: TabId[] } {
-  const shown = getMenuOrder(theme).filter((id) => !isMenuItemHidden(theme, id));
-  const at = shown.indexOf('search');
-  return at < 0
-    ? { above: shown.filter(isPage), below: [] }
-    : { above: shown.slice(0, at).filter(isPage), below: shown.slice(at).filter(isPage) };
-}
+/** Keys that are missing are there as undefined, so that spreading it takes them off. */
+export const arrangementOf = ({ menuOrder, drawerOrder, characterOrder, chatOrder }: Theme): Arrangement => ({
+  menuOrder,
+  drawerOrder,
+  characterOrder,
+  chatOrder,
+});
+
+/** The visitor's own characters and chats. They are no part of a look that is kept or put on. */
+export const listsOf = ({ characterOrder, chatOrder }: Theme): Theme => ({ characterOrder, chatOrder });
+export const withoutLists = (theme: Theme): Theme => cleanTheme({ ...theme, ...listsOf({}) });
 
 /** The pages in the visitor's own order. Nothing until one of them is moved. */
 export function getOwnPageOrder(theme: Theme): TabId[] | undefined {
@@ -225,7 +243,7 @@ const SECTION_KEYS: Record<ThemeSection, (keyof Theme)[]> = {
   colours: ['backgroundImage'],
   layout: ['tileSize', 'tileCorners', 'tileSpacing', 'menuWidth', 'menuSide'],
   text: ['textSize', 'tileNameSize', 'font', 'boldText', 'hideTileNames'],
-  menu: ['menuOrder', 'hiddenMenu'],
+  menu: ['menuOrder', 'drawerOrder', 'characterOrder', 'chatOrder', 'hiddenMenu'],
   chat: ['messageSize', 'messageWidth', 'messageGap', 'faceSize', 'faceShape', 'hiddenChat'],
 };
 const SECTIONS = Object.keys(SECTION_KEYS) as ThemeSection[];
@@ -267,6 +285,25 @@ export function cleanSavedLooks(raw: unknown): SavedLook[] {
 export function isSameTheme(a: Theme, b: Theme): boolean {
   // cleanTheme writes its keys in a fixed order, so the text form can be compared.
   return JSON.stringify(cleanTheme(a)) === JSON.stringify(cleanTheme(b));
+}
+
+/** A saved order with every part in it once. Nothing when that is the usual one. */
+function cleanParts(raw: unknown, usual: MenuPart[]): MenuPart[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const known = usual.filter((id) => raw.includes(id)).sort((a, b) => raw.indexOf(a) - raw.indexOf(b));
+  const missing = usual.filter((id) => !known.includes(id));
+  // The first orders had only the pages and the search box in them.
+  const isTop = (id: MenuPart) => MENU_TOP.includes(id);
+  const order = [...missing.filter(isTop), ...known, ...missing.filter((id) => !isTop(id))];
+  return order.some((id, i) => id !== usual[i]) ? order : undefined;
+}
+
+/** Customize once kept to itself that it came before Create. */
+function withCustomizeMoved(raw: Record<string, unknown>): unknown {
+  const own = raw.own as Record<string, { order?: unknown } | undefined> | undefined;
+  if (own?.['customize|all|box|normal']?.order !== -1) return raw.menuOrder;
+  const rest = Array.isArray(raw.menuOrder) ? raw.menuOrder : DEFAULT_MENU_ORDER;
+  return rest.includes('create') ? rest : ['logo', 'customize', 'create', ...rest];
 }
 
 /**
@@ -316,12 +353,13 @@ export function cleanTheme(input: unknown, isShared = false): Theme {
   if (raw.boldText === true) out.boldText = true;
   if (raw.hideTileNames === true) out.hideTileNames = true;
 
-  if (Array.isArray(raw.menuOrder)) {
-    const known = raw.menuOrder.filter((id, i, all): id is HideableMenuItem =>
-      DEFAULT_MENU_ORDER.includes(id) && all.indexOf(id) === i,
-    );
-    const order = [...known, ...DEFAULT_MENU_ORDER.filter((id) => !known.includes(id))];
-    if (order.some((id, i) => id !== DEFAULT_MENU_ORDER[i])) out.menuOrder = order;
+  const menuOrder = cleanParts(withCustomizeMoved(raw), MENU_PARTS);
+  if (menuOrder) out.menuOrder = menuOrder;
+  const drawerOrder = cleanParts(raw.drawerOrder, DRAWER_PARTS);
+  if (drawerOrder) out.drawerOrder = drawerOrder;
+  for (const key of ['characterOrder', 'chatOrder'] as const) {
+    const ids = raw[key];
+    if (Array.isArray(ids) && ids.length > 0) out[key] = [...new Set(ids.filter((id) => typeof id === 'string'))];
   }
   if (Array.isArray(raw.hiddenMenu)) {
     const list = raw.hiddenMenu;

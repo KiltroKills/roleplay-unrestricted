@@ -1,29 +1,48 @@
-import { useState } from 'react';
-import type { Character, ChatThread, TabId, Theme } from '../types';
+import { useRef, useState, type ReactNode } from 'react';
+import type { Character, ChatThread, MenuPart, TabId, Theme } from '../types';
 import { Icon } from './Icons';
 import { ChatFaces, Face } from './Portrait';
 import { Says } from './Says';
 import { SearchField } from './SearchField';
+import { mergeOrder } from '../lib/arrange';
+import { splitByDay } from '../lib/chats';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
+import { inList, useMenuDrag } from '../lib/menuDrag';
+import { isPartHidden } from '../lib/own';
 import { characterMatches, chatMatches } from '../lib/search';
-import { getMenuPages, isCustomizeKept, isMenuItemHidden } from '../lib/theme';
-import { formatWhen, isSameDay, useNow } from '../lib/time';
+import {
+  getDrawerParts,
+  getMenuParts,
+  isCustomizeKept,
+  isMenuItemHidden,
+  isPage,
+  type Arrangement,
+} from '../lib/theme';
+import { formatWhen, useNow } from '../lib/time';
 
 interface SidebarProps {
   open: boolean;
+  isDesktop: boolean;
   activeTab: TabId;
   activeChatId: string | null;
   characters: Character[];
   charactersById: Record<string, Character>;
   chats: ChatThread[];
   theme: Theme;
+  /** Something was dragged to another place, and that is not saved yet. */
+  isArranged: boolean;
+  canArrange: boolean;
   onCloseDrawer: () => void;
   onSelectTab: (tab: TabId) => void;
   onOpenCreate: () => void;
   onOpenCustomize: () => void;
   onOpenQuickChat: (characterId: string) => void;
   onOpenChat: (chatId: string) => void;
+  /** `note` says what moved where. */
+  onArrange: (what: keyof Arrangement, order: string[], note: string) => void;
+  onSaveArranged: () => void;
+  onResetArranged: () => void;
 }
 
 export const MENU_ITEMS: Record<TabId, { label: string; icon: string }> = {
@@ -34,20 +53,37 @@ export const MENU_ITEMS: Record<TabId, { label: string; icon: string }> = {
   settings: { label: 'Settings', icon: 'gear' },
 };
 
+/** The rest of the menu's parts, for saying which one moved. */
+const PART_NAMES: Record<Exclude<MenuPart, TabId>, string> = {
+  logo: 'Logo',
+  create: 'Create',
+  customize: 'Customize',
+  search: 'Search chats',
+  characters: 'Characters',
+  chats: 'Chats',
+};
+const nameOfPart = (id: MenuPart) => (isPage(id) ? MENU_ITEMS[id].label : PART_NAMES[id]);
+
 export function Sidebar({
   open,
+  isDesktop,
   activeTab,
   activeChatId,
   characters,
   charactersById,
   chats,
   theme,
+  isArranged,
+  canArrange,
   onCloseDrawer,
   onSelectTab,
   onOpenCreate,
   onOpenCustomize,
   onOpenQuickChat,
   onOpenChat,
+  onArrange,
+  onSaveArranged,
+  onResetArranged,
 }: SidebarProps) {
   const [query, setQuery] = useState('');
   const showSearch = !isMenuItemHidden(theme, 'search');
@@ -56,11 +92,37 @@ export function Sidebar({
   const filteredChars = q ? characters.filter((c) => characterMatches(c, q)) : characters;
 
   const now = useNow();
-  const foundChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
-  const todayChats = foundChats.filter((c) => isSameDay(c.updatedAt, now));
-  const earlierChats = foundChats.filter((c) => !isSameDay(c.updatedAt, now));
+  const foundChats = q ? chats.filter((c) => chatMatches(c, Object.values(charactersById), q)) : chats;
+  const { today, earlier } = splitByDay(foundChats, now);
 
-  const pages = getMenuPages(theme);
+  const parts = isDesktop ? getMenuParts(theme) : getDrawerParts(theme);
+
+  const rootRef = useRef<HTMLElement>(null);
+  const { remember, handlers } = useMenuDrag({
+    root: rootRef,
+    isOn: canArrange,
+    onMove: (list, order, movedId) => {
+      const place = `is now ${order.indexOf(movedId) + 1} of ${order.length}.`;
+      // Only what is on show was dragged about. Anything hidden keeps its place.
+      if (list === 'menu') {
+        const next = mergeOrder(parts, order as MenuPart[]);
+        onArrange(isDesktop ? 'menuOrder' : 'drawerOrder', next, `${nameOfPart(movedId as MenuPart)} ${place}`);
+      } else if (list === 'characters' || list === 'pinned') {
+        const ids = characters.map((c) => c.id);
+        onArrange('characterOrder', mergeOrder(ids, order), `${charactersById[movedId]?.name} ${place}`);
+      } else {
+        const ids = chats.map((c) => c.id);
+        onArrange('chatOrder', mergeOrder(ids, order), `${chats.find((c) => c.id === movedId)?.title} ${place}`);
+      }
+    },
+  });
+  /** Save and Reset go away with the click, and the focus with them. */
+  const finish = (act: () => void) => {
+    remember();
+    act();
+    rootRef.current?.focus({ preventScroll: true });
+  };
+
   const renderPage = (id: TabId) => {
     const item = MENU_ITEMS[id];
     const isActive = !activeChatId && activeTab === id;
@@ -71,6 +133,7 @@ export function Sidebar({
         className={cn('dr-row', isActive && 'on')}
         aria-current={isActive ? 'page' : undefined}
         data-own={id}
+        {...inList('menu', id)}
         onClick={() => onSelectTab(id)}
       >
         <Icon name={item.icon} part="rows" own={id} />
@@ -91,7 +154,7 @@ export function Sidebar({
     </div>
   );
 
-  const renderChatRow = (chat: ChatThread) => {
+  const renderChatRow = (chat: ChatThread, list: 'today' | 'earlier') => {
     const isActive = activeChatId === chat.id;
     const { speaker, rest } = splitPreviewSpeaker(chat.preview);
     return (
@@ -101,6 +164,7 @@ export function Sidebar({
         className={cn('dr-chat', isActive && 'active')}
         aria-current={isActive ? 'page' : undefined}
         data-own={chat.id}
+        {...inList(list, chat.id)}
         onClick={() => {
           onOpenChat(chat.id);
           onCloseDrawer();
@@ -121,136 +185,105 @@ export function Sidebar({
     );
   };
 
-  return (
-    <>
-      <div
-        className={cn('drawer-backdrop', open && 'open')}
-        aria-hidden="true"
-        onClick={onCloseDrawer}
-      />
-      <aside
-        className={cn('sidebar', open && 'open')}
-        aria-label="Sidebar navigation and chats"
-        data-slot="sidebar"
-      >
-        {/* Desktop top wordmark + Create and Customize buttons */}
-        <div className="sb-top">
-          <button
-            type="button"
-            className="wordmark-btn"
-            onClick={() => onSelectTab('home')}
-          >
+  /** One of the buttons at the top, or the logo. */
+  const block = (id: MenuPart, isHidden: boolean, button: ReactNode) => (
+    <div key={id} className={cn('sb-part', isHidden && 'off')} {...inList('menu', id)}>
+      {button}
+    </div>
+  );
+
+  /** The drawer on phones has these as rows. */
+  const drawerRow = (id: MenuPart, own: string, icon: string, words: string, onClick: () => void) => (
+    <button
+      key={id}
+      type="button"
+      className="dr-row sb-mobile-only"
+      aria-haspopup={id === 'customize' ? 'dialog' : undefined}
+      data-own={own}
+      data-keep={id === 'customize' ? '' : undefined}
+      {...inList('menu', id)}
+      onClick={() => {
+        onCloseDrawer();
+        onClick();
+      }}
+    >
+      <Icon name={icon} part="rows" own={own} />
+      <span>
+        <Says part="rows" own={own}>
+          {words}
+        </Says>
+      </span>
+    </button>
+  );
+
+  const renderPart = (id: Exclude<MenuPart, TabId>) => {
+    switch (id) {
+      case 'logo':
+        return block(
+          id,
+          false,
+          <button type="button" className="wordmark-btn" onClick={() => onSelectTab('home')}>
             <span className="wordmark">
               <Says part="logo">(anycharacter.ai)</Says>
             </span>
-          </button>
-          <div className="sb-actions">
-            <button
-              type="button"
-              className="sb-create"
-              onClick={onOpenCreate}
-            >
-              <Icon name="plus" part="create" />
-              <span>
-                <Says part="create">Create</Says>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="sb-customize"
-              aria-haspopup="dialog"
-              data-keep={isCustomizeKept(theme) ? '' : undefined}
-              onClick={onOpenCustomize}
-            >
-              <Icon name="sliders" part="customize" />
-              <span>
-                <Says part="customize">Customize</Says>
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Desktop navigation links, around the search box */}
-        {pages.above.length > 0 && (
-          <nav className="sb-nav-desk" aria-label="Main">
-            {pages.above.map(renderPage)}
-          </nav>
-        )}
-
-        {/* Search chats */}
-        {showSearch && (
-          <SearchField label="Search chats" part="menu-search" value={query} onChange={setQuery} />
-        )}
-
-        {pages.below.length > 0 && (
-          <nav className="sb-nav-desk below" aria-label={pages.above.length > 0 ? 'More' : 'Main'}>
-            {pages.below.map(renderPage)}
-          </nav>
-        )}
-
-        {/* Mobile drawer quick rows */}
-        <button
-          type="button"
-          className="dr-row sb-mobile-only"
-          data-own="home"
-          onClick={() => {
-            onSelectTab('home');
-            onCloseDrawer();
-          }}
-        >
-          <Icon name="house" part="rows" own="home" />
-          <span>
-            <Says part="rows" own="home">
-              Home
-            </Says>
-          </span>
-        </button>
-        <button
-          type="button"
-          className="dr-row sb-mobile-only"
-          data-own="new-chat"
-          onClick={() => {
-            onCloseDrawer();
-            onOpenCreate();
-          }}
-        >
-          <Icon name="square-pen" part="rows" own="new-chat" />
-          <span>
-            <Says part="rows" own="new-chat">
-              New chat
-            </Says>
-          </span>
-        </button>
-        <button
-          type="button"
-          className="dr-row sb-mobile-only"
-          aria-haspopup="dialog"
-          data-own="customize"
-          data-keep=""
-          onClick={() => {
-            onCloseDrawer();
-            onOpenCustomize();
-          }}
-        >
-          <Icon name="sliders" part="rows" own="customize" />
-          <span>
-            <Says part="rows" own="customize">
-              Customize
-            </Says>
-          </span>
-        </button>
-
-        {/* Characters list */}
-        {filteredChars.length > 0 && (
-          <>
-            {title('Characters')}
-            {filteredChars.map((ch) => {
-              return (
+          </button>,
+        );
+      case 'create':
+        if (!isDesktop) return drawerRow(id, 'new-chat', 'square-pen', 'New chat', onOpenCreate);
+        return block(
+          id,
+          isPartHidden(theme, 'create'),
+          <button type="button" className="sb-create" onClick={onOpenCreate}>
+            <Icon name="plus" part="create" />
+            <span>
+              <Says part="create">Create</Says>
+            </span>
+          </button>,
+        );
+      case 'customize':
+        if (!isDesktop) return drawerRow(id, 'customize', 'sliders', 'Customize', onOpenCustomize);
+        return block(
+          id,
+          isPartHidden(theme, 'customize') && !isCustomizeKept(theme),
+          <button
+            type="button"
+            className="sb-customize"
+            aria-haspopup="dialog"
+            data-keep={isCustomizeKept(theme) ? '' : undefined}
+            onClick={onOpenCustomize}
+          >
+            <Icon name="sliders" part="customize" />
+            <span>
+              <Says part="customize">Customize</Says>
+            </span>
+          </button>,
+        );
+      case 'search':
+        return (
+          showSearch && (
+            <SearchField
+              key={id}
+              label="Search chats"
+              part="menu-search"
+              value={query}
+              onChange={setQuery}
+              {...inList('menu', id)}
+            />
+          )
+        );
+      case 'characters':
+        return (
+          filteredChars.length > 0 && (
+            <div key={id} className="sb-list" {...inList('menu', id)}>
+              {title('Characters')}
+              {filteredChars.map((ch) => (
                 <button
                   key={ch.id}
                   type="button"
                   className="dr-row"
                   data-own={ch.id}
+                  // Pinned ones stay in front, so each moves only among its own kind.
+                  {...inList(ch.pinned ? 'pinned' : 'characters', ch.id)}
                   onClick={() => {
                     onCloseDrawer();
                     onOpenQuickChat(ch.id);
@@ -262,32 +295,86 @@ export function Sidebar({
                     <Icon name="square-pen" part="character-rows" />
                   </span>
                 </button>
-              );
-            })}
-          </>
-        )}
+              ))}
+            </div>
+          )
+        );
+      case 'chats':
+        return (
+          foundChats.length > 0 && (
+            <div key={id} className="sb-list" {...inList('menu', id)}>
+              {today.length > 0 && title('Today')}
+              {today.map((chat) => renderChatRow(chat, 'today'))}
+              {earlier.length > 0 && title('Earlier')}
+              {earlier.map((chat) => renderChatRow(chat, 'earlier'))}
+            </div>
+          )
+        );
+    }
+  };
 
-        {/* Today chats */}
-        {todayChats.length > 0 && (
-          <>
-            {title('Today')}
-            {todayChats.map(renderChatRow)}
-          </>
-        )}
+  /** All parts from the top. Pages next to each other are links of one group. */
+  const renderParts = () => {
+    const shown: ReactNode[] = [];
+    let pages: TabId[] = [];
+    let groups = 0;
+    const endGroup = () => {
+      if (pages.length === 0) return;
+      shown.push(
+        <nav key={`pages-${groups}`} className="sb-nav-desk" aria-label={['Main', 'More'][groups] ?? `More ${groups}`}>
+          {pages.map(renderPage)}
+        </nav>,
+      );
+      groups += 1;
+      pages = [];
+    };
+    for (const id of parts) {
+      if (!isPage(id)) {
+        endGroup();
+        shown.push(renderPart(id));
+      } else if (!isDesktop) {
+        shown.push(drawerRow(id, 'home', 'house', 'Home', () => onSelectTab('home')));
+      } else if (!isMenuItemHidden(theme, id)) {
+        pages.push(id);
+      }
+    }
+    endGroup();
+    return shown;
+  };
 
-        {/* Earlier chats */}
-        {earlierChats.length > 0 && (
-          <>
-            {title('Earlier')}
-            {earlierChats.map(renderChatRow)}
-          </>
-        )}
+  return (
+    <>
+      <div
+        className={cn('drawer-backdrop', open && 'open')}
+        aria-hidden="true"
+        onClick={onCloseDrawer}
+      />
+      <aside
+        ref={rootRef}
+        className={cn('sidebar', open && 'open', isArranged && 'arranged')}
+        aria-label="Sidebar navigation and chats"
+        data-slot="sidebar"
+        tabIndex={-1}
+        {...handlers}
+      >
+        {renderParts()}
 
-        {q && todayChats.length === 0 && earlierChats.length === 0 && filteredChars.length === 0 && (
+        {q && foundChats.length === 0 && filteredChars.length === 0 && (
           <div className="empty-state">
             <p>No chats match your search.</p>
             <button type="button" className="empty-action" onClick={() => setQuery('')}>
               Clear search
+            </button>
+          </div>
+        )}
+
+        {isArranged && (
+          <div className="sb-keep" role="group" aria-label="New order" data-slot="menu-keep">
+            <button type="button" className="btn-primary" onClick={() => finish(onSaveArranged)}>
+              Save
+            </button>
+            <button type="button" className="sb-reset" onClick={() => finish(onResetArranged)}>
+              Reset
             </button>
           </div>
         )}

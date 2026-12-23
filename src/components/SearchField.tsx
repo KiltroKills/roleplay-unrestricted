@@ -1,9 +1,9 @@
-import { useRef } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { Icon } from './Icons';
 import { useSays } from './Says';
 import { cn } from '../lib/cn';
 
-interface SearchFieldProps {
+interface SearchFieldProps extends Omit<ComponentProps<'label'>, 'onChange'> {
   /** What it looks through, also shown while it is empty. */
   label: string;
   value: string;
@@ -13,17 +13,16 @@ interface SearchFieldProps {
   own?: string;
   /** The large one on Home. */
   isMain?: boolean;
-  className?: string;
   onChange: (value: string) => void;
 }
 
 /** The search box above a list. */
-export function SearchField({ label, value, part = '', own, isMain, className, onChange }: SearchFieldProps) {
+export function SearchField({ label, value, part = '', own, isMain, className, onChange, ...rest }: SearchFieldProps) {
   const hint = useSays(part, label, own);
   const look = isMain ? 'search' : 'dr-search';
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <label className={cn(look, className)} data-own={own}>
+    <label className={cn(look, className)} data-own={own} {...rest}>
       <Icon name="search" part={part || undefined} own={own} />
       <span className="sr-only">{label}</span>
       <input

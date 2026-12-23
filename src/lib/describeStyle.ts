@@ -383,6 +383,9 @@ const PART_NAMES: Partial<Record<keyof Theme, string>> = {
   boldText: 'text weight',
   hideTileNames: 'tile names',
   menuOrder: 'menu order',
+  drawerOrder: 'menu order',
+  characterOrder: 'character order',
+  chatOrder: 'chat order',
   hiddenMenu: 'menu items',
 };
 

@@ -8,6 +8,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
+import { moveItem } from './arrange';
 import { DRAG_START, HOLD_MS, HOLD_SLACK, QUIET_MS } from './tileDrag';
 
 /** The strip at each end of the row that scrolls it, and its speed per frame. */
@@ -63,10 +64,8 @@ export function useTabDrag(options: TabDragOptions) {
     seen.current = new Map(tabs().map((tab) => [tab.dataset.tab ?? '', tab.getBoundingClientRect().left]));
     setDrag(null);
     if (from === to) return;
-    const order = [...now.current.ids];
-    const [moved] = order.splice(from, 1);
-    order.splice(to, 0, moved);
-    now.current.onReorder(order, moved);
+    const { ids, onReorder } = now.current;
+    onReorder(moveItem(ids, from, to), ids[from]);
   };
 
   useLayoutEffect(() => {

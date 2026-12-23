@@ -4,7 +4,7 @@ import { Portrait } from './Portrait';
 import { cn } from '../lib/cn';
 import { pickMedia, useFileDrop } from '../lib/fileDrop';
 import { gradientCss } from '../lib/looks';
-import type { PlaceDraft } from '../lib/places';
+import { startOf, withStart, type PlaceDraft } from '../lib/places';
 import { findUpload } from '../lib/uploads';
 
 interface PlaceRowProps {
@@ -20,9 +20,10 @@ interface PlaceRowProps {
   onChange: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
 }
 
-/** A chat's backgrounds, each in the shape of its picture, and a slot to add one. */
+/** A chat's backgrounds, each in the shape of its picture, and a slot to add one. The star is on the one it starts with. */
 export function PlaceRow({ places, labelledBy, pickedId, takesDrops = false, onOpen, onChange }: PlaceRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
+  const start = startOf(places);
 
   // Where the row scrolls sideways, the picked one comes into view.
   useEffect(() => {
@@ -62,6 +63,16 @@ export function PlaceRow({ places, labelledBy, pickedId, takesDrops = false, onO
                 <span className="pen">
                   <Icon name="square-pen" />
                 </span>
+              </button>
+              <button
+                type="button"
+                className={cn('place-star', i === start && 'on')}
+                aria-label={`Start the chat with ${called}`}
+                aria-pressed={i === start}
+                title={i === start ? 'The chat starts with this one' : 'Start the chat with this one'}
+                onClick={() => onChange((now) => withStart(now, id))}
+              >
+                <Icon name="star" />
               </button>
               <button
                 type="button"

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import type { HideableMenuItem, Theme } from '../types';
 import { Icon } from './Icons';
 import { MENU_ITEMS } from './Sidebar';
+import { moveItem } from '../lib/arrange';
 import { cn } from '../lib/cn';
 import { getMenuOrder } from '../lib/theme';
 
@@ -41,10 +42,7 @@ export function MenuRows({ theme, onReorder, renderSwitch }: MenuRowsProps) {
   };
 
   const move = (from: number, to: number) => {
-    if (from === to) return;
-    const next = [...order];
-    next.splice(to, 0, ...next.splice(from, 1));
-    onReorder(next);
+    if (from !== to) onReorder(moveItem(order, from, to));
   };
 
   useLayoutEffect(() => {

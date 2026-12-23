@@ -32,6 +32,8 @@ export interface Character {
   voiceId?: string;
   tags?: string[];
   isUserCreated?: boolean;
+  /** Stands in front wherever the characters are listed. */
+  pinned?: boolean;
 }
 
 export interface ChatMessage {
@@ -64,6 +66,8 @@ export interface ChatPlace {
   look?: Look;
   /** Width over height of that image or video. */
   ratio?: number;
+  /** It has the star: the chat starts with it. */
+  isStart?: boolean;
 }
 
 export interface ChatThread {
@@ -75,7 +79,7 @@ export interface ChatThread {
   scene: string;
   /** Its own backgrounds. Without any it has the one of its page. */
   places?: ChatPlace[];
-  /** Which of them it is at. Missing for the first one. */
+  /** Which of them it is at. Missing for the one it starts with. */
   placeAt?: number;
   tagline?: string;
   messages: ChatMessage[];
@@ -119,8 +123,11 @@ export interface GemPack {
   popular?: boolean;
 }
 
-/** Menu parts a visitor can hide or move: every one of them. */
+/** Menu parts a visitor can hide: its pages and the search box. */
 export type HideableMenuItem = TabId | 'search';
+
+/** Everything in the menu that can be dragged to another place. The last two are whole lists. */
+export type MenuPart = HideableMenuItem | 'logo' | 'create' | 'customize' | 'characters' | 'chats';
 
 /** The parts of the app that have a colour, and a dropdown under Customize. */
 export type LookPart =
@@ -214,8 +221,6 @@ export interface OwnLook {
   vivid?: number;
   warm?: number;
   hide?: true;
-  /** Before the button it usually comes after. */
-  order?: -1;
 }
 
 /**
@@ -237,7 +242,12 @@ export interface Theme extends Partial<Record<LookPart, string>> {
   font?: FontId;
   boldText?: true;
   hideTileNames?: true;
-  menuOrder?: HideableMenuItem[];
+  menuOrder?: MenuPart[];
+  /** The same for the menu that slides in on phones, which has other parts. */
+  drawerOrder?: MenuPart[];
+  /** Ids in the order they were dragged into. One that is not among them yet comes first. */
+  characterOrder?: string[];
+  chatOrder?: string[];
   hiddenMenu?: HideableMenuItem[];
   messageSize?: number;
   /** Of the room there is, in percent. */

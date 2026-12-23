@@ -628,7 +628,7 @@
 /* ---------- What parts can wear ---------- */
 
 /* A pinned card's pin is filled in, in whatever colour the icons have. */
-.app-shell .tile.pinned .tile-act-btn.pn svg.i {
+.app-shell :is(.tile, .pf-cell).pinned .tile-act-btn.pn svg.i {
   fill: currentColor;
 }
 

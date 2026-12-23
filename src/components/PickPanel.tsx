@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { Character, ChatBit, OwnLook, SavedLook, SilhouetteId, Theme } from '../types';
+import type { Character, ChatBit, MenuPart, OwnLook, SavedLook, SilhouetteId, Theme } from '../types';
 import { ColourRows, type DropPlace } from './ColourRows';
 import { Icon } from './Icons';
 import { Segments, Slider } from './LookControls';
 import { findLooks, LooksStrip } from './LooksStrip';
 import { OwnControls, Section } from './OwnControls';
 import { SearchField } from './SearchField';
+import { moveItem } from '../lib/arrange';
 import { cn } from '../lib/cn';
 import { NOT_LIVE, readLive, type Live } from '../lib/live';
 import {
@@ -24,7 +25,7 @@ import {
   type Scope,
 } from '../lib/own';
 import { PARTS, PLACES, type Part, type Piece } from '../lib/parts';
-import { DEFAULT_MENU_ORDER, getMenuOrder, SIZE_RANGE } from '../lib/theme';
+import { DEFAULT_MENU_ORDER, getDrawerParts, getMenuParts, listsOf, SIZE_RANGE } from '../lib/theme';
 
 /** What is being changed: a part, which one of it was pointed at, and how far the changes go. */
 export interface Picked {
@@ -155,7 +156,7 @@ function Everything({ isDesktop, draft, looks, onChange, onChangeLooks, onOpen, 
           draft={draft}
           q={q}
           looks={looks}
-          onWear={(look) => onChange(() => look)}
+          onWear={(look) => onChange((now) => ({ ...look, ...listsOf(now) }))}
           onChangeLooks={onChangeLooks}
         />
         {places.map(({ place, parts }) => (
@@ -428,9 +429,6 @@ function RowOptions({
   );
 }
 
-const CUSTOMIZE = { part: 'customize', scope: 'all', piece: 'box', state: 'normal' } as const;
-const isCustomizeFirst = (theme: Theme) => theme.own?.[ownKey(CUSTOMIZE)]?.order === -1;
-
 /** Whether it shows at all, and where it stands among its neighbours. */
 function OnThePage({
   part,
@@ -438,6 +436,7 @@ function OnThePage({
   scope,
   own,
   look,
+  isDesktop,
   draft,
   onChange,
 }: PickPanelProps & { part: Part; piece: Piece; scope: Scope; own?: string; look: OwnLook }) {
@@ -458,20 +457,14 @@ function OnThePage({
       return withOwn(now, { part: part.id, scope, piece: piece.id, state: 'normal' }, { hide: look.hide ? undefined : true });
     });
 
-  const order = getMenuOrder(draft);
-  const at = menuItem ? order.indexOf(menuItem) : -1;
-  // Create and Customize only have each other to change places with.
-  const isButton = isMain && part.id !== 'rows' && !!part.moves;
-  const isFirst = menuItem ? at === 0 : isCustomizeFirst(draft) === (part.id === 'customize');
-  const isLast = menuItem ? at === order.length - 1 : !isFirst;
+  // The menu on phones has an order of its own, and some of the same parts as rows.
+  const partsOf = isDesktop ? getMenuParts : getDrawerParts;
+  const order = partsOf(draft);
+  const row = part.id === 'rows' && scope.startsWith('one:') ? (own === 'new-chat' ? 'create' : own) : undefined;
+  const at = isMain ? order.indexOf((menuItem ?? row ?? (part.moves ? part.id : '')) as MenuPart) : -1;
   const move = (by: -1 | 1) =>
-    onChange((now) => {
-      if (!menuItem) return withOwn(now, CUSTOMIZE, { order: isCustomizeFirst(now) ? undefined : -1 });
-      const next = [...getMenuOrder(now)];
-      next.splice(at + by, 0, ...next.splice(at, 1));
-      return { ...now, menuOrder: next };
-    });
-  const canMove = !!menuItem || isButton;
+    onChange((now) => ({ ...now, [isDesktop ? 'menuOrder' : 'drawerOrder']: moveItem(partsOf(now), at, at + by) }));
+  const canMove = at >= 0;
   if (!hasSwitch && !canMove) return null;
 
   const line = (label: string, control: ReactNode) => (
@@ -493,10 +486,10 @@ function OnThePage({
         line(
           'Order',
           <div className="pp-order">
-            <button type="button" className="lk-tool up" aria-label="Move up" disabled={isFirst} onClick={() => move(-1)}>
+            <button type="button" className="lk-tool up" aria-label="Move up" disabled={at === 0} onClick={() => move(-1)}>
               <Icon name="chev" />
             </button>
-            <button type="button" className="lk-tool" aria-label="Move down" disabled={isLast} onClick={() => move(1)}>
+            <button type="button" className="lk-tool" aria-label="Move down" disabled={at === order.length - 1} onClick={() => move(1)}>
               <Icon name="chev" />
             </button>
           </div>,

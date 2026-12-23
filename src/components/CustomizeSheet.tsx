@@ -1,5 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Character, ChatBit, HideableMenuItem, LookPart, SavedLook, SilhouetteId, Theme } from '../types';
+import type {
+  Character,
+  ChatBit,
+  HideableMenuItem,
+  LookPart,
+  MenuPart,
+  SavedLook,
+  SilhouetteId,
+  Theme,
+} from '../types';
 import { ColourRows, type DropPlace } from './ColourRows';
 import { GemIcon, Icon } from './Icons';
 import { FontSheet } from './FontSheet';
@@ -8,6 +17,7 @@ import { PickLayer } from './PickLayer';
 import { PictureStrip, type Picture } from './PictureStrip';
 import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
+import { mergeOrder } from '../lib/arrange';
 import { MEDIA_TYPES, readStill } from '../lib/art';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
@@ -22,6 +32,7 @@ import { colorsFromPixels } from '../lib/pictureColors';
 import {
   cleanTheme,
   countChanges,
+  getMenuParts,
   isMenuItemHidden,
   isSameTheme,
   SECTION_PARTS,
@@ -711,7 +722,11 @@ export function CustomizeSheet({
               )}
 
               {tab === 'menu' && (
-                <MenuRows theme={draft} onReorder={(menuOrder) => update({ menuOrder })} renderSwitch={menuSwitch} />
+                <MenuRows
+                  theme={draft}
+                  onReorder={(rows) => update({ menuOrder: mergeOrder<MenuPart>(getMenuParts(draft), rows) })}
+                  renderSwitch={menuSwitch}
+                />
               )}
 
               {tab === 'chat' && (

@@ -31,35 +31,63 @@ export interface PlacesEdit {
   /** The one that shows in the chat and has its options open. Missing when none is left. */
   at?: string;
   startAt: string;
+  /** Someone has written in the chat, so it does not go along when the star moves. */
+  hasBegun: boolean;
   /** A file that was dropped on that one. */
   file?: File;
 }
 
+/** Which of these a chat starts with: the one with the star, else the first. */
+export const startOf = (places: ChatPlace[] = []): number => Math.max(0, places.findIndex((p) => p.isStart));
+
+/** The star goes to the place with this id. */
+export const withStart = (places: PlaceDraft[], id: string): PlaceDraft[] =>
+  places.map((p) => ({ ...p, isStart: p.id === id || undefined }));
+
+const hasBegun = (chat: ChatThread): boolean => chat.messages.some((m) => m.role === 'user');
+
 const draftId = (at: number) => `was-${at}`;
 
 /** The id of the place a chat is at, among its drafts. */
-export const draftIdAt = (chat: ChatThread): string => draftId(chat.placeAt ?? 0);
+const draftIdAt = (chat: ChatThread): string => draftId(chat.placeAt ?? startOf(chat.places));
 
 /** A chat's places, for changing them. */
 export const draftsOf = (chat: ChatThread): PlaceDraft[] =>
   (chat.places ?? []).map((p, at) => ({ ...p, id: draftId(at) }));
 
-/** The places as a chat keeps them. It is at the one with this id, or at the first when that is gone. */
+/** The places as a chat keeps them. It is at the one with this id, or at its start when that is gone. */
 export function placesOf(drafts: PlaceDraft[], atId?: string): Pick<ChatThread, 'places' | 'placeAt'> {
   const at = drafts.findIndex((d) => d.id === atId);
-  const places = drafts.map(({ name, color, look, ratio }) => ({ name: name.trim(), color, look, ratio }));
-  return { places: places.length > 0 ? places : undefined, placeAt: at > 0 ? at : undefined };
+  const places = drafts.map(({ name, color, look, ratio, isStart }) => ({ name: name.trim(), color, look, ratio, isStart }));
+  return {
+    places: places.length > 0 ? places : undefined,
+    placeAt: at < 0 || at === startOf(drafts) ? undefined : at,
+  };
+}
+
+/**
+ * The same for a chat that had others. It stays where it is, but one that nobody
+ * has written in yet is still at its start, and that is where the star is now.
+ */
+export function placesFor(chat: ChatThread, drafts: PlaceDraft[]): Pick<ChatThread, 'places' | 'placeAt'> {
+  const starred = drafts.find((d) => d.isStart)?.id;
+  const goesAlong = !hasBegun(chat) && !!starred && starred !== draftId(startOf(chat.places));
+  return placesOf(drafts, goesAlong ? starred : draftIdAt(chat));
 }
 
 /** Opens the backgrounds of a chat at the one that shows. */
 export function editPlacesOf(chat: ChatThread): PlacesEdit {
   const places = draftsOf(chat);
   const at = draftIdAt(chat);
-  return { chatId: chat.id, places, start: places, at, startAt: at };
+  return { chatId: chat.id, places, start: places, at, startAt: at, hasBegun: hasBegun(chat) };
 }
 
 /** The same dialog with other places. When the open one was removed, the one that took its spot opens. */
 export function withPlaces(edit: PlacesEdit, places: PlaceDraft[]): PlacesEdit {
+  const starred = places.find((p) => p.isStart)?.id;
+  if (!edit.hasBegun && starred && starred !== edit.places[startOf(edit.places)]?.id) {
+    return { ...edit, places, at: starred, file: undefined };
+  }
   if (places.some((p) => p.id === edit.at)) return { ...edit, places };
   const was = edit.places.findIndex((p) => p.id === edit.at);
   return { ...edit, places, at: (places[was] ?? places.at(-1))?.id, file: undefined };
@@ -79,9 +107,9 @@ export function forgetFiles(places: ChatPlace[] | undefined, chats: ChatThread[]
   }
 }
 
-/** Where a chat is now. It starts at its first place. */
+/** Where a chat is now. */
 export function placeOf(chat: ChatThread | null): ChatPlace | undefined {
-  const place = chat?.places?.[chat.placeAt ?? 0];
+  const place = chat?.places?.[chat.placeAt ?? startOf(chat.places)];
   const fill = place?.look?.fill;
   return fill && !fillCss(fill, false) ? undefined : place;
 }
@@ -121,9 +149,10 @@ export async function withShape<T extends ChatPlace>(place: T): Promise<T> {
   return upload ? { ...place, ratio: await ratioOf(upload.still) } : place;
 }
 
-/** Whether these are the same backgrounds, with the same names and in the same order. */
+/** Whether these are the same backgrounds, with the same names, order and start. */
 export const isSamePlaces = (a: PlaceDraft[], b: PlaceDraft[], page: HomePage): boolean =>
   a.length === b.length &&
+  startOf(a) === startOf(b) &&
   a.every((p, i) => {
     const q = b[i];
     return p === q || (p.id === q.id && p.name.trim() === q.name.trim() && isSameTheme(wearPlace({}, p, page), wearPlace({}, q, page)));

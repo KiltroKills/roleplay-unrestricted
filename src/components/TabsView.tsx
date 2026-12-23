@@ -12,11 +12,13 @@ import type {
 import { LookContext } from './Covers';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
+import { CornerActions } from './CornerActions';
 import { ChatFaces, Portrait } from './Portrait';
 import { Says } from './Says';
 import { SearchField } from './SearchField';
 import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
+import { splitByDay } from '../lib/chats';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPartHidden } from '../lib/own';
@@ -40,6 +42,9 @@ interface TabsViewProps {
   onOpenChat: (chatId: string) => void;
   onOpenQuickChat: (characterId: string) => void;
   onAddNewCharacter: () => void;
+  onEditCharacter: (characterId: string) => void;
+  onTogglePinCharacter: (characterId: string) => void;
+  onRemoveCharacter: (characterId: string) => void;
   onOpenLightbox: (item: MediaItem) => void;
   onToggleSetting: (key: 'notifications' | 'autoplayVideos') => void;
   onOpenSettingsModal: (which: 'account' | 'language' | 'privacy' | 'help' | 'signout') => void;
@@ -63,6 +68,9 @@ export function TabsView({
   onOpenChat,
   onOpenQuickChat,
   onAddNewCharacter,
+  onEditCharacter,
+  onTogglePinCharacter,
+  onRemoveCharacter,
   onOpenLightbox,
   onToggleSetting,
   onOpenSettingsModal,
@@ -83,11 +91,15 @@ export function TabsView({
 
   const now = useNow();
   const q = chatQuery.trim().toLowerCase();
-  const filteredChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
+  /** Also those that were removed, as long as a chat has them. */
+  const everyone = Object.values(charactersById);
+  // In the order of the menu, where the ones from today come first.
+  const { today, earlier } = splitByDay(chats, now);
+  const filteredChats = [...today, ...earlier].filter((c) => !q || chatMatches(c, everyone, q));
   const canSearchPane = (profilePane === 'chars' ? characters : media).length > 1;
   const paneQ = canSearchPane ? profileQuery.trim().toLowerCase() : '';
   const filteredChars = paneQ ? characters.filter((c) => characterMatches(c, paneQ)) : characters;
-  const filteredMedia = paneQ ? media.filter((m) => mediaMatches(m, characters, paneQ)) : media;
+  const filteredMedia = paneQ ? media.filter((m) => mediaMatches(m, everyone, paneQ)) : media;
   const paneName = profilePane === 'chars' ? 'Characters' : 'Media';
 
   if (activeTab === 'chat') {
@@ -263,17 +275,30 @@ export function TabsView({
             <div className="pf-pane" role="tabpanel" aria-label="Characters">
               {filteredChars.map((ch) => {
                 return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    className="pf-cell"
-                    data-own={ch.id}
-                    aria-label={`Start chat with ${ch.name}`}
-                    onClick={() => onOpenQuickChat(ch.id)}
-                  >
-                    <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
-                    <span className="nm">{ch.name}</span>
-                  </button>
+                  <div key={ch.id} className={cn('pf-cell', ch.pinned && 'pinned')} data-own={ch.id}>
+                    <button
+                      type="button"
+                      className="tile-open"
+                      aria-label={`Start chat with ${ch.name}`}
+                      onClick={() => onOpenQuickChat(ch.id)}
+                    >
+                      <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
+                      <span className="nm">{ch.name}</span>
+                    </button>
+                    <CornerActions
+                      label={ch.name}
+                      what="character"
+                      isPinned={!!ch.pinned}
+                      onEdit={() => onEditCharacter(ch.id)}
+                      onTogglePin={() => {
+                        const pin = document.activeElement;
+                        onTogglePinCharacter(ch.id);
+                        // The card moves to its new place, and focus goes along.
+                        requestAnimationFrame(() => pin instanceof HTMLElement && pin.focus({ preventScroll: true }));
+                      }}
+                      onRemove={() => onRemoveCharacter(ch.id)}
+                    />
+                  </div>
                 );
               })}
 

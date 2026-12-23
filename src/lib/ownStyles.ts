@@ -160,11 +160,10 @@ function boxRules(look: OwnLook, part: Part, piece: Piece, scope: Scope, where: 
   if (look.frame !== undefined) style['--in'] = `${look.frame}px`;
   if (look.tall !== undefined) style['aspect-ratio'] = `100 / ${look.tall}`;
   if (look.align) style['justify-content'] = SIDES[look.align];
-  if (look.order) style.order = String(look.order);
   css += rule(where, style);
 
   if (look.frame) {
-    css += rule(`${where} .tile-open, ${where} > img, ${where} > video`, {
+    css += rule(`${where} .tile-open, ${where}.pf-cell :is(img, video)`, {
       'border-radius': 'max(0px, calc(var(--r-tile) - var(--in)))',
     });
   }

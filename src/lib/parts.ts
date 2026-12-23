@@ -121,7 +121,7 @@ export const PLACES = ['Menu', 'Home', 'A chat', 'Other pages', 'Phone', 'Window
 
 export const PARTS: Part[] = [
   menu('menu', 'Menu', '.sidebar', [], { row: 'menu', stays: true }),
-  menu('logo', 'Logo', '.sidebar .wordmark-btn', [words('Words', '.wordmark', { says: true }), box('Box')], { only: 'desktop' }),
+  menu('logo', 'Logo', '.sidebar .wordmark-btn', [words('Words', '.wordmark', { says: true }), box('Box')], { moves: true, only: 'desktop' }),
   menu('create', 'Create button', '.sb-create', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
     likes: [LIKES.menuButtons, LIKES.buttons],
     isPressed: true,
@@ -223,7 +223,7 @@ export const PARTS: Part[] = [
     likes: [LIKES.searches],
     isPressed: true,
   }),
-  profile('character-card', 'Character cards', '.pf-cell:not(.new)', [box('Card'), picture('Photo', 'img, video', { id: 'photo' }), words('Name', '.nm', DIRECT)], {
+  profile('character-card', 'Character cards', '.pf-cell:not(.new)', [box('Card'), picture('Photo', 'img, video', { id: 'photo' }), words('Name', '.nm', DIRECT), icon('Corner icons', '.tile-act-btn svg.i', DIRECT)], {
     one: 'Character card',
     isPressed: true,
     sizes: 'card',
@@ -255,7 +255,7 @@ export const PARTS: Part[] = [
   newChat('window-field', 'Typing boxes', '.sheet :is(.field-textarea, .field-input)', [box('Box'), words('Words', '', { isPlain: true })], { sizes: 'text', stays: true }),
   newChat('window-character', 'Characters in a window', '.ec-cast .ec-pic:not(.ec-add *), .char-card, .qs-card:not(.add), .pick-tile', [box('Card'), picture('Photo', ':is(img, video)', { id: 'photo' }), words('Name', '.nm', DIRECT), icon('Buttons', ':is(.char-remove, .ec-pen) svg.i', DIRECT)], { sizes: 'none', isCovered: true, stays: true }),
   editChat('window-character-name', 'Names under characters', '.ec-cast li:not(:has(.ec-add))', [words('Name', 'b'), words('Tagline', ':scope > span', { id: 'tagline', ...DIRECT })]),
-  editChat('window-place', 'Backgrounds in a window', '.place-pic', [box('Card', '.sil'), picture('Photo', '.sil :is(img, video)', { id: 'photo' }), box('Pencil', '.pen', { id: 'pencil' }), icon('Remove', '.char-remove svg.i', DIRECT)], { sizes: 'none', stays: true }),
+  editChat('window-place', 'Backgrounds in a window', '.place-pic', [box('Card', '.sil'), picture('Photo', '.sil :is(img, video)', { id: 'photo' }), box('Pencil', '.pen', { id: 'pencil' }), icon('Star', '.place-star svg.i', DIRECT), icon('Remove', '.char-remove svg.i', DIRECT)], { sizes: 'none', stays: true }),
   newChat('window-add-place', 'Add background', '.place-add', [box('Card', '.sil'), picture('Drawing', '.sil svg', { id: 'figure' }), box('Pencil', '.pen', { id: 'pencil' })], { isPressed: true, sizes: 'none', stays: true }),
   newChat('window-add', 'Add character', '.sheet .addf:not(.place-pic, .place-add), .ec-add', [box('Card', ':is(.sil, .ec-pic)'), picture('Figure', ':is(.sil, .ec-pic) svg', { id: 'figure' }), box('Pencil', '.pen', { id: 'pencil' })], { isPressed: true, sizes: 'none', stays: true }),
   editChat('window-tab', 'Tabs in a window', '.pg-pick', [box('Tab'), words('Words')], { isPressed: true, open: '.on', stays: true }),

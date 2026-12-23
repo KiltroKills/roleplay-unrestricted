@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import type { HomeTile } from '../types';
+import { moveItem } from './arrange';
 
 /** How far a mouse goes before a press counts as a drag. */
 export const DRAG_START = 5;
@@ -96,9 +97,7 @@ export function useTileDrag(options: TileDragOptions) {
 
   const reorder = (from: number, to: number) => {
     const order = now.current.tiles.map((t) => t.id);
-    const [moved] = order.splice(from, 1);
-    order.splice(to, 0, moved);
-    now.current.onReorder(order, moved);
+    now.current.onReorder(moveItem(order, from, to), order[from]);
   };
 
   useLayoutEffect(() => {
