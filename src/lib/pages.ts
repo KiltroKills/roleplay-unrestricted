@@ -1,6 +1,6 @@
 import type { AppState, HomePage, HomeTile, Theme } from '../types';
 import { FIRST_PAGE } from '../data/seed';
-import { chatPageLook } from './own';
+import { chatPageLook, withoutPagePicks } from './own';
 import { cleanTheme, isSameTheme, resolveColors } from './theme';
 
 /** Longest name a page takes. */
@@ -106,6 +106,7 @@ export function removePage(state: AppState, pageId: string): AppState {
   return {
     ...state,
     openPageId: next?.id,
+    theme: state.theme && withoutPagePicks(state.theme, pageId),
     pages: state.pages.filter((p) => p.id !== pageId),
     tiles: next ? state.tiles.map((t) => (t.pageId === pageId ? { ...t, pageId: next.id } : t)) : state.tiles,
   };

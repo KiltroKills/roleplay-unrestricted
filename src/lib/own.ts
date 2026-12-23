@@ -8,8 +8,8 @@ import { BUTTONS, insideOf, partById, PARTS, SWAP_ICONS, type Part, type Piece, 
  * which part, how far it goes, which piece, and when: `create|all|words|hover`.
  */
 export type PartState = 'normal' | 'open' | 'hover' | 'pressed';
-/** All of a part, others like it by their place in its `likes`, or a single one by its id. */
-export type Scope = 'all' | `like${number}` | `one:${string}`;
+/** All of a part, others like it by their place in its `likes`, all on one page of Home, or a single one by its id. */
+export type Scope = 'all' | `like${number}` | `page:${string}` | `one:${string}`;
 
 export interface OwnPlace {
   part: string;
@@ -28,6 +28,7 @@ export function readOwnKey(key: string): (OwnPlace & { at: Part; inside: Piece }
   const isScope =
     scope === 'all' ||
     (/^one:[\w-]{1,80}$/.test(scope) && !!at.one) ||
+    (/^page:[\w-]{1,80}$/.test(scope) && !!at.isOnPages) ||
     (/^like\d$/.test(scope) && !!at.likes?.[Number(scope[4])]);
   const isState =
     state === 'normal' || (state === 'open' && !!at.open) || (['hover', 'pressed'].includes(state) && !!at.isPressed);
@@ -178,6 +179,16 @@ export function lookOfScope(theme: Theme, part: string, scope: Scope): Record<st
     Object.entries(theme.own ?? {}).flatMap(([key, look]) => (key.startsWith(start) ? [[key.slice(start.length), look]] : [])),
   );
 }
+
+/** Where picking starts: with a page's own look for a part, since that is the one on show there. */
+export const firstScope = (theme: Theme, part: Part, page: string | undefined): Scope =>
+  part.isOnPages && page && Object.keys(lookOfScope(theme, part.id, `page:${page}`)).length > 0 ? `page:${page}` : 'all';
+
+/** The theme without what was picked for one page only, for when that page is gone. */
+export const withoutPagePicks = (theme: Theme, page: string): Theme => ({
+  ...theme,
+  own: theme.own && Object.fromEntries(Object.entries(theme.own).filter(([key]) => key.split('|')[1] !== `page:${page}`)),
+});
 
 /** Moves what was picked for one scope over to another, on top of what that had. */
 export function moveScope(theme: Theme, part: string, from: Scope, to: Scope): Theme {

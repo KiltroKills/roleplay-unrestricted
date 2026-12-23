@@ -455,7 +455,7 @@ export function HomeView({
             {...handlers}
           >
             {!q && startRow === 0 && (
-              <div className="tile create">
+              <div className="tile create" data-page={pageId}>
                 <button
                   type="button"
                   className="tile-open"

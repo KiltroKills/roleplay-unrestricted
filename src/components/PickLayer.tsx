@@ -3,7 +3,7 @@ import { LookContext } from './Covers';
 import { PickPanel, type Picked } from './PickPanel';
 import { cn } from '../lib/cn';
 import { trapTab } from '../lib/dialog';
-import { elementsOf, type Scope } from '../lib/own';
+import { elementsOf, firstScope, type Scope } from '../lib/own';
 import { piecesWhere, previewCss } from '../lib/ownStyles';
 import { insideOf, nameOfSpot, spotAt, type Part, type PickPage, type Spot } from '../lib/parts';
 
@@ -60,6 +60,12 @@ function isInFront(part: Part, element: Element, { left, top, width, height } = 
 
 /** All of a part, before the page says where it is. */
 const fromList = (part: Part): Picked => ({ part, piece: part.pieces[0], element: null, state: 'normal', scope: 'all' });
+
+/** Which one of several it is, and the page of Home it is on. */
+const idsOf = (element: Element) => ({
+  own: element.getAttribute('data-own') ?? undefined,
+  page: element.getAttribute('data-page') ?? undefined,
+});
 
 const toBox = (element: Element): Box => {
   const { left, top, width, height } = element.getBoundingClientRect();
@@ -157,11 +163,12 @@ export function PickLayer({ page, missing, startsAt, isAway, onGo, onCancel, ...
   };
 
   const pick = ({ part, piece, element }: Spot) => {
-    const own = element.getAttribute('data-own') ?? undefined;
+    const ids = idsOf(element);
     // Another one of the same kind keeps to how far the last choice went.
-    const before = picked?.part === part ? picked.scope : 'all';
-    const scope: Scope = before.startsWith('one:') ? (own ? `one:${own}` : 'all') : before;
-    setPicked({ part, piece, element, own, state: 'normal', scope });
+    let scope = picked?.part === part ? picked.scope : firstScope(theme, part, ids.page);
+    if (scope.startsWith('one:')) scope = ids.own ? `one:${ids.own}` : 'all';
+    if (scope.startsWith('page:')) scope = ids.page ? `page:${ids.page}` : 'all';
+    setPicked({ part, piece, element, ...ids, state: 'normal', scope });
     settle(element);
   };
 
@@ -192,9 +199,11 @@ export function PickLayer({ page, missing, startsAt, isAway, onGo, onCancel, ...
       const element = there.find((el) => isInFront(picked.part, el)) ?? (++tries > 9 ? there[0] : undefined);
       if (!element) return;
       window.clearInterval(timer);
-      setPicked((now) =>
-        now?.part === picked.part ? { ...now, element, own: element.getAttribute('data-own') ?? undefined } : now,
-      );
+      const ids = idsOf(element);
+      setPicked((now) => {
+        if (now?.part !== picked.part) return now;
+        return { ...now, element, ...ids, scope: now.scope === 'all' ? firstScope(theme, now.part, ids.page) : now.scope };
+      });
       settle(element);
     }, 60);
     return () => window.clearInterval(timer);

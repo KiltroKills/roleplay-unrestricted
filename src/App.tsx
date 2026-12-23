@@ -1365,6 +1365,9 @@ export function App() {
   const joinable = state.characters.filter((c) => !joining.some((p) => p.id === c.id));
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
+  /** The cards of the open page can have a height of their own. */
+  const cardHeight =
+    theme.own?.[`card|page:${openPage.id}|box|normal`]?.tall ?? theme.own?.['card|all|box|normal']?.tall;
 
   if (!state.account) {
     return (
@@ -1415,7 +1418,7 @@ export function App() {
           gems={displayGems}
           gemPulseKey={gemPulseKey}
           behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
-          layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${theme.own?.['card|all|box|normal']?.tall}`}
+          layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${cardHeight}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
           onOpenCreate={() => handleNewChat()}
