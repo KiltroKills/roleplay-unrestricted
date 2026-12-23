@@ -7,6 +7,8 @@ import { cn } from '../lib/cn';
 
 interface QuickChatSheetProps {
   open: boolean;
+  /** The character form is open on top. */
+  behind: boolean;
   initialCharacterId: string | null;
   characters: Character[];
   currentSceneTitle: string;
@@ -19,6 +21,7 @@ interface QuickChatSheetProps {
 
 export function QuickChatSheet({
   open,
+  behind,
   initialCharacterId,
   characters,
   currentSceneTitle,
@@ -92,7 +95,7 @@ export function QuickChatSheet({
         aria-modal="true"
         aria-label="New chat"
         aria-hidden={!open}
-        inert={!open}
+        inert={!open || behind}
         data-slot="quick-chat-sheet"
       >
         <div className="grabber" aria-hidden="true" />

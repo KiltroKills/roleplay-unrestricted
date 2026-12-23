@@ -1152,6 +1152,7 @@ export function App() {
 
       <QuickChatSheet
         open={!!quickChatCharId}
+        behind={addCharMode !== 'closed'}
         initialCharacterId={quickChatCharId}
         characters={state.characters}
         currentSceneTitle={currentSceneTitle}
