@@ -376,7 +376,7 @@ export function HomeView({
   return (
     <section
       className={cn('home-layer', behind && 'behind', pushed && 'pushed')}
-      aria-label={pages.find((p) => p.id === pageId)?.name}
+      aria-label={pages.find((p) => p.id === pageId)?.name ?? 'Home'}
       data-slot="home-view"
       inert={behind}
     >
