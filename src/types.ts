@@ -77,6 +77,8 @@ export interface HomeTile {
   searchNames: string;
   tagline?: string;
   pinned?: boolean;
+  /** The page it is on. Missing on Home. */
+  pageId?: string;
 }
 
 export interface MediaItem {
@@ -149,6 +151,14 @@ export interface Theme {
   hiddenMenu?: HideableMenuItem[];
 }
 
+/** A page of tiles the visitor made, beside Home. */
+export interface HomePage {
+  id: string;
+  name: string;
+  /** The background part of a theme. Missing while the page wears the app's background. */
+  background?: Theme;
+}
+
 export interface AppSettings {
   notifications: boolean;
   autoplayVideos: boolean;
@@ -160,6 +170,8 @@ export interface AppState {
   characters: Character[];
   previousUploads: Character[];
   tiles: HomeTile[];
+  /** The pages beside Home, in the order they were made. */
+  pages?: HomePage[];
   chats: ChatThread[];
   media: MediaItem[];
   settings: AppSettings;

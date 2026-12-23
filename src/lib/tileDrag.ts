@@ -1,0 +1,349 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import type { HomeTile } from '../types';
+
+/** How far a mouse goes before a press counts as a drag. */
+const DRAG_START = 5;
+/** How long a finger rests on a tile before it lifts, and how far it may stray until then. */
+const HOLD_MS = 280;
+const HOLD_SLACK = 10;
+/** A click this soon after a drop belongs to the drag, not to the tile under it. */
+const QUIET_MS = 350;
+/** The strip at the top and bottom of the grid that scrolls it, and its top speed per frame. */
+const SCROLL_EDGE = 64;
+const SCROLL_SPEED = 16;
+
+export interface TileGrid {
+  cols: number;
+  /** Tile height plus row gap. */
+  pitch: number;
+  /** Cells before the first tile. */
+  lead: number;
+  cells: number;
+  loops: boolean;
+}
+
+/** The tile in hand. Offsets are from the grid's own corner. */
+export interface TileDrag {
+  id: string;
+  /** The cell it was taken from, and its place in the run before and now. */
+  cell: number;
+  from: number;
+  to: number;
+  /** The page tab it is over: a page's id, '' for Home. */
+  tab: string | null;
+  x0: number;
+  pitchX: number;
+  width: number;
+  height: number;
+  /** Where in the tile it is held. */
+  hold: { x: number; y: number };
+}
+
+interface Press {
+  pointer: number;
+  isMouse: boolean;
+  tile: HTMLElement;
+  start: { x: number; y: number };
+  at: { x: number; y: number };
+  timer: number;
+  drag: TileDrag | null;
+}
+
+interface TileDragOptions {
+  scroll: RefObject<HTMLDivElement | null>;
+  grid: RefObject<HTMLDivElement | null>;
+  /** Null until the grid is measured. */
+  layout: TileGrid | null;
+  /** The run of tiles as shown, pinned ones first. */
+  tiles: HomeTile[];
+  isOn: boolean;
+  /** The page on show, whose own tab takes no drops. */
+  page: string;
+  indexAt: (cell: number) => number;
+  onReorder: (order: string[], movedId: string) => void;
+  onDropOnTab: (tileId: string, tab: string) => void;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const middle = (box: DOMRect) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+
+/**
+ * Moves tiles around the grid. A mouse drags one straight away, a finger after
+ * a short hold, so a swipe still scrolls. Shift and an arrow key do the same
+ * one step at a time. Dropped on a page's tab, a tile moves to that page.
+ */
+export function useTileDrag(options: TileDragOptions) {
+  const [drag, setDrag] = useState<TileDrag | null>(null);
+  const press = useRef<Press | null>(null);
+  const quietUntil = useRef(0);
+  /** Where each tile was seen before a change, so it can glide to its new place. */
+  const seen = useRef<{ spots: Map<Element, DOMRect>; held?: { id: string; box: DOMRect } } | null>(null);
+  const now = useRef(options);
+  now.current = options;
+
+  const tilesInGrid = () => [...(now.current.grid.current?.querySelectorAll<HTMLElement>('[data-tile]') ?? [])];
+
+  const rememberPlaces = (held?: { id: string; box: DOMRect }) => {
+    seen.current = { spots: new Map(tilesInGrid().map((el) => [el, el.getBoundingClientRect()])), held };
+  };
+
+  /** Pinned tiles stay in front, so a tile moves only among its own kind. */
+  const keepWithKind = (from: number, to: number) => {
+    const { tiles } = now.current;
+    const pinned = tiles.filter((t) => t.pinned).length;
+    return tiles[from].pinned ? clamp(to, 0, pinned - 1) : clamp(to, pinned, tiles.length - 1);
+  };
+
+  const reorder = (from: number, to: number) => {
+    const order = now.current.tiles.map((t) => t.id);
+    const [moved] = order.splice(from, 1);
+    order.splice(to, 0, moved);
+    now.current.onReorder(order, moved);
+  };
+
+  useLayoutEffect(() => {
+    const before = seen.current;
+    if (!before || drag) return;
+    seen.current = null;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { held } = before;
+    const glide = (el: HTMLElement, from: DOMRect, extra: { start?: Keyframe; end?: Keyframe } = {}) => {
+      const a = middle(from);
+      const b = middle(el.getBoundingClientRect());
+      if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1 && !extra.start) return;
+      el.animate(
+        [
+          { translate: `${a.x - b.x}px ${a.y - b.y}px`, ...extra.start },
+          { translate: '0px 0px', ...extra.end },
+        ],
+        { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+      );
+    };
+    // In a grid that repeats, the tile that was in hand lands where it was let go.
+    let landing: HTMLElement | undefined;
+    let nearest = Infinity;
+    for (const el of tilesInGrid()) {
+      if (held && el.dataset.tile === held.id) {
+        const a = middle(held.box);
+        const b = middle(el.getBoundingClientRect());
+        const away = Math.hypot(a.x - b.x, a.y - b.y);
+        if (away < nearest) [landing, nearest] = [el, away];
+        continue;
+      }
+      const spot = before.spots.get(el);
+      if (spot) glide(el, spot);
+    }
+    if (held && landing) glide(landing, held.box, { start: { scale: 1.04, zIndex: 3 }, end: { scale: 1, zIndex: 3 } });
+  });
+
+  /** Puts the tile under the pointer, and works out where it would land. */
+  const follow = () => {
+    const held = press.current;
+    const { grid, layout } = now.current;
+    if (!held?.drag || !grid.current || !layout) return;
+    const { drag: last, tile, at } = held;
+    const { cols, pitch, lead, cells, loops } = layout;
+    const box = grid.current.getBoundingClientRect();
+    const left = at.x - box.left - last.hold.x;
+    const top = at.y - box.top - last.hold.y;
+    const homeLeft = last.x0 + (last.cell % cols) * last.pitchX;
+    const homeTop = Math.floor(last.cell / cols) * pitch;
+    tile.style.translate = `${left - homeLeft}px ${top - homeTop}px`;
+
+    const overTab = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>('[data-tab]')?.dataset.tab ?? null;
+    const tab = overTab === now.current.page ? null : overTab;
+    const col = clamp(Math.floor((left + last.pitchX / 2 - last.x0) / last.pitchX), 0, cols - 1);
+    const row = Math.max(0, Math.floor((top + pitch / 2) / pitch));
+    const cell = loops ? row * cols + col : Math.min(cells - 1, row * cols + col);
+    const to =
+      overTab !== null ? last.from : keepWithKind(last.from, cell < lead ? 0 : now.current.indexAt(cell));
+    if (to === last.to && tab === last.tab) return;
+    held.drag = { ...last, to, tab };
+    setDrag(held.drag);
+  };
+
+  /** Scrolls the grid while a tile is held near its top or bottom. */
+  const scrollAtEdge = () => {
+    const held = press.current;
+    const scroll = now.current.scroll.current;
+    if (!held || !scroll) return;
+    // Lifting a tile that is already near an edge does not set it off.
+    if (Math.hypot(held.at.x - held.start.x, held.at.y - held.start.y) < 16) return;
+    const box = scroll.getBoundingClientRect();
+    const tabs = scroll.querySelector('.home-pages')?.getBoundingClientRect();
+    const top = Math.max(box.top, tabs?.bottom ?? 0);
+    // Phones have the dock at the bottom, and the padding makes room for it.
+    const bottom = box.bottom - parseFloat(getComputedStyle(scroll).paddingBottom);
+    const { y } = held.at;
+    const pull = y > bottom ? y - bottom : y >= top - 4 && y < top + SCROLL_EDGE ? y - top - SCROLL_EDGE : 0;
+    if (pull) scroll.scrollTop += clamp(pull / SCROLL_EDGE, -1, 1) * SCROLL_SPEED;
+  };
+
+  const lift = () => {
+    const held = press.current;
+    const { grid, layout, tiles, indexAt } = now.current;
+    if (!held || held.drag || !grid.current || !layout) return;
+    window.clearTimeout(held.timer);
+    const { tile, start } = held;
+    const cell = Number(tile.dataset.cell);
+    const from = indexAt(cell);
+    const box = grid.current.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(grid.current).columnGap) || 0;
+    const pitchX = tile.offsetWidth + gap;
+    held.drag = {
+      id: tiles[from].id,
+      cell,
+      from,
+      to: from,
+      tab: null,
+      x0: tile.offsetLeft - (cell % layout.cols) * pitchX,
+      pitchX,
+      width: tile.offsetWidth,
+      height: tile.offsetHeight,
+      hold: { x: start.x - box.left - tile.offsetLeft, y: start.y - box.top - tile.offsetTop },
+    };
+    setDrag(held.drag);
+  };
+
+  const letGo = (isDropped: boolean) => {
+    const held = press.current;
+    press.current = null;
+    if (!held) return;
+    window.clearTimeout(held.timer);
+    const last = held.drag;
+    if (!last) return;
+    quietUntil.current = performance.now() + QUIET_MS;
+    rememberPlaces({ id: last.id, box: held.tile.getBoundingClientRect() });
+    held.tile.style.translate = '';
+    setDrag(null);
+    if (!isDropped) return;
+    if (last.tab !== null) now.current.onDropOnTab(last.id, last.tab);
+    else if (last.to !== last.from) reorder(last.from, last.to);
+  };
+
+  const live = useRef({ follow, scrollAtEdge, lift, letGo });
+  live.current = { follow, scrollAtEdge, lift, letGo };
+
+  useEffect(() => {
+    const onMove = (e: globalThis.PointerEvent) => {
+      const held = press.current;
+      if (!held || held.pointer !== e.pointerId) return;
+      held.at = { x: e.clientX, y: e.clientY };
+      if (held.drag) return;
+      const moved = Math.hypot(held.at.x - held.start.x, held.at.y - held.start.y);
+      if (held.isMouse && moved >= DRAG_START) live.current.lift();
+      // A finger that moves first is scrolling.
+      else if (!held.isMouse && moved > HOLD_SLACK) live.current.letGo(false);
+    };
+    const onUp = (e: globalThis.PointerEvent) => {
+      const held = press.current;
+      if (held?.pointer !== e.pointerId) return;
+      held.at = { x: e.clientX, y: e.clientY };
+      live.current.follow();
+      live.current.letGo(true);
+    };
+    const onCancel = (e: globalThis.PointerEvent) => {
+      if (press.current?.pointer === e.pointerId) live.current.letGo(false);
+    };
+    // Holds the page still under a finger that has a tile. It has to be there before the touch starts.
+    const onTouchMove = (e: TouchEvent) => {
+      if (press.current?.drag && e.cancelable) e.preventDefault();
+    };
+    const scroll = now.current.scroll.current;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    scroll?.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => {
+      live.current.letGo(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      scroll?.removeEventListener('touchmove', onTouchMove);
+    };
+  }, []);
+
+  const isDragging = drag !== null;
+  useEffect(() => {
+    if (!isDragging) return;
+    let frame = requestAnimationFrame(function step() {
+      live.current.scrollAtEdge();
+      live.current.follow();
+      frame = requestAnimationFrame(step);
+    });
+    // Escape puts the tile back.
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      live.current.letGo(false);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [isDragging]);
+
+  const tileAt = (target: EventTarget) =>
+    target instanceof Element ? target.closest<HTMLElement>('[data-tile]') : null;
+
+  return {
+    drag,
+    /** How far the tile in this cell steps aside for the one in hand. */
+    shiftOf(cell: number, index: number): string | undefined {
+      const cols = options.layout?.cols ?? 1;
+      if (!drag || cell === drag.cell) return undefined;
+      const { from, to } = drag;
+      const next =
+        index === from ? to : index > from && index <= to ? index - 1 : index < from && index >= to ? index + 1 : index;
+      if (next === index) return undefined;
+      const there = cell + next - index;
+      const x = ((there % cols) - (cell % cols)) * drag.pitchX;
+      const y = (Math.floor(there / cols) - Math.floor(cell / cols)) * (options.layout?.pitch ?? 0);
+      return `${x}px ${y}px`;
+    },
+    handlers: {
+      onPointerDown(e: PointerEvent) {
+        const tile = tileAt(e.target);
+        if (!options.isOn || !tile || e.button !== 0 || !e.isPrimary || e.ctrlKey) return;
+        if ((e.target as Element).closest('.tile-act')) return;
+        letGo(false);
+        const start = { x: e.clientX, y: e.clientY };
+        const isMouse = e.pointerType === 'mouse';
+        press.current = {
+          pointer: e.pointerId,
+          isMouse,
+          tile,
+          start,
+          at: start,
+          timer: isMouse ? 0 : window.setTimeout(() => live.current.lift(), HOLD_MS),
+          drag: null,
+        };
+      },
+      onClickCapture(e: React.MouseEvent) {
+        if (performance.now() > quietUntil.current) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      /** The browser drags pictures itself, and opens a menu on a long press. */
+      onDragStart: (e: React.DragEvent) => e.preventDefault(),
+      onContextMenu(e: React.MouseEvent) {
+        if (press.current && !press.current.isMouse) e.preventDefault();
+      },
+      onKeyDown(e: KeyboardEvent) {
+        const { isOn, layout, indexAt } = options;
+        const tile = tileAt(e.target);
+        if (!isOn || !layout || !tile || !e.shiftKey || press.current?.drag) return;
+        const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -layout.cols, ArrowDown: layout.cols };
+        const step = steps[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const from = indexAt(Number(tile.dataset.cell));
+        const to = keepWithKind(from, from + step);
+        if (to === from) return;
+        rememberPlaces();
+        reorder(from, to);
+      },
+    },
+  };
+}

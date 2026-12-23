@@ -7,6 +7,8 @@ export interface ChatEdit {
   characters: Character[];
   /** What was typed under "Describe what you want different". */
   wish: string;
+  /** The page its tile is on. Missing for Home. */
+  pageId?: string;
 }
 
 const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/)[0].trim();
@@ -84,6 +86,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
       ...portraits(characters),
       searchNames: searchNamesOf(characters, label),
       tagline: line(tile.tagline),
+      pageId: edit.pageId,
     };
   };
   return {

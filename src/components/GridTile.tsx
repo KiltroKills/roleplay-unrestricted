@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { HomeTile } from '../types';
 import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
@@ -5,6 +6,14 @@ import { cn } from '../lib/cn';
 
 interface GridTileProps {
   tile: HomeTile;
+  /** Its place in the grid, counted from the Create tile. */
+  cell: number;
+  /** In hand, and whether it is over a page's tab. */
+  isHeld: boolean;
+  isOverTab: boolean;
+  /** Another copy of the tile in hand, in a grid that repeats: the gap it would fill. */
+  isGap: boolean;
+  style: CSSProperties;
   isHero: boolean;
   eager: boolean;
   repeat: boolean;
@@ -15,6 +24,11 @@ interface GridTileProps {
 
 export function GridTile({
   tile,
+  cell,
+  isHeld,
+  isOverTab,
+  isGap,
+  style,
   isHero,
   eager,
   repeat,
@@ -25,11 +39,17 @@ export function GridTile({
   // Repeats stay out of the tab order, so Tab still gets past the grid.
   const tabIndex = repeat ? -1 : undefined;
   return (
-    <div className={cn('tile', tile.pinned && 'pinned')} data-tile={tile.id}>
+    <div
+      className={cn('tile', tile.pinned && 'pinned', isHeld && 'held', isOverTab && 'over-tab', isGap && 'gap')}
+      style={style}
+      data-tile={tile.id}
+      data-cell={cell}
+    >
       <button
         type="button"
         className="tile-open"
         tabIndex={tabIndex}
+        aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"
         onClick={() => onOpenChat(tile.chatId)}
       >
         {tile.isGroup ? (

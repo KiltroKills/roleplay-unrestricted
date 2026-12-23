@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { HomeTile } from '../types';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { HomePage, HomeTile } from '../types';
 import { Backdrop } from './Covers';
 import { Icon } from './Icons';
 import { GemPill } from './GemPill';
 import { GridTile } from './GridTile';
+import { PageTabs } from './PageTabs';
 import { cn } from '../lib/cn';
+import { nextId } from '../lib/id';
+import { useTileDrag } from '../lib/tileDrag';
 
 /** Screens of tiles kept mounted above and below the viewport. */
 const OVERSCAN_SCREENS = 2;
@@ -57,8 +60,43 @@ function keepPlace(
   return null;
 }
 
+interface Placed {
+  cell: number;
+  id: string;
+  key: string;
+}
+
+/**
+ * React keys for the tiles in these cells. A cell that shows the same tile keeps
+ * its key, and a tile that moved takes its key along, so its picture never reloads.
+ */
+function keepKeys(before: Placed[], cells: { cell: number; id: string }[]): Placed[] {
+  const free = new Map(before.map((p) => [p.cell, p]));
+  const same = cells.map(({ cell, id }) => {
+    const was = free.get(cell);
+    if (was?.id !== id) return undefined;
+    free.delete(cell);
+    return was;
+  });
+  const left = [...free.values()];
+  return cells.map((now, i) => {
+    if (same[i]) return same[i];
+    let nearest = -1;
+    left.forEach((p, at) => {
+      if (p.id !== now.id) return;
+      if (nearest < 0 || Math.abs(p.cell - now.cell) < Math.abs(left[nearest].cell - now.cell)) nearest = at;
+    });
+    const key = nearest < 0 ? nextId() : left.splice(nearest, 1)[0].key;
+    return { ...now, key };
+  });
+}
+
 interface HomeViewProps {
+  /** Every tile, on whichever page. */
   tiles: HomeTile[];
+  pages: HomePage[];
+  /** The page that is open. Missing for Home. */
+  pageId?: string;
   gems: number;
   gemPulseKey: number;
   behind: boolean;
@@ -72,10 +110,19 @@ interface HomeViewProps {
   onOpenTileChat: (chatId: string) => void;
   onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
+  onSelectPage: (pageId: string | undefined) => void;
+  onEditPage: (pageId: string) => void;
+  /** With the tiles that were dropped on New page, if any. */
+  onNewPage: (tileIds?: string[]) => void;
+  /** The open page's tiles in their new order, and the one that was moved. */
+  onReorder: (order: string[], movedId: string) => void;
+  onMoveTile: (tileId: string, pageId: string | undefined) => void;
 }
 
 export function HomeView({
   tiles,
+  pages,
+  pageId,
   gems,
   gemPulseKey,
   behind,
@@ -87,17 +134,24 @@ export function HomeView({
   onOpenTileChat,
   onEditChat,
   onTogglePin,
+  onSelectPage,
+  onEditPage,
+  onNewPage,
+  onReorder,
+  onMoveTile,
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
 
+  const isHere = (t: HomeTile) => t.pageId === pageId;
   const ordered = [
-    ...tiles.filter((t) => t.pinned),
-    ...tiles.filter((t) => !t.pinned),
+    ...tiles.filter((t) => isHere(t) && t.pinned),
+    ...tiles.filter((t) => isHere(t) && !t.pinned),
   ];
 
+  // A search looks on every page, and starts with the one that is open.
   const visible = q
-    ? ordered.filter(
+    ? [...ordered, ...tiles.filter((t) => !isHere(t))].filter(
         (t) =>
           t.searchNames.toLowerCase().includes(q) ||
           t.label.toLowerCase().includes(q),
@@ -117,19 +171,27 @@ export function HomeView({
   const [layout, setLayout] = useState<GridLayout | null>(null);
   const [topRow, setTopRow] = useState(0);
   const [splice, setSplice] = useState<Splice | null>(null);
-  const [listed, setListed] = useState({ q, ids: visible.map((t) => t.id) });
+  const [listed, setListed] = useState({ pageId, q, ids: visible.map((t) => t.id) });
   const [offerTop, setOfferTop] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const pinnedTile = useRef<string | null>(null);
+  const pinnedTile = useRef<{ id: string; cell?: string } | null>(null);
 
+  if (listed.pageId !== pageId) {
+    // Another page starts afresh, from the top.
+    setListed({ pageId, q: '', ids: ordered.map((t) => t.id) });
+    setQuery('');
+    setSplice(null);
+    setTopRow(0);
+    setOfferTop(false);
+  }
   // The list changed while scrolled into the grid: keep the view in place.
-  if (
+  else if (
     listed.q !== q ||
     listed.ids.length !== visible.length ||
     visible.some((t, i) => t.id !== listed.ids[i])
   ) {
     const ids = visible.map((t) => t.id);
-    setListed({ q, ids });
+    setListed({ pageId, q, ids });
     setSplice(
       layout?.loops && topRow > 0 && ids.length > 0 && !q && !listed.q
         ? keepPlace(
@@ -207,6 +269,11 @@ export function HomeView({
     pendingScrollTop.current = null;
   }, [layout]);
 
+  useLayoutEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+    lastScrollTop.current = 0;
+  }, [pageId]);
+
   // Glide back over a short way, jump from far down an endless grid.
   const scrollToTop = () => {
     const scroll = scrollRef.current;
@@ -223,17 +290,19 @@ export function HomeView({
   // Focus follows a pinned tile to the front when that is on the page. When it
   // is far above, focus stays in this cell, on the tile that took its place.
   const handleTogglePin = (tileId: string) => {
-    pinnedTile.current = tileId;
+    const cell = document.activeElement?.closest<HTMLElement>('[data-cell]')?.dataset.cell;
+    pinnedTile.current = { id: tileId, cell };
     onTogglePin(tileId);
   };
 
   useLayoutEffect(() => {
     if (!pinnedTile.current) return;
-    const id = CSS.escape(pinnedTile.current);
+    const { id, cell } = pinnedTile.current;
     pinnedTile.current = null;
-    gridRef.current
-      ?.querySelector<HTMLElement>(`[data-tile="${id}"] .pn:not([tabindex="-1"])`)
-      ?.focus({ preventScroll: true });
+    const find = (selector: string) => gridRef.current?.querySelector<HTMLElement>(selector);
+    const pin =
+      find(`[data-tile="${CSS.escape(id)}"] .pn:not([tabindex="-1"])`) ?? (cell && find(`[data-cell="${cell}"] .pn`));
+    if (pin) pin.focus({ preventScroll: true });
   }, [listed]);
 
   const handleScroll = () => {
@@ -263,23 +332,53 @@ export function HomeView({
   const endRow = Math.min(totalRows, topRow + viewRows + overscan + 1);
   const startRow = Math.max(0, Math.min(topRow, totalRows - viewRows) - overscan);
 
+  const indexAt = (cell: number) => tileIndexAt(cell, lead, visible.length, splice);
+  const { drag, shiftOf, handlers } = useTileDrag({
+    scroll: scrollRef,
+    grid: gridRef,
+    layout: layout && { cols, pitch, lead, cells, loops },
+    tiles: visible,
+    // Search shows only some of the tiles, so there is no order to change.
+    isOn: !q,
+    page: pageId ?? '',
+    indexAt,
+    onReorder: (order, movedId) => {
+      // Known here already, so the view stays where it is.
+      setListed({ pageId, q, ids: order });
+      onReorder(order, movedId);
+    },
+    onDropOnTab: (tileId, tab) => (tab === 'new' ? onNewPage([tileId]) : onMoveTile(tileId, tab || undefined)),
+  });
+
   const mounted: { tile: HomeTile; cell: number }[] = [];
   const endCell = loops ? endRow * cols : Math.min(cells, endRow * cols);
   for (let cell = Math.max(lead, startRow * cols); cell < endCell; cell++) {
-    mounted.push({ tile: visible[tileIndexAt(cell, lead, visible.length, splice)], cell });
+    mounted.push({ tile: visible[indexAt(cell)], cell });
   }
+  // The tile in hand stays on the page however far the grid scrolls under it.
+  const isAway = !!drag && !mounted.some((m) => m.cell === drag.cell);
+  if (isAway) mounted.push({ tile: visible[drag.from], cell: drag.cell });
   // Back above the splice, nobody can see it go.
-  if (splice && endCell <= splice.cell) setSplice(null);
+  if (splice && !drag && endCell <= splice.cell) setSplice(null);
+
+  const placed = useRef<Placed[]>([]);
+  const keyed = keepKeys(
+    placed.current,
+    mounted.map(({ tile, cell }) => ({ cell, id: tile.id })),
+  );
+  useLayoutEffect(() => {
+    placed.current = keyed;
+  });
 
   return (
     <section
       className={cn('home-layer', behind && 'behind', pushed && 'pushed')}
-      aria-label="Home"
+      aria-label={pages.find((p) => p.id === pageId)?.name ?? 'Home'}
       data-slot="home-view"
       inert={behind}
     >
       <Backdrop place="home" />
-      <div ref={scrollRef} className="home-scroll" onScroll={handleScroll}>
+      <div ref={scrollRef} className={cn('home-scroll', drag && 'dragging')} onScroll={handleScroll}>
         {/* Pinned gem pill: stays in place while content scrolls beneath */}
         <div className={cn('home-gems-rail', isScrolled && 'stuck')}>
           <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShop} />
@@ -317,6 +416,15 @@ export function HomeView({
           </label>
         </div>
 
+        <PageTabs
+          pages={pages}
+          pageId={pageId}
+          dropTab={drag?.tab ?? null}
+          onSelect={onSelectPage}
+          onEdit={onEditPage}
+          onNew={() => onNewPage()}
+        />
+
         {/* Portrait Grid */}
         {visible.length === 0 && q ? (
           <div className="empty-state">
@@ -334,6 +442,7 @@ export function HomeView({
               paddingTop: startRow * pitch,
               paddingBottom: (totalRows - endRow) * pitch,
             }}
+            {...handlers}
           >
             {!q && startRow === 0 && (
               <div className="tile create">
@@ -348,10 +457,29 @@ export function HomeView({
               </div>
             )}
 
-            {mounted.map(({ tile, cell }) => (
+            {mounted.map(({ tile, cell }, i) => (
               <GridTile
-                key={cell}
+                key={keyed[i].key}
                 tile={tile}
+                cell={cell}
+                isHeld={drag?.cell === cell}
+                isOverTab={drag?.cell === cell && drag.tab !== null}
+                isGap={!!drag && drag.id === tile.id && drag.cell !== cell}
+                style={
+                  (drag?.cell === cell
+                    ? {
+                        transformOrigin: `${drag.hold.x}px ${drag.hold.y}px`,
+                        '--hold-y': `${drag.hold.y}px`,
+                        ...(isAway && {
+                          position: 'absolute',
+                          left: drag.x0 + (cell % cols) * drag.pitchX,
+                          top: Math.floor(cell / cols) * pitch,
+                          width: drag.width,
+                          height: drag.height,
+                        }),
+                      }
+                    : { translate: shiftOf(cell, indexAt(cell)) }) as CSSProperties
+                }
                 isHero={cell === lead}
                 eager={cell < lead + 6 || topRow > 0}
                 repeat={cell - lead >= visible.length}

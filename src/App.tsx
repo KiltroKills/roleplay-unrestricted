@@ -5,6 +5,7 @@ import type {
   ChatMessage,
   ChatThread,
   GemPack,
+  HomePage,
   HomeTile,
   MediaItem,
   TabId,
@@ -26,6 +27,16 @@ import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
 import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
 import { optionOf, withoutFill } from './lib/looks';
+import {
+  arrangeTiles,
+  draftPage,
+  isPageChanged,
+  removePage,
+  saveLook,
+  savePage,
+  wearPage,
+  type PageDraft,
+} from './lib/pages';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
 import { clearUploads, loadUploads, useUploads } from './lib/uploads';
 import { Icon, IconSprite } from './components/Icons';
@@ -43,14 +54,16 @@ import { ShopSheets } from './components/ShopSheets';
 import { AppDialogs } from './components/AppDialogs';
 import { BackgroundSheet } from './components/BackgroundSheet';
 import { EditChatSheet } from './components/EditChatSheet';
+import { PageSheet } from './components/PageSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
 
 const OWN_LOOK: Theme = {};
+const NO_PAGES: HomePage[] = [];
 
 /** Bare background: a right click on any of these opens its options. */
 const BARE_BACKGROUND =
-  '.home-layer, .home-scroll, .home-grid, .home-topbar, .home-search-wrap, .tab-layer, .tab-inner, .tab-head, .pf-pane, .chat-main, .msgs, .msgs-in, .m, .empty-state';
+  '.home-layer, .home-scroll, .home-grid, .home-pages, .home-topbar, .home-search-wrap, .tab-layer, .tab-inner, .tab-head, .pf-pane, .chat-main, .msgs, .msgs-in, .m, .empty-state';
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
@@ -100,6 +113,8 @@ export function App() {
   const [gemPulseKey, setGemPulseKey] = useState(0);
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
+  /** The page Home is open on. Missing for Home itself. */
+  const [openPageId, setOpenPageId] = useState<string | undefined>();
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [homeTopKey, setHomeTopKey] = useState(0);
@@ -121,6 +136,10 @@ export function App() {
   const [isBackgroundOnly, setIsBackgroundOnly] = useState(false);
   // Background picture sheet (right click on the background, or Customize)
   const [backgroundStep, setBackgroundStep] = useState<PhotoStep>('closed');
+
+  // New page and Edit page: holds the unsaved page while it is open
+  const [pageDraft, setPageDraft] = useState<PageDraft | null>(null);
+  const [removePageId, setRemovePageId] = useState<string | null>(null);
 
   // Quick Chat sheet (launched from Sidebar character or Profile character)
   const [quickChatCharId, setQuickChatCharId] = useState<string | null>(null);
@@ -153,7 +172,26 @@ export function App() {
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  const theme = themeDraft ?? state.theme ?? OWN_LOOK;
+  const activeChat = useMemo(
+    () => (activeChatId ? state.chats.find((c) => c.id === activeChatId) ?? null : null),
+    [activeChatId, state.chats],
+  );
+
+  // A page's background is behind its tiles and behind the chats they open.
+  const pages = state.pages ?? NO_PAGES;
+  const seenPageId = activeChat
+    ? state.tiles.find((t) => t.id === activeChat.homeTileId)?.pageId
+    : activeTab === 'home'
+      ? openPageId
+      : undefined;
+  const seenPage = pages.find((p) => p.id === seenPageId);
+  const worn = useMemo(() => wearPage(state.theme ?? OWN_LOOK, seenPage), [seenPage, state.theme]);
+  const keptLooks = useMemo(
+    () => [state.theme, ...pages.map((p) => p.background)].filter((t): t is Theme => !!t),
+    [pages, state.theme],
+  );
+
+  const theme = pageDraft?.look ?? themeDraft ?? worn;
   const isStill = useMediaQuery('(prefers-reduced-motion: reduce)');
   const moves = !isStill && state.settings.autoplayVideos;
   const uploads = useUploads();
@@ -240,11 +278,6 @@ export function App() {
     for (const c of state.characters) map[c.id] = c;
     return map;
   }, [state.characters, state.previousUploads]);
-
-  const activeChat = useMemo(
-    () => (activeChatId ? state.chats.find((c) => c.id === activeChatId) ?? null : null),
-    [activeChatId, state.chats],
-  );
 
   const editedChat = useMemo(
     () => (editChatId ? state.chats.find((c) => c.id === editChatId) ?? null : null),
@@ -578,6 +611,8 @@ export function App() {
       chats: prev.chats.map((c) => (c.id === chatId ? { ...c, unread: 0 } : c)),
     }));
     setActiveChatId(chatId);
+    // Home is then open on the page this chat is on.
+    setOpenPageId(stateRef.current.tiles.find((t) => t.chatId === chatId)?.pageId);
     setDrawerOpen(false);
   }, []);
 
@@ -593,6 +628,17 @@ export function App() {
       bumpSilhouette();
     }
   }, [activeChatId, activeTab, bumpSilhouette]);
+
+  // Open Home, or one of the pages beside it. The one that is open goes to the top.
+  const handleSelectPage = useCallback((pageId: string | undefined) => {
+    if (activeTab === 'home' && !activeChatId && pageId === openPageId) {
+      setHomeTopKey((k) => k + 1);
+    }
+    setOpenPageId(pageId);
+    setActiveChatId(null);
+    setDrawerOpen(false);
+    setActiveTab('home');
+  }, [activeChatId, activeTab, openPageId]);
 
   // Open Create Chat sheet
   const handleOpenCreate = useCallback(() => {
@@ -649,6 +695,7 @@ export function App() {
         groupCount: chars.length > 1 ? chars.length : undefined,
         searchNames: [...names, ...chars.flatMap((c) => c.tags ?? [])].join(' '),
         tagline,
+        pageId: seenPageId,
       };
 
       // Each chat with a character takes their next opening.
@@ -670,6 +717,7 @@ export function App() {
       setCreateOpen(false);
       setQuickChatCharId(null);
       setActiveChatId(id);
+      setOpenPageId(seenPageId);
       setActiveTab('home');
 
       // Stream opening line(s)
@@ -677,7 +725,7 @@ export function App() {
         if (secondLine) streamCharacterMessage(id, chars[1].id, secondLine);
       });
     },
-    [showBanner, streamCharacterMessage],
+    [seenPageId, showBanner, streamCharacterMessage],
   );
 
   // Add Character flow callbacks
@@ -706,47 +754,109 @@ export function App() {
   // Customize dialog
   const handleOpenCustomize = useCallback(() => {
     setIsBackgroundOnly(false);
-    setThemeDraft(stateRef.current.theme ?? OWN_LOOK);
-  }, []);
+    setThemeDraft(worn);
+  }, [worn]);
 
   const handleDiscardTheme = useCallback(() => {
     setIsLeavingTheme(false);
     setThemeDraft(null);
+    setPageDraft(null);
   }, []);
 
   /** Cancel, a click outside and Escape all come here, so none loses changes. */
   const handleCancelTheme = useCallback(() => {
-    if (themeDraft && !isSameTheme(themeDraft, stateRef.current.theme ?? OWN_LOOK)) setIsLeavingTheme(true);
+    if (pageDraft ? isPageChanged(pageDraft) : themeDraft && !isSameTheme(themeDraft, worn)) setIsLeavingTheme(true);
     else handleDiscardTheme();
-  }, [handleDiscardTheme, themeDraft]);
+  }, [handleDiscardTheme, pageDraft, themeDraft, worn]);
 
   const handleSaveTheme = useCallback(() => {
     if (!themeDraft) return;
-    setState((prev) => ({ ...prev, theme: themeDraft }));
+    setState((prev) => saveLook(prev, seenPageId, themeDraft));
     setThemeDraft(null);
     showBanner('Your look is saved.');
-  }, [showBanner, themeDraft]);
+  }, [seenPageId, showBanner, themeDraft]);
 
   const handleApplyStyle = useCallback((next: Theme) => {
-    setState((prev) => ({ ...prev, gems: prev.gems - COST.style, theme: next }));
+    setState((prev) => saveLook({ ...prev, gems: prev.gems - COST.style }, seenPageId, next));
     setThemeDraft(next);
     // Applying saves, so there is nothing left to ask about.
     setIsLeavingTheme(false);
-  }, []);
+  }, [seenPageId]);
 
   const handleGeneratedBackground = useCallback((backgroundImage: string) => {
     setBackgroundStep('closed');
     // Gems were spent on it, so it is kept at once. It takes the place of a gradient or an upload.
     const wear = (from: Theme) => cleanTheme({ ...withoutFill(from, 'background'), backgroundImage });
+    const keepOn = (pageId: string | undefined) =>
+      setState((prev) =>
+        saveLook(prev, pageId, wear(wearPage(prev.theme ?? OWN_LOOK, prev.pages?.find((p) => p.id === pageId)))),
+      );
+    if (pageDraft) {
+      // A new page is not there to keep it on yet. Leaving it asks first.
+      const { id, isNew } = pageDraft;
+      setPageDraft((prev) => {
+        if (!prev) return prev;
+        const start = isNew ? prev.start : { ...prev.start, look: wear(prev.start.look) };
+        return { ...prev, look: wear(prev.look), start };
+      });
+      if (!isNew) keepOn(id);
+      return;
+    }
     setThemeDraft((prev) => prev && wear(prev));
-    setState((prev) => ({ ...prev, theme: wear(prev.theme ?? OWN_LOOK) }));
-  }, []);
+    keepOn(seenPageId);
+  }, [pageDraft, seenPageId]);
 
   const handleContextMenu = (e: React.MouseEvent) => {
     if (!(e.target instanceof Element) || !e.target.matches(BARE_BACKGROUND)) return;
     e.preventDefault();
     setIsBackgroundOnly(true);
-    setThemeDraft(stateRef.current.theme ?? OWN_LOOK);
+    setThemeDraft(worn);
+  };
+
+  // Pages beside Home
+  const handleNewPage = (tileIds: string[] = []) =>
+    setPageDraft(
+      draftPage({ id: `page-${Date.now()}`, isNew: true, name: '', look: state.theme ?? OWN_LOOK, tileIds }),
+    );
+
+  const handleEditPage = (pageId: string) => {
+    const page = pages.find((p) => p.id === pageId);
+    if (!page) return;
+    const tileIds = state.tiles.filter((t) => t.pageId === pageId).map((t) => t.id);
+    setPageDraft(
+      draftPage({ id: pageId, isNew: false, name: page.name, look: wearPage(state.theme ?? OWN_LOOK, page), tileIds }),
+    );
+  };
+
+  /** Home is the first page, so the next one is a number ahead. */
+  const sparePageName = `Page ${pages.length + 2}`;
+
+  const handleSavePage = () => {
+    if (!pageDraft) return;
+    const draft = { ...pageDraft, name: pageDraft.name.trim() || sparePageName };
+    setState((prev) => savePage(prev, draft));
+    setPageDraft(null);
+    if (draft.isNew) handleSelectPage(draft.id);
+    showBanner(draft.isNew ? `${draft.name} is ready.` : 'Page saved.');
+  };
+
+  const handleRemovePage = (pageId: string) => {
+    setState((prev) => removePage(prev, pageId));
+    setRemovePageId(null);
+    setPageDraft(null);
+    setOpenPageId(undefined);
+    showBanner('Page removed.');
+  };
+
+  const handleReorderTiles = (order: string[], movedId: string) => {
+    setState((prev) => ({ ...prev, tiles: arrangeTiles(prev.tiles, order) }));
+    const label = state.tiles.find((t) => t.id === movedId)?.label;
+    setLiveStatus(`${label} is now ${order.indexOf(movedId) + 1} of ${order.length}.`);
+  };
+
+  const handleMoveTile = (tileId: string, pageId: string | undefined) => {
+    setState((prev) => ({ ...prev, tiles: prev.tiles.map((t) => (t.id === tileId ? { ...t, pageId } : t)) }));
+    showBanner(`Moved to ${pages.find((p) => p.id === pageId)?.name ?? 'Home'}.`);
   };
 
   // Gem purchase completion
@@ -920,6 +1030,8 @@ export function App() {
         setRestartChatId(null);
       } else if (duplicateChatId) {
         setDuplicateChatId(null);
+      } else if (removePageId) {
+        setRemovePageId(null);
       } else if (settingsModal) {
         setSettingsModal(null);
       } else if (selectedPack) {
@@ -928,7 +1040,7 @@ export function App() {
         setShopOpen(false);
       } else if (backgroundStep !== 'closed') {
         setBackgroundStep('closed');
-      } else if (themeDraft) {
+      } else if (themeDraft || pageDraft) {
         handleCancelTheme();
       } else if (addCharMode !== 'closed') {
         // The photo steps sit on top of the form, and the list on the choice.
@@ -956,7 +1068,9 @@ export function App() {
     quickChatCharId,
     duplicateChatId,
     handleCancelTheme,
+    pageDraft,
     removeChatId,
+    removePageId,
     restartChatId,
     selectedPack,
     settingsModal,
@@ -1006,9 +1120,12 @@ export function App() {
         activeChatId={activeChatId}
         characters={state.characters}
         chats={state.chats}
+        ownPages={pages}
+        ownPageId={openPageId}
         theme={theme}
         onCloseDrawer={() => setDrawerOpen(false)}
         onSelectTab={handleSelectTab}
+        onSelectOwnPage={handleSelectPage}
         onOpenCreate={handleOpenCreate}
         onOpenCustomize={handleOpenCustomize}
         onOpenQuickChat={(charId) => {
@@ -1021,9 +1138,11 @@ export function App() {
       <main className="main-area" onContextMenu={handleContextMenu}>
         <HomeView
           tiles={state.tiles}
+          pages={pages}
+          pageId={openPageId}
           gems={displayGems}
           gemPulseKey={gemPulseKey}
-          behind={createOpen || !!themeDraft}
+          behind={createOpen || !!themeDraft || !!pageDraft}
           layoutKey={`${theme.tileSize}/${theme.tileSpacing}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
@@ -1032,6 +1151,11 @@ export function App() {
           onOpenTileChat={handleOpenChat}
           onEditChat={handleOpenEditChat}
           onTogglePin={handleTogglePin}
+          onSelectPage={handleSelectPage}
+          onEditPage={handleEditPage}
+          onNewPage={handleNewPage}
+          onReorder={handleReorderTiles}
+          onMoveTile={handleMoveTile}
         />
 
         {activeTab !== 'home' && !activeChatId && <Backdrop place="tab" />}
@@ -1142,6 +1266,8 @@ export function App() {
       <EditChatSheet
         chat={editedChat}
         behind={addCharMode !== 'closed'}
+        pages={pages}
+        pageId={state.tiles.find((t) => t.chatId === editChatId)?.pageId}
         characters={editCast}
         onClose={() => setEditChatId(null)}
         onAddCharacter={() => {
@@ -1193,8 +1319,9 @@ export function App() {
         character={state.characters[0]}
         silhouette={currentSilhouette}
         draft={theme}
-        saved={state.theme ?? OWN_LOOK}
-        onChange={setThemeDraft}
+        saved={worn}
+        kept={keptLooks}
+        onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
         onCancel={handleCancelTheme}
         isLeaving={isLeavingTheme}
         onStay={() => setIsLeavingTheme(false)}
@@ -1211,11 +1338,26 @@ export function App() {
         behind={backgroundStep !== 'closed'}
         silhouette={currentSilhouette}
         draft={theme}
-        saved={state.theme ?? OWN_LOOK}
-        onChange={setThemeDraft}
+        saved={worn}
+        kept={keptLooks}
+        onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
         onGenerate={() => setBackgroundStep('generate')}
         onCancel={handleCancelTheme}
         onSave={handleSaveTheme}
+      />
+
+      <PageSheet
+        draft={pageDraft}
+        behind={backgroundStep !== 'closed'}
+        spareName={sparePageName}
+        tiles={state.tiles}
+        silhouette={currentSilhouette}
+        kept={keptLooks}
+        onChange={(update) => setPageDraft((prev) => prev && update(prev))}
+        onGenerate={() => setBackgroundStep('generate')}
+        onCancel={handleCancelTheme}
+        onRemove={setRemovePageId}
+        onSave={handleSavePage}
       />
 
       <PhotoSource
@@ -1250,6 +1392,7 @@ export function App() {
         removeChat={removeChat}
         restartChat={restartChat}
         duplicateChat={duplicateChat}
+        removePage={pages.find((p) => p.id === removePageId) ?? null}
         settingsModal={settingsModal}
         accountProvider={state.account.provider}
         currentLanguage={state.settings.language}
@@ -1260,6 +1403,8 @@ export function App() {
         onConfirmRestartChat={handleRestartChat}
         onCloseDuplicateChat={() => setDuplicateChatId(null)}
         onConfirmDuplicateChat={handleDuplicateChat}
+        onCloseRemovePage={() => setRemovePageId(null)}
+        onConfirmRemovePage={handleRemovePage}
         onCloseSettingsModal={() => setSettingsModal(null)}
         onSelectLanguage={(lang) => {
           setState((prev) => ({
@@ -1274,6 +1419,7 @@ export function App() {
           const fresh = createInitialState();
           setState((prev) => ({ ...fresh, account: prev.account }));
           setDisplayGems(fresh.gems);
+          setOpenPageId(undefined);
           setActiveChatId(null);
           setActiveTab('home');
           setHomeTopKey((k) => k + 1);
@@ -1282,6 +1428,7 @@ export function App() {
         }}
         onSignOut={() => {
           setSettingsModal(null);
+          setOpenPageId(undefined);
           setActiveChatId(null);
           setActiveTab('home');
           setState((prev) => ({ ...prev, account: undefined }));

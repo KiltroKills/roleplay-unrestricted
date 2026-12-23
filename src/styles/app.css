@@ -701,9 +701,128 @@ svg.gem {
 
 /* Desktop gem pill now shares .home-gems-rail */
 
+/* Home and the pages beside it, in one row that scrolls sideways */
+
+.home-pages {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-right: 134px;
+  scrollbar-width: none;
+}
+
+.home-pages::-webkit-scrollbar {
+  display: none;
+}
+
+/* In reach while a tile is moved, however far down the grid it was picked up. */
+.home-scroll.dragging .home-pages {
+  position: sticky;
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + var(--target) + 8px);
+  z-index: 6;
+}
+
+.pg {
+  flex: none;
+  display: flex;
+  height: var(--target);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--card-text);
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.pg:hover {
+  background: color-mix(in srgb, var(--surface), var(--card-text) 8%);
+}
+
+.pg.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Stays at the end of the row, and the other tabs scroll under it. */
+.pg.new {
+  position: sticky;
+  right: 0;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+.pg.new:hover {
+  background: color-mix(in srgb, var(--bg), var(--text) 8%);
+}
+
+/* On a picture, or over the tiles, it needs a surface of its own. */
+.app-shell[data-wallpaper] .pg.new,
+.home-scroll.dragging .pg.new {
+  background: var(--surface);
+  color: var(--card-text);
+}
+
+.pg.drop,
+.app-shell[data-wallpaper] .pg.new.drop {
+  background: color-mix(in srgb, var(--surface), var(--card-text) 26%);
+  box-shadow: inset 0 0 0 2px var(--card-text);
+}
+
+.pg-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 0 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 500;
+}
+
+.pg-name:focus-visible,
+.pg-pen:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -4px;
+}
+
+.pg.new .pg-name {
+  padding: 0 14px 0 10px;
+}
+
+.pg-name svg.i {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.pg-pen {
+  width: var(--target);
+  margin-left: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pg-pen svg.i {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+.pg-row {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* Home Tile Grid */
 
 .home-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
@@ -727,6 +846,44 @@ svg.gem {
   --tile-row: clamp(20px, 8.6cqi, 32px);
   --tile-text: clamp(14px, 7cqi, 24px);
   --tile-tag: clamp(12px, 3.6cqi, 17px);
+}
+
+/* A long press lifts a tile, so it must not select the name or open the picture. */
+.home-grid .tile {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.home-scroll.dragging,
+.home-scroll.dragging button {
+  cursor: grabbing;
+}
+
+.home-scroll.dragging .home-grid .tile {
+  transition: translate 200ms var(--ease-standard);
+}
+
+.home-scroll.dragging .home-grid .tile.held {
+  z-index: 7;
+  scale: 1.04;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transition: scale 160ms var(--ease-standard), transform 160ms var(--ease-standard);
+}
+
+/* Small, and hung below the pointer, so the tab it would drop on can be read. */
+.home-scroll.dragging .home-grid .tile.over-tab {
+  scale: 0.3;
+  transform: translateY(calc(var(--hold-y) + 80px));
+}
+
+.tile.held .tile-open:active {
+  opacity: 1;
+}
+
+.tile.gap {
+  opacity: 0;
 }
 
 .tile::after {
@@ -3597,7 +3754,67 @@ svg.gem {
   justify-content: space-between;
 }
 
+/* New page and Edit page */
+
+.page-body .label {
+  margin: 14px 0 6px;
+}
+
+.page-body > .label:first-child {
+  margin-top: 2px;
+}
+
+.page-cast {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.page-cast .pick-tile {
+  flex: none;
+  width: 92px;
+}
+
+.page-hint {
+  margin: 8px 0 10px;
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(18px * var(--text-scale));
+  color: var(--muted);
+}
+
 /* Edit chat */
+
+.ec-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ec-body .label.ec-page {
+  margin-top: 14px;
+}
+
+.pg-pick {
+  min-height: var(--target);
+  max-width: 100%;
+  padding: 0 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--fill);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 500;
+}
+
+.pg-pick:hover {
+  background: var(--fill-hover);
+}
+
+.pg-pick.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
 
 .ec-body {
   min-height: 0;
@@ -5403,6 +5620,7 @@ svg.gem {
 
   .home-gems-rail,
   .home-search-wrap,
+  .home-pages,
   .home-grid,
   .home-scroll > .empty-state {
     max-width: 1680px;
@@ -5413,8 +5631,12 @@ svg.gem {
   .home-search-wrap {
     padding-top: 20px;
     padding-right: 116px;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
     min-height: calc(20px + max(40px, var(--target)));
+  }
+
+  .home-pages {
+    margin-bottom: 16px;
   }
 
   .home-search-wrap .search {
@@ -5886,7 +6108,9 @@ svg.gem {
     transition-property: opacity, visibility;
   }
 
-  .cz-items.dragging .cz-item:not(.held) {
+  .cz-items.dragging .cz-item:not(.held),
+  .home-scroll.dragging .home-grid .tile,
+  .home-scroll.dragging .home-grid .tile.held {
     transition: none;
   }
 }

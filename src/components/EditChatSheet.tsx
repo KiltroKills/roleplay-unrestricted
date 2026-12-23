@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Character, ChatThread } from '../types';
+import type { Character, ChatThread, HomePage } from '../types';
 import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
@@ -11,6 +11,9 @@ interface EditChatSheetProps {
   /** Null while closed. */
   chat: ChatThread | null;
   behind: boolean;
+  /** The pages beside Home, and the one this chat's tile is on. */
+  pages: HomePage[];
+  pageId?: string;
   /** Who will be in the chat once it is saved. */
   characters: Character[];
   onClose: () => void;
@@ -27,6 +30,8 @@ interface EditChatSheetProps {
 export function EditChatSheet({
   chat,
   behind,
+  pages,
+  pageId,
   characters,
   onClose,
   onAddCharacter,
@@ -39,6 +44,7 @@ export function EditChatSheet({
 }: EditChatSheetProps) {
   const [name, setName] = useState('');
   const [wish, setWish] = useState('');
+  const [page, setPage] = useState(pageId);
   const sheetRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const isOpen = !!chat;
@@ -48,6 +54,7 @@ export function EditChatSheet({
     if (!chatId) return;
     setName(plainName(chat?.title ?? ''));
     setWish('');
+    setPage(pageId);
     openerRef.current = document.activeElement as HTMLElement | null;
     const stopFocus = focusWhenShown(() => sheetRef.current);
     return () => {
@@ -58,7 +65,7 @@ export function EditChatSheet({
 
   const canSave = characters.length > 0;
   const submit = () => {
-    if (chatId && canSave) onSave(chatId, { name, characters, wish });
+    if (chatId && canSave) onSave(chatId, { name, characters, wish, pageId: page });
   };
 
   return (
@@ -105,6 +112,27 @@ export function EditChatSheet({
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submit()}
           />
+
+          {pages.length > 0 && chat?.homeTileId && (
+            <div role="group" aria-labelledby="edit-chat-page">
+              <span className="label ec-page" id="edit-chat-page">
+                Page
+              </span>
+              <div className="ec-pages">
+                {[{ id: undefined, name: 'Home' }, ...pages].map((p) => (
+                  <button
+                    key={p.id ?? ''}
+                    type="button"
+                    className={cn('pg-pick', p.id === page && 'on')}
+                    aria-pressed={p.id === page}
+                    onClick={() => setPage(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <ul className="ec-cast" aria-label="Characters">
             {characters.map((ch) => {

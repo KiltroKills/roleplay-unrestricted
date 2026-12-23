@@ -13,7 +13,9 @@ interface BackgroundSheetProps {
   /** The look being worn right now: edits show behind the dialog as they are made. */
   draft: Theme;
   saved: Theme;
-  onChange: (theme: Theme) => void;
+  /** Every look that is saved. Their images and videos cannot be deleted. */
+  kept: Theme[];
+  onChange: (update: (now: Theme) => Theme) => void;
   onGenerate: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -26,6 +28,7 @@ export function BackgroundSheet({
   silhouette,
   draft,
   saved,
+  kept,
   onChange,
   onGenerate,
   onCancel,
@@ -82,12 +85,13 @@ export function BackgroundSheet({
           <ColourRows
             key={round}
             only="background"
+            ids="cz-only"
             draft={draft}
-            saved={saved}
+            kept={kept}
             silhouette={silhouette}
             visit={visit}
             openPart="background"
-            onUpdate={(patch) => onChange(cleanTheme({ ...draft, ...patch }))}
+            onUpdate={(change) => onChange((now) => cleanTheme({ ...now, ...change(now) }))}
             onGenerateBackground={onGenerate}
           />
         </div>

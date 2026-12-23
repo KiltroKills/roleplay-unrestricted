@@ -1,4 +1,4 @@
-import type { AuthProvider, ChatThread, MediaItem } from '../types';
+import type { AuthProvider, ChatThread, HomePage, MediaItem } from '../types';
 import { Icon } from './Icons';
 import { LANGUAGES } from '../data/seed';
 import { AUTH_PROVIDER_NAMES } from '../lib/format';
@@ -8,6 +8,7 @@ interface AppDialogsProps {
   removeChat: ChatThread | null;
   restartChat: ChatThread | null;
   duplicateChat: ChatThread | null;
+  removePage: HomePage | null;
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
   accountProvider: AuthProvider;
   currentLanguage: string;
@@ -18,6 +19,8 @@ interface AppDialogsProps {
   onConfirmRestartChat: (chatId: string) => void;
   onCloseDuplicateChat: () => void;
   onConfirmDuplicateChat: (chatId: string) => void;
+  onCloseRemovePage: () => void;
+  onConfirmRemovePage: (pageId: string) => void;
   onCloseSettingsModal: () => void;
   onSelectLanguage: (lang: string) => void;
   onResetDemoData: () => void;
@@ -30,6 +33,7 @@ export function AppDialogs({
   removeChat,
   restartChat,
   duplicateChat,
+  removePage,
   settingsModal,
   accountProvider,
   currentLanguage,
@@ -40,6 +44,8 @@ export function AppDialogs({
   onConfirmRestartChat,
   onCloseDuplicateChat,
   onConfirmDuplicateChat,
+  onCloseRemovePage,
+  onConfirmRemovePage,
   onCloseSettingsModal,
   onSelectLanguage,
   onResetDemoData,
@@ -77,6 +83,40 @@ export function AppDialogs({
             type="button"
             className="red"
             onClick={() => removeChat && onConfirmRemoveChat(removeChat.id)}
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+
+      {/* Remove Page Confirmation Alert */}
+      <div
+        className={cn('scrim', !!removePage && 'on')}
+        style={{ zIndex: 50 }}
+        aria-hidden="true"
+        onClick={onCloseRemovePage}
+      />
+      <div
+        className={cn('alert-dialog', !!removePage && 'on')}
+        style={{ zIndex: 51 }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="rm-page-alert-title"
+        aria-describedby="rm-page-alert-text"
+        aria-hidden={!removePage}
+        inert={!removePage}
+        data-slot="remove-page-alert"
+      >
+        <h3 id="rm-page-alert-title">{removePage ? `Remove ${removePage.name}?` : 'Remove page?'}</h3>
+        <p id="rm-page-alert-text">Its characters move to Home. The page and its background are removed.</p>
+        <div className="al-btns">
+          <button type="button" onClick={onCloseRemovePage}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="red"
+            onClick={() => removePage && onConfirmRemovePage(removePage.id)}
           >
             Remove
           </button>

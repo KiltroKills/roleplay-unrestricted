@@ -35,7 +35,9 @@ interface CustomizeSheetProps {
   draft: Theme;
   /** The look that is kept if the dialog is cancelled. */
   saved: Theme;
-  onChange: (theme: Theme) => void;
+  /** Every look that is saved. Their images and videos cannot be deleted. */
+  kept: Theme[];
+  onChange: (update: (now: Theme) => Theme) => void;
   /** Closes the dialog, or asks first when there are unsaved changes. */
   onCancel: () => void;
   /** Asking whether to throw the changes away. */
@@ -99,6 +101,7 @@ export function CustomizeSheet({
   silhouette,
   draft,
   saved,
+  kept,
   onChange,
   onCancel,
   isLeaving,
@@ -185,10 +188,11 @@ export function CustomizeSheet({
   const noteReset = (what: string, next: Theme) =>
     setSpoken(`${what} reset to the original look.${isSameTheme(next, saved) ? '' : ' Press Save to keep it.'}`);
 
-  const update = (patch: Partial<Theme>) => {
+  const updateWith = (change: (now: Theme) => Partial<Theme>) => {
     setSpoken('');
-    onChange(cleanTheme({ ...draft, ...patch }));
+    onChange((now) => cleanTheme({ ...now, ...change(now) }));
   };
+  const update = (patch: Partial<Theme>) => updateWith(() => patch);
 
   const handleAddPictures = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
@@ -229,7 +233,7 @@ export function CustomizeSheet({
       return;
     }
     if (result.kind === 'reset') {
-      onChange({});
+      onChange(() => ({}));
       setText('');
       setPictures([]);
       noteReset('Everything', {});
@@ -269,7 +273,7 @@ export function CustomizeSheet({
   const stay = () => {
     onStay();
     const from = leaveFrom.current;
-    // The question can come from the background's own dialog too.
+    // The question can come from the background's own dialog, or a page's, too.
     const back = from instanceof HTMLElement && from !== document.body ? from : sheetRef.current;
     back?.focus({ preventScroll: true });
   };
@@ -279,7 +283,7 @@ export function CustomizeSheet({
     fontButtonRef.current?.focus({ preventScroll: true });
   };
   const handleReset = (next: Theme, what: string) => {
-    onChange(cleanTheme(next));
+    onChange(() => cleanTheme(next));
     noteReset(what, next);
     setResetOpen(false);
     // The Reset button may have nothing left to do, so focus goes to the dialog.
@@ -503,13 +507,13 @@ export function CustomizeSheet({
               {tab === 'colours' && (
                 <ColourRows
                   draft={draft}
-                  saved={saved}
+                  kept={kept}
                   character={character}
                   silhouette={silhouette}
                   visit={visit}
                   openPart={openPart}
                   onOpenPart={setOpenPart}
-                  onUpdate={update}
+                  onUpdate={updateWith}
                   onGenerateBackground={onGenerateBackground}
                 />
               )}

@@ -38,8 +38,8 @@ const SHAPE_CORNERS: Record<string, number> = { square: 0, soft: 4, pill: 9 };
 
 interface ColourRowsProps {
   draft: Theme;
-  /** The look kept if the dialog is cancelled, so nothing it needs is deleted. */
-  saved: Theme;
+  /** Every look that is saved, the app's and its pages', so nothing they need is deleted. */
+  kept: Theme[];
   character?: Character;
   silhouette: SilhouetteId;
   /** Goes up when the dialog closes, so a slow file cannot land in the next visit. */
@@ -49,26 +49,28 @@ interface ColourRowsProps {
   onOpenPart?: (part: LookPart | null) => void;
   /** Shows this part alone. */
   only?: LookPart;
-  onUpdate: (patch: Partial<Theme>) => void;
+  /** Starts the ids of its controls: more than one set of rows can be on the page. */
+  ids?: string;
+  /** What changes, given the look at that moment: a file can still be loading while other things are picked. */
+  onUpdate: (change: (now: Theme) => Partial<Theme>) => void;
   onGenerateBackground: () => void;
 }
 
 /** The Colours tab: a row for each part, and a dropdown under the open one. */
 export function ColourRows({
   draft,
-  saved,
+  kept,
   character,
   silhouette,
   visit,
   openPart,
   onOpenPart,
   only,
+  ids = 'cz',
   onUpdate,
   onGenerateBackground,
 }: ColourRowsProps) {
   const uploads = useUploads();
-  // Two sets of rows can be on the page, so each has ids of its own.
-  const ids = only ? 'cz-only' : 'cz';
   /** The kind on show, which runs ahead of the look until a file is added. */
   const [kinds, setKinds] = useState<Partial<Record<LookPart, Kind>>>({});
   const [busyPart, setBusyPart] = useState<LookPart | null>(null);
@@ -89,7 +91,7 @@ export function ColourRows({
   useEffect(() => {
     setProblem('');
     setKinds({});
-    if (!openPart) return;
+    if (!openPart || only) return;
     // Brings the whole dropdown into view once the dialog has grown.
     const frame = requestAnimationFrame(() => openRow.current?.scrollIntoView({ block: 'start' }));
     return () => cancelAnimationFrame(frame);
@@ -111,10 +113,7 @@ export function ColourRows({
   const lookOf = (part: LookPart): Look | undefined => draftRef.current.looks?.[part];
 
   const setLook = (part: LookPart, patch: Partial<Look>, rest: Partial<Theme> = {}) =>
-    onUpdate({
-      ...rest,
-      looks: { ...draftRef.current.looks, [part]: { ...lookOf(part), ...patch } },
-    });
+    onUpdate(({ looks }) => ({ ...rest, looks: { ...looks, [part]: { ...looks?.[part], ...patch } } }));
 
   const kindOf = (part: LookPart): Kind => {
     const fill = draft.looks?.[part]?.fill;
@@ -189,18 +188,22 @@ export function ColourRows({
   };
 
   const isSavedLook = (id: string) =>
-    LOOK_PARTS.some((part) => {
-      const fill = saved.looks?.[part]?.fill;
-      return !!fill && fill.kind !== 'gradient' && fill.id === id;
-    });
+    kept.some(({ looks }) =>
+      LOOK_PARTS.some((part) => {
+        const fill = looks?.[part]?.fill;
+        return !!fill && fill.kind !== 'gradient' && fill.id === id;
+      }),
+    );
 
   const handleRemoveUpload = (upload: Upload) => {
-    const looks = { ...draftRef.current.looks };
-    for (const part of LOOK_PARTS) {
-      const fill = looks[part]?.fill;
-      if (fill && fill.kind !== 'gradient' && fill.id === upload.id) looks[part] = { ...looks[part], fill: undefined };
-    }
-    onUpdate({ looks });
+    onUpdate((now) => {
+      const looks = { ...now.looks };
+      for (const part of LOOK_PARTS) {
+        const fill = looks[part]?.fill;
+        if (fill && fill.kind !== 'gradient' && fill.id === upload.id) looks[part] = { ...looks[part], fill: undefined };
+      }
+      return { looks };
+    });
     // Stays among the images or videos, where the file was.
     if (openPart) setKinds((prev) => ({ ...prev, [openPart]: upload.kind }));
     removeUpload(upload.id);
@@ -212,9 +215,11 @@ export function ColourRows({
   const reset = (part: LookPart) => {
     setKinds((prev) => ({ ...prev, [part]: 'colour' }));
     setProblem('');
-    const looks = { ...draftRef.current.looks };
-    delete looks[part];
-    onUpdate({ [part]: undefined, looks, ...(part === 'background' ? { backgroundImage: undefined } : {}) });
+    onUpdate((now) => {
+      const looks = { ...now.looks };
+      delete looks[part];
+      return { [part]: undefined, looks, ...(part === 'background' ? { backgroundImage: undefined } : {}) };
+    });
   };
 
   const dropdown = (part: LookPart) => {
@@ -285,7 +290,7 @@ export function ColourRows({
           <ColourField
             label={LABELS[part]}
             value={colors[part]}
-            onChange={(hex) => onUpdate({ [part]: hex })}
+            onChange={(hex) => onUpdate(() => ({ [part]: hex }))}
           />
         )}
         {fill?.kind === 'gradient' && <GradientEditor fill={fill} onChange={(next) => wear(part, next)} />}
@@ -429,7 +434,10 @@ export function ColourRows({
                         type="color"
                         className="cz-swatch"
                         value={colors[part]}
-                        onChange={(e) => onUpdate({ [part]: e.target.value })}
+                        onChange={(e) => {
+                          const hex = e.target.value;
+                          onUpdate(() => ({ [part]: hex }));
+                        }}
                       />
                     )}
                     {onOpenPart && (
