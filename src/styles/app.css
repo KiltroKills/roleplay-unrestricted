@@ -3254,6 +3254,64 @@ svg.gem {
   color: var(--muted);
 }
 
+/* Change behavior: the box has the window to itself. */
+.bh-box {
+  position: relative;
+}
+
+.bh-box .field-textarea {
+  height: clamp(150px, 40dvh, 320px);
+  transition: color 160ms var(--ease-standard);
+}
+
+.bh-box.busy .field-textarea {
+  color: color-mix(in srgb, var(--text) 22%, transparent);
+  overflow: hidden;
+  cursor: default;
+}
+
+.bh-busy {
+  position: absolute;
+  inset: 0 16px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 24px;
+  overflow: hidden;
+  text-align: center;
+  text-wrap: balance;
+  font-size: calc(14px * var(--text-scale));
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.bh-busy b {
+  margin-top: 8px;
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* A light that passes over what was typed. */
+.bh-box.busy .bh-busy::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 9%, transparent) 50%, transparent 70%);
+  animation: bh-sweep 1500ms var(--ease-standard) infinite /* deliberate */;
+}
+
+@keyframes bh-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 .field-input:focus-visible,
 .field-textarea:focus-visible {
   outline: none;
@@ -6690,6 +6748,10 @@ svg.gem {
   }
   .spin {
     animation: none;
+  }
+  .bh-box.busy .bh-busy::before {
+    animation: none;
+    background: none;
   }
   .media .sharp {
     transition-property: opacity;

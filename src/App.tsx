@@ -134,6 +134,9 @@ const wearUpload =
       looks: { ...from.looks, background: { ...from.looks?.background, fill: { kind, id, tone } } },
     });
 
+/** How long a sent behavior takes to be applied. */
+const APPLYING_MS = 3200;
+
 const NOBODY = 'Nobody is in this chat. Add a character in Edit Chat to get a reply.';
 const NOT_KEPT = 'This browser has no room to keep it. It lasts until you close the page.';
 
@@ -244,6 +247,8 @@ export function App() {
   // Edit chat: the chat it is open for, who will be in it, its backgrounds, and the character being changed
   const [editChatId, setEditChatId] = useState<string | null>(null);
   const [behaviorChatId, setBehaviorChatId] = useState<string | null>(null);
+  /** The chats whose behavior was just sent. It is applied on its own time, with that window open or not. */
+  const [applyingChatIds, setApplyingChatIds] = useState<string[]>([]);
   const [editCastIds, setEditCastIds] = useState<string[]>([]);
   const [editPlaces, setEditPlaces] = useState<PlaceDraft[]>([]);
   const [editCharId, setEditCharId] = useState<string | null>(null);
@@ -1338,12 +1343,29 @@ export function App() {
     [activeChatId, showBanner],
   );
 
-  const handleSaveBehavior = useCallback(
+  const handleSendBehavior = useCallback(
     (chatId: string, typed: string) => {
+      const { gems } = stateRef.current;
+      if (gems < COST.behavior) {
+        showBanner(`You need ${moreGems(COST.behavior - gems)} to send this.`);
+        setShopOpen(true);
+        return;
+      }
+      // Paid for and saved together, so closing the page in between loses neither.
       const behavior = typed.trim() || undefined;
-      setState((prev) => ({ ...prev, chats: prev.chats.map((c) => (c.id === chatId ? { ...c, behavior } : c)) }));
-      setBehaviorChatId(null);
-      showBanner('Behavior saved.');
+      setState((prev) => ({
+        ...prev,
+        gems: prev.gems - COST.behavior,
+        chats: prev.chats.map((c) => (c.id === chatId ? { ...c, behavior } : c)),
+      }));
+      setApplyingChatIds((prev) => [...prev, chatId]);
+      window.setTimeout(() => {
+        setApplyingChatIds((prev) => prev.filter((id) => id !== chatId));
+        setBehaviorChatId((openId) => (openId === chatId ? null : openId));
+        const { chats, tiles } = stateRef.current;
+        const chat = chats.find((c) => c.id === chatId);
+        if (chat) showBanner(`Changes applied to ${chatName(chat, tiles)}.`);
+      }, APPLYING_MS);
     },
     [showBanner],
   );
@@ -1784,8 +1806,9 @@ export function App() {
 
       <BehaviorSheet
         chat={state.chats.find((c) => c.id === behaviorChatId) ?? null}
+        isApplying={!!behaviorChatId && applyingChatIds.includes(behaviorChatId)}
         onClose={() => setBehaviorChatId(null)}
-        onSave={handleSaveBehavior}
+        onSend={handleSendBehavior}
       />
 
       <AddCharacterFlow

@@ -1,7 +1,7 @@
 import type { AppState, Character, ChatThread, GemPack, HomePage, SilhouetteId } from '../types';
 import { formatPreview } from '../lib/format';
 
-export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25 } as const;
+export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25, behavior: 5 } as const;
 
 /** Most characters one chat can have. Home tiles need a `.tile-col` layout in app.css for each number up to it. */
 export const MAX_CHAT_CHARACTERS = 16;
