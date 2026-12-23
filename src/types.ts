@@ -176,7 +176,7 @@ export interface Theme extends Partial<Record<LookPart, string>> {
   hiddenChat?: ChatBit[];
 }
 
-/** A page of tiles. There is always at least one, and none is more than the others. */
+/** A page of tiles. None is more than the others, and all of them can be removed. */
 export interface HomePage {
   id: string;
   name: string;
@@ -195,8 +195,10 @@ export interface AppState {
   characters: Character[];
   previousUploads: Character[];
   tiles: HomeTile[];
-  /** In the order they were made. */
+  /** In the order of their tabs. Without any, Home is blank and the tiles wait for the next page. */
   pages: HomePage[];
+  /** The background part of a theme, while there is no page to keep it. */
+  blankBackground?: Theme;
   /** The page that was open last, which Home opens on. Missing for the first one. */
   openPageId?: string;
   chats: ChatThread[];

@@ -11,7 +11,7 @@ interface AppDialogsProps {
   /** What a chat is called. */
   nameOf: (chat: ChatThread) => string;
   removePage: HomePage | null;
-  /** The page its characters go to. */
+  /** The page its characters go to. Missing when it is the last one. */
   removePageTo?: string;
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
   accountProvider: AuthProvider;
@@ -114,7 +114,11 @@ export function AppDialogs({
         data-slot="remove-page-alert"
       >
         <h3 id="rm-page-alert-title">{removePage ? `Remove ${removePage.name}?` : 'Remove page?'}</h3>
-        <p id="rm-page-alert-text">Its characters move to {removePageTo}. The page and its background are removed.</p>
+        <p id="rm-page-alert-text">
+          {removePageTo
+            ? `Its characters move to ${removePageTo}. The page and its background are removed.`
+            : 'It is your last page, so Home will be blank. Your chats stay in the chat list, and go on the next page you make.'}
+        </p>
         <div className="al-btns">
           <button type="button" onClick={onCloseRemovePage}>
             Cancel

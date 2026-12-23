@@ -36,6 +36,14 @@ const sharedOf = (look: Theme): Theme =>
     true,
   );
 
+/** The page with this id, else the first one, else a blank stand-in for when there is none. */
+export function pageOf(
+  { pages, blankBackground }: Pick<AppState, 'pages' | 'blankBackground'>,
+  pageId: string | undefined,
+): HomePage {
+  return pages.find((p) => p.id === pageId) ?? pages[0] ?? { id: '', name: '', background: blankBackground ?? {} };
+}
+
 /** The look all pages share, with this page's background. */
 export function wearPage(shared: Theme, { background: own }: HomePage): Theme {
   const { background, backgroundImage, looks } = own;
@@ -44,8 +52,8 @@ export function wearPage(shared: Theme, { background: own }: HomePage): Theme {
 
 /** Saves a look picked on a page: its background stays there, the rest is for all of them. */
 export function saveLook(state: AppState, pageId: string, look: Theme): AppState {
-  const page = state.pages.find((p) => p.id === pageId);
-  if (!page) return state;
+  const page = pageOf(state, pageId);
+  if (page.id !== pageId) return state;
   const shared = state.theme ?? {};
   const rest: Theme = { ...look };
   // A look leaves out colours that follow from its background, which another page does
@@ -58,18 +66,20 @@ export function saveLook(state: AppState, pageId: string, look: Theme): AppState
   return {
     ...state,
     theme: sharedOf(rest),
-    pages: state.pages.map((p) => (p === page ? { ...p, background: backgroundOf(look) } : p)),
+    ...(state.pages.length > 0
+      ? { pages: state.pages.map((p) => (p === page ? { ...p, background: backgroundOf(look) } : p)) }
+      : { blankBackground: backgroundOf(look) }),
   };
 }
 
 /* ---------- Pages and what is on them ---------- */
 
-/** Where a page's tiles go when it is removed. Nowhere while it is the only page. */
+/** Where a page's tiles go when it is removed. With no other page they wait for the next one. */
 export function otherPage(pages: HomePage[], pageId: string | null | undefined): HomePage | undefined {
   return pages.find((p) => p.id !== pageId);
 }
 
-/** Adds the page, which starts empty, or changes it. */
+/** Changes the page, or adds it. A new one starts empty, unless tiles are waiting for a page. */
 export function savePage(state: AppState, draft: PageDraft): AppState {
   const { id } = draft;
   const { pages } = state;
@@ -77,21 +87,28 @@ export function savePage(state: AppState, draft: PageDraft): AppState {
   const background = backgroundOf(draft.look);
   return {
     ...state,
+    blankBackground: undefined,
+    tiles: pages.length > 0 ? state.tiles : state.tiles.map((t) => ({ ...t, pageId: id })),
     pages: pages.some((p) => p.id === id)
       ? pages.map((p) => (p.id === id ? { ...p, name, background } : p))
       : [...pages, { id, name, background }],
   };
 }
 
-/** Its tiles go to another page, so no chat is lost with it. The last page stays. */
+/** Its tiles go to another page, or wait for one, so no chat is lost with it. */
 export function removePage(state: AppState, pageId: string): AppState {
   const next = otherPage(state.pages, pageId);
-  if (!next) return state;
   return {
     ...state,
+    openPageId: next?.id,
     pages: state.pages.filter((p) => p.id !== pageId),
-    tiles: state.tiles.map((t) => (t.pageId === pageId ? { ...t, pageId: next.id } : t)),
+    tiles: next ? state.tiles.map((t) => (t.pageId === pageId ? { ...t, pageId: next.id } : t)) : state.tiles,
   };
+}
+
+/** Puts the pages in this order. */
+export function arrangePages(pages: HomePage[], order: string[]): HomePage[] {
+  return [...pages].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
 /** Puts these tiles in this order. They share out the places they had, so other pages stay as they are. */
@@ -118,12 +135,14 @@ export function cleanPages(saved: AppState, isHomeApart: boolean): AppState {
   );
   const homeName = typeof home?.name === 'string' ? home.name.slice(0, PAGE_NAME_LIMIT) : '';
   const first: HomePage = { ...FIRST_PAGE, name: homeName || FIRST_PAGE.name, background: appBackground };
-  const pages = isHomeApart || known.length === 0 ? [first, ...known] : known;
+  const isWithout = Array.isArray(state.pages) && state.pages.length === 0;
+  const pages = isHomeApart || (known.length === 0 && !isWithout) ? [first, ...known] : known;
   const ids = new Set(pages.map((p) => p.id));
   return {
     ...state,
     theme: state.theme && sharedOf(state.theme),
     pages,
-    tiles: state.tiles.map((t) => (ids.has(t.pageId) ? t : { ...t, pageId: pages[0].id })),
+    blankBackground: state.blankBackground && backgroundOf(state.blankBackground),
+    tiles: state.tiles.map((t) => (ids.has(t.pageId) || pages.length === 0 ? t : { ...t, pageId: pages[0].id })),
   };
 }

@@ -29,10 +29,12 @@ import { makeClip } from './lib/clip';
 import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
 import { optionOf, withoutFill } from './lib/looks';
 import {
+  arrangePages,
   arrangeTiles,
   draftPage,
   isPageChanged,
   otherPage,
+  pageOf,
   removePage,
   saveLook,
   savePage,
@@ -146,6 +148,8 @@ export function App() {
   // New page and Edit page: holds the unsaved page while it is open
   const [pageDraft, setPageDraft] = useState<PageDraft | null>(null);
   const [removePageId, setRemovePageId] = useState<string | null>(null);
+  /** A chat that was asked for while there was no page to put it on. It opens once there is one. */
+  const [waitingChat, setWaitingChat] = useState<{ characterId?: string } | null>(null);
 
   // Quick Chat sheet (launched from Sidebar character or Profile character)
   const [quickChatCharId, setQuickChatCharId] = useState<string | null>(null);
@@ -187,14 +191,14 @@ export function App() {
 
   // The open page's background is behind everything: its tiles, its chats and the other tabs.
   // While a look is changed, that is the page it was opened on.
-  const { pages } = state;
+  const { pages, blankBackground } = state;
   const wornPageId = themeDraft ? draftPageId : state.openPageId;
-  const openPage = pages.find((p) => p.id === wornPageId) ?? pages[0];
+  const openPage = useMemo(() => pageOf({ pages, blankBackground }, wornPageId), [blankBackground, pages, wornPageId]);
   const setOpenPageId = useCallback((openPageId: string) => setState((prev) => ({ ...prev, openPageId })), []);
   const worn = useMemo(() => wearPage(state.theme ?? OWN_LOOK, openPage), [openPage, state.theme]);
   const keptLooks = useMemo(
-    () => [state.theme, ...pages.map((p) => p.background)].filter((t): t is Theme => !!t),
-    [pages, state.theme],
+    () => [state.theme, blankBackground, ...pages.map((p) => p.background)].filter((t): t is Theme => !!t),
+    [blankBackground, pages, state.theme],
   );
 
   const theme = pageDraft?.look ?? themeDraft ?? worn;
@@ -662,9 +666,13 @@ export function App() {
     setActiveTab('home');
   }, [activeChatId, activeTab, openPage.id]);
 
-  // Open Create Chat sheet
-  const handleOpenCreate = useCallback(() => {
+  // Open the Create Chat sheet, or the Quick Chat one for a character
+  const openNewChat = useCallback(({ characterId }: { characterId?: string }) => {
     bumpSilhouette();
+    if (characterId) {
+      setQuickChatCharId(characterId);
+      return;
+    }
     setCreateChars([]);
     setCreateOpen(true);
   }, [bumpSilhouette]);
@@ -793,6 +801,7 @@ export function App() {
     setIsLeavingTheme(false);
     setThemeDraft(null);
     setPageDraft(null);
+    setWaitingChat(null);
   }, []);
 
   /** Cancel, a click outside and Escape all come here, so none loses changes. */
@@ -825,8 +834,8 @@ export function App() {
     setBackgroundStep('closed');
     const keepOn = (pageId: string) =>
       setState((prev) => {
-        const page = prev.pages.find((p) => p.id === pageId);
-        return page ? saveLook(prev, pageId, wear(wearPage(prev.theme ?? OWN_LOOK, page))) : prev;
+        const look = wearPage(prev.theme ?? OWN_LOOK, pageOf(prev, pageId));
+        return saveLook(prev, pageId, wear(look));
       });
     if (pageDraft) {
       // A new page is not there to keep it on yet. Leaving it asks first.
@@ -875,6 +884,16 @@ export function App() {
   const handleNewPage = () =>
     setPageDraft(draftPage({ id: `page-${Date.now()}`, isNew: true, name: '', look: worn }));
 
+  /** A chat needs a page to be on, so without one the page comes first. */
+  const handleNewChat = (characterId?: string) => {
+    if (pages.length > 0) {
+      openNewChat({ characterId });
+      return;
+    }
+    setWaitingChat({ characterId });
+    handleNewPage();
+  };
+
   const handleEditPage = (pageId: string) => {
     const page = pages.find((p) => p.id === pageId);
     if (!page) return;
@@ -888,23 +907,39 @@ export function App() {
   while (pages.some((p) => p.name === `Page ${pageNumber}`)) pageNumber += 1;
   const sparePageName = `Page ${pageNumber}`;
 
+  const pageNote =
+    pages.length > 0
+      ? undefined
+      : [
+          waitingChat && 'You have no pages. Make one first, and your new chat goes on it.',
+          state.tiles.length > 0 && 'The chats you already have go on it too.',
+        ]
+          .filter(Boolean)
+          .join(' ');
+
   const handleSavePage = () => {
     if (!pageDraft) return;
     const draft = { ...pageDraft, name: pageDraft.name.trim() || sparePageName };
     setState((prev) => savePage(prev, draft));
     setPageDraft(null);
     if (draft.isNew) handleSelectPage(draft.id);
+    if (waitingChat) openNewChat(waitingChat);
+    setWaitingChat(null);
     showBanner(draft.isNew ? `${draft.name} is ready.` : 'Page saved.');
   };
 
   const handleRemovePage = (pageId: string) => {
-    const next = otherPage(pages, pageId);
-    if (!next) return;
     setState((prev) => removePage(prev, pageId));
     setRemovePageId(null);
     setPageDraft(null);
-    setOpenPageId(next.id);
     showBanner('Page removed.');
+  };
+
+  const handleReorderPages = (order: string[], movedId: string) => {
+    // Until a page is picked the first one is open, and it stays open when another comes first.
+    setState((prev) => ({ ...prev, openPageId: openPage.id, pages: arrangePages(prev.pages, order) }));
+    const name = pages.find((p) => p.id === movedId)?.name;
+    setLiveStatus(`${name} is now ${order.indexOf(movedId) + 1} of ${order.length}.`);
   };
 
   const handleReorderTiles = (order: string[], movedId: string) => {
@@ -1179,12 +1214,9 @@ export function App() {
         theme={theme}
         onCloseDrawer={() => setDrawerOpen(false)}
         onSelectTab={handleSelectTab}
-        onOpenCreate={handleOpenCreate}
+        onOpenCreate={() => handleNewChat()}
         onOpenCustomize={handleOpenCustomize}
-        onOpenQuickChat={(charId) => {
-          bumpSilhouette();
-          setQuickChatCharId(charId);
-        }}
+        onOpenQuickChat={handleNewChat}
         onOpenChat={handleOpenChat}
       />
 
@@ -1201,7 +1233,7 @@ export function App() {
           layoutKey={`${theme.tileSize}/${theme.tileSpacing}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
-          onOpenCreate={handleOpenCreate}
+          onOpenCreate={() => handleNewChat()}
           onOpenShop={() => setShopOpen(true)}
           onOpenTileChat={handleOpenChat}
           onEditChat={handleOpenEditChat}
@@ -1210,6 +1242,7 @@ export function App() {
           onEditPage={handleEditPage}
           onNewPage={handleNewPage}
           onReorder={handleReorderTiles}
+          onReorderPages={handleReorderPages}
           onMoveTile={handleMoveTile}
         />
 
@@ -1228,10 +1261,7 @@ export function App() {
             onOpenShopSheet={() => setShopOpen(true)}
             onSelectPack={(pack) => setSelectedPack(pack)}
             onOpenChat={handleOpenChat}
-            onOpenQuickChat={(charId) => {
-              bumpSilhouette();
-              setQuickChatCharId(charId);
-            }}
+            onOpenQuickChat={handleNewChat}
             onAddNewCharacter={() => {
               setAddCharTarget('profile');
               setAddCharMode('form');
@@ -1271,7 +1301,7 @@ export function App() {
             activeTab={activeTab}
             theme={theme}
             onSelectTab={handleSelectTab}
-            onOpenCreate={handleOpenCreate}
+            onOpenCreate={() => handleNewChat()}
             onOpenCustomize={handleOpenCustomize}
           />
         )}
@@ -1412,7 +1442,7 @@ export function App() {
         draft={pageDraft}
         behind={backgroundStep !== 'closed'}
         spareName={sparePageName}
-        pages={pages}
+        note={pageNote}
         silhouette={currentSilhouette}
         kept={keptLooks}
         onChange={(update) => setPageDraft((prev) => prev && update(prev))}

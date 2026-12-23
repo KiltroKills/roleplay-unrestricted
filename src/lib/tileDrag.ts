@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import type { HomeTile } from '../types';
 
 /** How far a mouse goes before a press counts as a drag. */
-const DRAG_START = 5;
+export const DRAG_START = 5;
 /** How long a finger rests on a tile before it lifts, and how far it may stray until then. */
-const HOLD_MS = 280;
-const HOLD_SLACK = 10;
+export const HOLD_MS = 280;
+export const HOLD_SLACK = 10;
 /** A click this soon after a drop belongs to the drag, not to the tile under it. */
-const QUIET_MS = 350;
+export const QUIET_MS = 350;
 /** The strip at the top and bottom of the grid that scrolls it, and its top speed per frame. */
 const SCROLL_EDGE = 64;
 const SCROLL_SPEED = 16;

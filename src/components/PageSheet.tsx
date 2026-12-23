@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { HomePage, SilhouetteId, Theme } from '../types';
+import type { SilhouetteId, Theme } from '../types';
 import { ColourRows } from './ColourRows';
 import { Icon } from './Icons';
 import { LookSheet } from './LookSheet';
@@ -13,7 +13,8 @@ interface PageSheetProps {
   behind: boolean;
   /** What a new page is called when no name is typed. */
   spareName: string;
-  pages: HomePage[];
+  /** Said first, when there is something to know about a new page. */
+  note?: string;
   silhouette: SilhouetteId;
   kept: Theme[];
   /** Given what is there at that moment: a file can still be loading while a name is typed. */
@@ -29,7 +30,7 @@ export function PageSheet({
   draft,
   behind,
   spareName,
-  pages,
+  note,
   silhouette,
   kept,
   onChange,
@@ -43,8 +44,6 @@ export function PageSheet({
   if (draft) lastDraft.current = draft;
   const shown = lastDraft.current;
   const canSave = !!draft && (draft.isNew || (isPageChanged(draft) && !!draft.name.trim()));
-  /** The last page stays. */
-  const canRemove = !!shown && !shown.isNew && pages.length > 1;
 
   return (
     <LookSheet
@@ -60,6 +59,7 @@ export function PageSheet({
       {(round, visit) =>
         shown && (
           <div className="bg-body page-body">
+            {note && <p className="page-note">{note}</p>}
             <label className="label" htmlFor="page-name">
               Page name
             </label>
@@ -93,7 +93,7 @@ export function PageSheet({
               onGenerateBackground={onGenerate}
             />
 
-            {canRemove && (
+            {!shown.isNew && (
               <div className="ec-rows">
                 <button type="button" className="ec-row red" onClick={() => onRemove(shown.id)}>
                   <Icon name="trash" />
