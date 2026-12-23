@@ -2,10 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Character, SilhouetteId, Theme } from '../types';
 import { backgroundCover } from './Covers';
 import { Icon, SilhouetteSvg } from './Icons';
-import { MENU_ITEMS } from './Sidebar';
 import { cn } from '../lib/cn';
-import { coverOf, levelOf, menuSurface, optionOf, PARTS } from '../lib/looks';
-import { getMenuOrder, isMenuItemHidden, resolveColors, textOn } from '../lib/theme';
+import { optionOf, PARTS } from '../lib/looks';
+import { resolveColors, textOn } from '../lib/theme';
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -86,39 +85,6 @@ export function BackgroundPreview({
           </span>
         </div>
       )}
-    </div>
-  );
-}
-
-export function MenuPreview({ theme }: { theme: Theme }) {
-  const look = theme.looks?.menu;
-  const cover = coverOf('menu', look, false);
-  const colors = resolveColors(theme);
-  const ink = textOn((cover && menuSurface(look, colors.menu)) || colors.menu, theme);
-  const items = getMenuOrder(theme).filter((id) => !isMenuItemHidden(theme, id));
-  return (
-    <div
-      className="lk-menu"
-      data-menu-mark={optionOf('menu', look, 'mark')}
-      style={{ '--lk-menu': colors.menu, '--lk-ink': ink, '--lk-mark': colors.buttons } as CSSProperties}
-      aria-hidden="true"
-    >
-      {cover && (
-        <div
-          className="lk-menu-art"
-          style={{
-            backgroundImage: cover.css,
-            transform: `scale(${levelOf('menu', look, 'scale') / 100})`,
-          }}
-        />
-      )}
-      {cover && <div className="lk-menu-dim" style={{ opacity: levelOf('menu', look, 'dim') / 100 }} />}
-      {items.map((id, i) => (
-        <div key={id} className={cn('lk-menu-row', i === 0 && 'on')}>
-          <Icon name={MENU_ITEMS[id].icon} />
-          {MENU_ITEMS[id].label}
-        </div>
-      ))}
     </div>
   );
 }

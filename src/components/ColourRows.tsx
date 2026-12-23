@@ -5,7 +5,6 @@ import {
   BackgroundPreview,
   ButtonTypes,
   CardStyles,
-  MenuPreview,
   TextEffects,
   TextPreview,
 } from './LookPreviews';
@@ -259,7 +258,6 @@ export function ColourRows({
             onRemove={() => handleKind(part, 'colour')}
           />
         )}
-        {part === 'menu' && <MenuPreview theme={draft} />}
         {part === 'cards' && (
           <CardStyles
             theme={draft}

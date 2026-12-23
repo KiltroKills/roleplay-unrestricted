@@ -144,22 +144,22 @@
   box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
-[data-menu-mark]:not([data-menu-mark="fill"]) :is(.sidebar :is(.dr-row.on, .dr-chat.active), .lk-menu-row.on) {
+[data-menu-mark]:not([data-menu-mark="fill"]) .sidebar :is(.dr-row.on, .dr-chat.active) {
   --text: var(--menu-text);
   background: none;
   color: var(--menu-text);
 }
 
-[data-menu-mark="bar"] :is(.sidebar :is(.dr-row.on, .dr-chat.active), .lk-menu-row.on) {
-  box-shadow: inset 3px 0 0 var(--mark, var(--accent));
+[data-menu-mark="bar"] .sidebar :is(.dr-row.on, .dr-chat.active) {
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
-[data-menu-mark="outline"] :is(.sidebar :is(.dr-row.on, .dr-chat.active), .lk-menu-row.on) {
-  box-shadow: inset 0 0 0 1.5px var(--mark, var(--accent));
+[data-menu-mark="outline"] .sidebar :is(.dr-row.on, .dr-chat.active) {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
-[data-menu-mark="glow"] :is(.sidebar :is(.dr-row.on, .dr-chat.active), .lk-menu-row.on) {
-  filter: drop-shadow(0 0 7px var(--mark, var(--accent)));
+[data-menu-mark="glow"] .sidebar :is(.dr-row.on, .dr-chat.active) {
+  filter: drop-shadow(0 0 7px var(--accent));
 }
 
 @media (min-width: 840px) and (min-height: 520px) {
@@ -1027,54 +1027,6 @@
   display: block;
   height: 100%;
   background: #fff;
-}
-
-/* ---------- Menu preview ---------- */
-
-.lk-menu {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 2px;
-  padding: 8px;
-  background: var(--lk-menu, #0b0c0e);
-}
-
-.lk-menu-art,
-.lk-menu-dim {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: center / cover no-repeat;
-}
-
-.lk-menu-dim {
-  background: var(--lk-menu, #0b0c0e);
-}
-
-.lk-menu-row {
-  height: 38px;
-  padding: 0 10px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--lk-ink, #fff);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.lk-menu-row svg.i {
-  width: 19px;
-  height: 19px;
-}
-
-.lk-menu-row.on {
-  --mark: var(--lk-mark);
-  --menu-text: var(--lk-ink);
-  background: color-mix(in srgb, var(--lk-ink, #fff) 18%, transparent);
-  font-weight: 600;
 }
 
 /* ---------- Card styles ---------- */
