@@ -2014,6 +2014,42 @@ svg.gem {
   height: 17px;
 }
 
+/* A character's row: all of it starts a chat, but for its edit button. */
+.dr-row.two {
+  position: relative;
+}
+
+.dr-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.dr-edit {
+  position: relative;
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  margin: 0 -8px 0 auto;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: color 120ms var(--ease-standard);
+}
+
+.dr-edit:hover {
+  color: var(--text);
+}
+
+.dr-edit svg.i {
+  width: 16px;
+  height: 16px;
+}
+
+.dr-edit + .new {
+  margin-left: 0;
+}
+
 .dr-label {
   font-size: calc(13px * var(--text-scale));
   color: var(--muted);

@@ -149,11 +149,12 @@ export const PARTS: Part[] = [
     isPressed: true,
   }),
   menu('menu-title', 'Section titles', '.sidebar .dr-label', [words('Words', '', { says: true })], { one: 'Section title' }),
-  menu('character-rows', 'Character rows', '.sidebar .dr-row:has(> .nm)', [box('Row'), picture('Face', ':is(img, canvas)', DIRECT), words('Name', '.nm', DIRECT), icon('Pencil', '.new svg.i', { swaps: true, ...DIRECT })], {
+  menu('character-rows', 'Character rows', '.sidebar .dr-row:has(> .nm)', [box('Row'), picture('Face', ':is(img, canvas)', DIRECT), words('Name', '.nm', DIRECT), icon('New chat icon', '.new svg.i', { swaps: true, ...DIRECT })], {
     one: 'Character row',
     likes: [LIKES.menuRows],
     isPressed: true,
   }),
+  menu('character-edit', 'Edit button of a character row', '.dr-edit', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Title', '.tt', DIRECT), words('Last line', '.pv', { id: 'last', ...DIRECT }), words('Time', '.ts', { id: 'time', ...DIRECT })], {
     one: 'Chat row',
     likes: [LIKES.menuRows],
