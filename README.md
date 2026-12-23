@@ -1,5 +1,7 @@
 # Any Character AI
 
+**This app moved to superbot on 2026-12-23**: `apps/anycharacter` on the `Adrian` branch of kek-kek-kek/superbot-web, where sign-in, replies, photos, videos and gems are real. What is here is the earlier front end, still on GitHub Pages. A change made here does not get there by itself.
+
 Responsive 1:1 web frontend (mobile and desktop) built from the walkthrough demos in `demo/any-character-demo/`.
 
 ## Run locally
