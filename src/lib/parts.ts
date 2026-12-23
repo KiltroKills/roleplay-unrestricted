@@ -49,6 +49,8 @@ export interface Part {
   isPressed?: boolean;
   /** How it looks while it is the open one. */
   open?: string;
+  /** Stands on one of the pages of Home, which it carries the id of in `data-page`. */
+  isOnPages?: boolean;
   /** Has a place among its neighbours to move to. */
   moves?: boolean;
   /** Its words and icon can stand left, in the middle or right. */
@@ -176,6 +178,7 @@ export const PARTS: Part[] = [
   home('create-tile', 'Create tile', '.tile.create', [box('Tile'), words('Words', 'span', { says: true }), icon('Plus', 'svg.i', { swaps: true })], { isPressed: true, sizes: 'none' }),
   home('card', 'Cards', '.home-grid .tile:not(.create)', [box('Card'), picture('Photo', '.tile-open :is(img, video)', { id: 'photo' }), words('Name', '.tile-name', DIRECT), words('Tagline', '.tile-tag', { id: 'tagline', ...DIRECT }), box('Shade', '.tile-foot', { id: 'shade' }), icon('Corner icons', '.tile-act-btn svg.i', DIRECT)], {
     one: 'Card',
+    isOnPages: true,
     isPressed: true,
     sizes: 'card',
     isCovered: true,

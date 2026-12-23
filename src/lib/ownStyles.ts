@@ -19,6 +19,7 @@ const STATE_WHERE: Record<PartState, (part: Part) => string> = {
 
 const baseOf = (part: Part, scope: Scope) => {
   if (scope.startsWith('like')) return `:is(${part.likes?.[Number(scope[4])]?.where ?? part.where})`;
+  if (scope.startsWith('page:')) return `:is(${part.where})[data-page="${scope.slice(5)}"]`;
   return scope.startsWith('one:') ? `:is(${part.where})[data-own="${scope.slice(4)}"]` : `:is(${part.where})`;
 };
 
@@ -172,8 +173,9 @@ function boxRules(look: OwnLook, part: Part, piece: Piece, scope: Scope, where: 
     css += rule(`${where} :is(img, video)`, { 'border-radius': 'inherit' });
   }
   // The Create tile stands in the same rows as the cards.
-  if (look.tall !== undefined && part.id === 'card' && scope === 'all') {
-    css += rule('.home-grid .tile.create', { 'aspect-ratio': `100 / ${look.tall}` });
+  if (look.tall !== undefined && part.id === 'card' && !scope.startsWith('one:')) {
+    const page = scope.startsWith('page:') ? `[data-page="${scope.slice(5)}"]` : '';
+    css += rule(`.home-grid .tile.create${page}`, { 'aspect-ratio': `100 / ${look.tall}` });
   }
   if (part.id === 'profile-tabs' && piece.id === 'mark' && surface) css += rule('.seg-btn.on', { color: inkOn(surface) });
   if (look.move) css += `@media (prefers-reduced-motion: no-preference){${rule(where, { animation: MOVES[look.move] })}}\n`;
@@ -249,7 +251,7 @@ function pictureStyle({ shape, size, ring, ringColor, light, contrast, vivid, wa
 const RANK: Record<PartState, number> = { normal: 0, open: 1, hover: 2, pressed: 3 };
 /** From what goes for many parts to what goes for one, and from the plain look to the pressed one. */
 const rankOf = ({ scope, state }: OwnPlace) =>
-  (scope.startsWith('like') ? 0 : scope === 'all' ? 10 : 20) + RANK[state];
+  (scope.startsWith('like') ? 0 : scope === 'all' ? 10 : scope.startsWith('page:') ? 20 : 30) + RANK[state];
 
 function rulesOf(look: OwnLook, part: Part, piece: Piece, scope: Scope, state: string, moves: boolean): string {
   let css = '';

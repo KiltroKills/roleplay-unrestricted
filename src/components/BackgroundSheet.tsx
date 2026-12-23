@@ -11,15 +11,13 @@ interface SheetProps {
   /** Generate is open on top. */
   behind: boolean;
   silhouette: SilhouetteId;
-  /** Every look that is saved. Their images and videos cannot be deleted. */
-  kept: Theme[];
   onChange: (update: (now: Theme) => Theme) => void;
   onGenerate: (kind: 'image' | 'video') => void;
   onCancel: () => void;
   onSave: () => void;
 }
 
-type OptionsProps = Pick<SheetProps, 'silhouette' | 'kept' | 'onChange' | 'onGenerate'> &
+type OptionsProps = Pick<SheetProps, 'silhouette' | 'onChange' | 'onGenerate'> &
   Pick<ComponentProps<typeof ColourRows>, 'draft' | 'visit' | 'dropPlace' | 'isPlace' | 'startFile'> & {
     /** Tells its controls from those of the other dialogs. */
     name: string;
@@ -55,7 +53,6 @@ export function BackgroundSheet({
   silhouette,
   draft,
   saved,
-  kept,
   place,
   onChange,
   onGenerate,
@@ -82,7 +79,6 @@ export function BackgroundSheet({
             isPlace={!!place}
             startFile={place?.file}
             draft={draft}
-            kept={kept}
             silhouette={silhouette}
             visit={visit}
             dropPlace={dropPlace}
@@ -136,7 +132,6 @@ export function ChatPlacesSheet({
   draft,
   behind,
   silhouette,
-  kept,
   canSave,
   onOpen,
   onChange,
@@ -151,7 +146,7 @@ export function ChatPlacesSheet({
   const shown = last.current.edit;
   const at = shown?.at;
 
-  /** One dropped on another background goes there, and one dropped beside them is a new one. */
+  /** One dropped or pasted on another background goes there, and one beside them is a new one. */
   const takeDrop = (files: File[], on: Element | null) => {
     const id = on?.closest<HTMLElement>('[data-place]')?.dataset.place;
     if (at && (id === at || !on?.closest('.place-row'))) return false;
@@ -188,7 +183,6 @@ export function ChatPlacesSheet({
               isPlace
               startFile={shown?.file}
               draft={last.current.draft}
-              kept={kept}
               silhouette={silhouette}
               visit={visit}
               dropPlace={dropPlace}

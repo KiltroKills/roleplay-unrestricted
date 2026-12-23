@@ -57,12 +57,17 @@ export function BackgroundPreview({
       )}
       <div className="lk-clip-top">
         {onReplace && (
-          <button type="button" onClick={onReplace}>
+          <button type="button" title="Upload, drag in or paste another" onClick={onReplace}>
             <Icon name="arrow-up" />
             Replace
           </button>
         )}
-        <button type="button" aria-label="Remove from the background" title="Remove" onClick={onRemove}>
+        <button
+          type="button"
+          aria-label={onReplace ? `Delete this ${cover.video ? 'video' : 'image'}` : 'Remove the gradient'}
+          title={onReplace ? 'Delete' : 'Remove'}
+          onClick={onRemove}
+        >
           <Icon name="trash" />
         </button>
       </div>

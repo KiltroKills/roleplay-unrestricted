@@ -8,6 +8,7 @@ import { OwnControls, Section } from './OwnControls';
 import { cn } from '../lib/cn';
 import { NOT_LIVE, readLive, type Live } from '../lib/live';
 import {
+  canBeTall,
   canHide,
   countOwn,
   lookOfScope,
@@ -15,7 +16,6 @@ import {
   ownKey,
   pasteLook,
   pieceElement,
-  usesUpload,
   withOwn,
   withoutOwn,
   withoutUpload,
@@ -30,6 +30,8 @@ export interface Picked {
   part: Part;
   element: Element | null;
   own?: string;
+  /** The page of Home it is on. */
+  page?: string;
   piece?: Piece;
   state: PartState;
   scope: Scope;
@@ -59,8 +61,6 @@ interface PickPanelProps {
   isDesktop: boolean;
   draft: Theme;
   canSave: boolean;
-  /** Every look that is saved. Their images and videos cannot be deleted. */
-  kept: Theme[];
   looks: SavedLook[];
   steps: Steps;
   character?: Character;
@@ -208,8 +208,8 @@ function wordsOf(element: Element | null): string {
 let copied: Record<string, OwnLook> | null = null;
 
 function PartOptions(props: PickPanelProps & { picked: Picked }) {
-  const { picked, draft, kept, visit, dropPlace, onChange, onPicked, onPointScope } = props;
-  const { part, element, own, state, scope } = picked;
+  const { picked, draft, visit, dropPlace, onChange, onPicked, onPointScope } = props;
+  const { part, element, own, page, state, scope } = picked;
   const piece = picked.piece ?? part.pieces[0];
   const bodyRef = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<Live>(NOT_LIVE);
@@ -241,6 +241,7 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
 
   const scopes: { id: Scope; label: string }[] = [
     ...(one ? [{ id: one, label: 'Only this one' }] : []),
+    ...(part.isOnPages && page ? [{ id: `page:${page}` as Scope, label: `All ${part.name.toLowerCase()} in page` }] : []),
     { id: 'all', label: part.one ? `All ${part.name.toLowerCase()}` : 'Only this' },
     ...(part.likes ?? []).map(({ label }, i) => ({ id: `like${i}` as Scope, label })),
   ];
@@ -336,6 +337,7 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
               shown={state === 'normal' ? look : { ...plain, ...look }}
               live={live}
               isNormal={state === 'normal'}
+              canBeTall={canBeTall(part, scope)}
               words={piece.says && (one || !part.one) ? words : undefined}
               says={singleLook.says}
               iconName={piece.swaps && (one || !part.one) ? iconName : undefined}
@@ -344,7 +346,6 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
               onChangeOne={(patch) => onChange((now) => withOwn(now, single, patch))}
               visit={visit}
               dropPlace={dropPlace}
-              isKept={(id) => kept.some((l) => usesUpload(l, id))}
               onForget={(id) => onChange((now) => ({ ...now, ...withoutUpload(now, id) }))}
             />
             {state === 'normal' && <OnThePage {...props} part={part} piece={piece} scope={scope} own={own} look={look} />}
@@ -381,7 +382,6 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
 function RowOptions({
   part,
   draft,
-  kept,
   character,
   silhouette,
   visit,
@@ -398,7 +398,6 @@ function RowOptions({
           only={part.row}
           ids="pp"
           draft={draft}
-          kept={kept}
           character={character}
           silhouette={silhouette}
           visit={visit}

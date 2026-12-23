@@ -2,16 +2,16 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import type { Fill, OwnLook } from '../types';
 import type { DropPlace } from './ColourRows';
 import { Icon } from './Icons';
-import { ColourField, GradientEditor, Segments, Slider, UploadStrip } from './LookControls';
+import { ColourField, EmptyFrame, GradientEditor, Segments, Slider, UploadStrip } from './LookControls';
 import { FONTS, fontStack, getFont, previewStack } from '../data/fonts';
 import { isVideo, MEDIA_TYPES, takeUpload } from '../lib/art';
 import { cn } from '../lib/cn';
 import { pickMedia } from '../lib/fileDrop';
 import type { Live } from '../lib/live';
-import { firstGradient } from '../lib/looks';
+import { fillCss, firstGradient } from '../lib/looks';
 import { MAX_CORNER, OWN_RANGE, SAYS_LIMIT } from '../lib/own';
 import { SWAP_ICONS, type Part, type Piece } from '../lib/parts';
-import { removeUpload, useUploads } from '../lib/uploads';
+import { dropUpload, isListed, offered, useUploads } from '../lib/uploads';
 
 type Corners = [number, number, number, number];
 type SliderKey = keyof typeof OWN_RANGE;
@@ -24,6 +24,8 @@ export interface OwnControlsProps {
   shown: OwnLook;
   live: Live;
   isNormal: boolean;
+  /** Off for a single card, which keeps the height of its row. */
+  canBeTall: boolean;
   /** Its words now, when they can be written anew, and what was picked for them. */
   words?: string;
   says?: string;
@@ -35,7 +37,6 @@ export interface OwnControlsProps {
   /** Goes up when picking ends, so a slow file cannot land in the next one. */
   visit: RefObject<number>;
   dropPlace: DropPlace;
-  isKept: (uploadId: string) => boolean;
   /** Takes an upload off everything before it is deleted. */
   onForget: (uploadId: string) => void;
 }
@@ -160,7 +161,6 @@ function FillOptions({
   onChange,
   visit,
   dropPlace,
-  isKept,
   onForget,
 }: OwnControlsProps) {
   const uploads = useUploads();
@@ -177,7 +177,9 @@ function FillOptions({
   const input = useRef<HTMLInputElement>(null);
   const last = useRef<Partial<Record<FillKind, Fill>>>({});
   const kind = ahead ?? worn;
-  const fill = shown.fill && shown.fill !== 'none' && shown.fill.kind === kind ? shown.fill : undefined;
+  // One whose file is missing shows nothing, so the way to add one is there again.
+  const isWorn = !!shown.fill && shown.fill !== 'none' && shown.fill.kind === kind && !!fillCss(shown.fill, false);
+  const fill = isWorn && shown.fill !== 'none' ? shown.fill : undefined;
   const color = shown.color ?? (isWords ? live.color : live.background);
   // A card shows its fill around the photo, so it takes a frame along.
   const isCard = part.sizes === 'card' && piece === part.pieces[0];
@@ -193,7 +195,7 @@ function FillOptions({
     if (next === 'none') onChange({ fill: 'none' });
     else if (next === 'colour') wear({ fill: undefined, color });
     else if (next === 'gradient') wear({ fill: last.current.gradient ?? firstGradient(color) });
-    else if (last.current[next]) wear({ fill: last.current[next] });
+    else if (isListed(last.current[next])) wear({ fill: last.current[next] });
   };
 
   /** Goes to Image or Video, whichever the file is. */
@@ -210,7 +212,7 @@ function FillOptions({
   };
 
   const isFile = kind === 'image' || kind === 'video';
-  // A dropped file lands here once Image or Video is picked.
+  // A dropped or pasted file lands here once Image or Video is picked.
   useEffect(() => {
     if (!isFile) return;
     dropPlace.current = (files) => {
@@ -254,17 +256,20 @@ function FillOptions({
               if (file) void takeFile(file);
             }}
           />
+          {!fill && <EmptyFrame kind={kind} busy={isBusy} onUpload={() => input.current?.click()} />}
           <UploadStrip
             kind={kind}
-            uploads={uploads.filter((u) => u.kind === kind && !u.isCharacter && !u.isPlace)}
+            uploads={offered(uploads, kind, fill)}
             pickedId={fill && fill.kind !== 'gradient' ? fill.id : undefined}
             busy={isBusy}
-            canRemove={(id) => !isKept(id)}
             onUpload={() => input.current?.click()}
             onPick={(upload) => wear({ fill: { kind, id: upload.id, tone: upload.tone } })}
             onRemove={(upload) => {
+              setProblem('');
+              // Stays among the images or videos, where the file was.
+              setAhead(kind);
               onForget(upload.id);
-              removeUpload(upload.id);
+              dropUpload(upload.id);
             }}
           />
         </>
@@ -348,9 +353,9 @@ const SIDES = [
 ];
 
 function BoxControls(props: OwnControlsProps) {
-  const { part, piece, look, shown, live, isNormal, onChange } = props;
+  const { part, piece, look, shown, live, isNormal, canBeTall, onChange } = props;
   const isMain = piece === part.pieces[0];
-  const sizes = isMain ? (part.sizes ?? 'button') : 'none';
+  const sizes = isMain && canBeTall ? (part.sizes ?? 'button') : 'none';
   const edge = shown.edge ?? live.edge;
   const { corners = Math.min(MAX_CORNER, live.corner) } = shown;
   const isPage = part.id === 'chat-page';

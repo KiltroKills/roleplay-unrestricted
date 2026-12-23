@@ -114,6 +114,7 @@ interface HomeViewProps {
   onOpenTileChat: (chatId: string) => void;
   onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
+  onRemoveChat: (chatId: string) => void;
   onSelectPage: (pageId: string) => void;
   onEditPage: (pageId: string) => void;
   onNewPage: () => void;
@@ -141,6 +142,7 @@ export function HomeView({
   onOpenTileChat,
   onEditChat,
   onTogglePin,
+  onRemoveChat,
   onSelectPage,
   onEditPage,
   onNewPage,
@@ -455,7 +457,7 @@ export function HomeView({
             {...handlers}
           >
             {!q && startRow === 0 && (
-              <div className="tile create">
+              <div className="tile create" data-page={pageId}>
                 <button
                   type="button"
                   className="tile-open"
@@ -499,6 +501,7 @@ export function HomeView({
                 onOpenChat={onOpenTileChat}
                 onEditChat={onEditChat}
                 onTogglePin={handleTogglePin}
+                onRemoveChat={onRemoveChat}
               />
             ))}
           </div>

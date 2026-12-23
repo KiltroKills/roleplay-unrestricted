@@ -976,6 +976,35 @@
 
 /* ---------- Background preview ---------- */
 
+/* As tall as the preview that takes its place. */
+.lk-empty {
+  position: relative;
+  width: 100%;
+  height: 140px;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed color-mix(in srgb, var(--text) 32%, transparent);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+  text-wrap: balance;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.lk-empty:hover {
+  background: var(--cz-well);
+}
+
+.lk-empty svg.i {
+  width: 24px;
+  height: 24px;
+}
+
 .lk-clip {
   position: relative;
   height: 140px;

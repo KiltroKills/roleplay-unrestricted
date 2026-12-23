@@ -35,6 +35,7 @@ import {
   arrangePages,
   arrangeTiles,
   draftPage,
+  forgetChatPicks,
   isPageChanged,
   isSameBackground,
   otherPage,
@@ -63,7 +64,7 @@ import {
   type PlacesEdit,
 } from './lib/places';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
-import { chatPageLook } from './lib/own';
+import { chatPageLook, usesUpload } from './lib/own';
 import { ownCss } from './lib/ownStyles';
 import { isWindow, partById, type Part, type PickPage } from './lib/parts';
 import { themeCss } from './lib/partStyles';
@@ -74,6 +75,7 @@ import {
   clearUploads,
   findUpload,
   loadUploads,
+  sweepUploads,
   useUploads,
   type Upload,
 } from './lib/uploads';
@@ -98,6 +100,7 @@ import { CustomizeSheet } from './components/CustomizeSheet';
 
 const OWN_LOOK: Theme = {};
 
+const NOBODY = 'Nobody is in this chat. Add a character in Edit Chat to get a reply.';
 const NOT_KEPT = 'This browser has no room to keep it. It lasts until you close the page.';
 
 /** Bare background: a right click on any of these opens its options. */
@@ -246,7 +249,6 @@ export function App() {
       ...state.chats.flatMap((c) => c.places ?? []),
       ...(createOpen ? createPlaces : []),
       ...(editChatId ? editPlaces : []),
-      ...(placesEdit?.places.filter((p) => p.id !== placesEdit.at) ?? []),
     ];
     return [
       state.theme,
@@ -255,7 +257,7 @@ export function App() {
       ...places.map((p): Theme => ({ looks: { background: p.look } })),
       ...(savedLooks ?? []).map((l) => l.look),
     ].filter((t): t is Theme => !!t);
-  }, [blankBackground, createOpen, createPlaces, editChatId, editPlaces, pages, placesEdit, savedLooks, state.chats, state.theme]);
+  }, [blankBackground, createOpen, createPlaces, editChatId, editPlaces, pages, savedLooks, state.chats, state.theme]);
 
   const picked = pageDraft?.look ?? themeDraft ?? worn;
   const uploads = useUploads();
@@ -297,6 +299,12 @@ export function App() {
       void loadUploads(new Set([...videos, ...backgrounds]));
     }
   }, []);
+
+  // While a look is being changed, Undo and Cancel can still go back to a deleted file.
+  const isChangingLook = !!(themeDraft || pageDraft || placeEdit || placesEdit);
+  useEffect(() => {
+    if (!isChangingLook) sweepUploads((id) => keptLooks.some((kept) => usesUpload(kept, id)));
+  }, [isChangingLook, keptLooks, uploads]);
 
   // The browser's own bars and the page behind the app take the background too.
   const isSignedIn = !!state.account;
@@ -677,6 +685,10 @@ export function App() {
         ),
       }));
 
+      if (chat.characterIds.length === 0) {
+        showBanner(NOBODY);
+        return;
+      }
       const turnIndex = chat.messages.filter((m) => m.role === 'user').length;
       const speakerId = chat.characterIds[turnIndex % chat.characterIds.length];
       const speaker = charactersById[speakerId] ?? stateRef.current.characters[0];
@@ -689,19 +701,23 @@ export function App() {
         }
       });
     },
-    [charactersById, streamCharacterMessage, triggerMediaInChat],
+    [charactersById, showBanner, streamCharacterMessage, triggerMediaInChat],
   );
 
   // Request photo or video directly from composer button
   const handleRequestMedia = useCallback(
     (chatId: string, kind: 'photo' | 'video') => {
+      if (stateRef.current.chats.find((c) => c.id === chatId)?.characterIds.length === 0) {
+        showBanner(NOBODY);
+        return;
+      }
       const prompt =
         kind === 'photo'
           ? 'Send me a photo right now'
           : 'Send me a quick video right now';
       handleSendMessage(chatId, prompt);
     },
-    [handleSendMessage],
+    [handleSendMessage, showBanner],
   );
 
   // Open an existing chat
@@ -1254,6 +1270,7 @@ export function App() {
         const edited = withUnsavedEdit(prev, chatId);
         return {
           ...edited,
+          ...forgetChatPicks(prev, prev.chats.find((c) => c.id === chatId) ?? targetChat, false),
           chats: edited.chats.map((c) =>
             c.id === chatId
               ? {
@@ -1326,6 +1343,7 @@ export function App() {
       const targetChat = stateRef.current.chats.find((c) => c.id === chatId);
       setState((prev) => ({
         ...prev,
+        ...(targetChat && forgetChatPicks(prev, targetChat, true)),
         chats: prev.chats.filter((c) => c.id !== chatId),
         tiles: targetChat?.homeTileId
           ? prev.tiles.filter((t) => t.id !== targetChat.homeTileId)
@@ -1422,6 +1440,9 @@ export function App() {
   const joinable = state.characters.filter((c) => !joining.some((p) => p.id === c.id));
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
+  /** The cards of the open page can have a height of their own. */
+  const cardHeight =
+    theme.own?.[`card|page:${openPage.id}|box|normal`]?.tall ?? theme.own?.['card|all|box|normal']?.tall;
 
   if (!state.account) {
     return (
@@ -1472,7 +1493,7 @@ export function App() {
           gems={displayGems}
           gemPulseKey={gemPulseKey}
           behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
-          layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${theme.own?.['card|all|box|normal']?.tall}`}
+          layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${cardHeight}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
           onOpenCreate={() => handleNewChat()}
@@ -1480,6 +1501,7 @@ export function App() {
           onOpenTileChat={handleOpenChat}
           onEditChat={handleOpenEditChat}
           onTogglePin={handleTogglePin}
+          onRemoveChat={setRemoveChatId}
           onSelectPage={handleSelectPage}
           onEditPage={handleEditPage}
           onNewPage={handleNewPage}
@@ -1665,7 +1687,6 @@ export function App() {
         silhouette={currentSilhouette}
         draft={picked}
         saved={worn}
-        kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
         onCancel={handleCancelTheme}
         isLeaving={isLeavingTheme}
@@ -1710,7 +1731,6 @@ export function App() {
         silhouette={currentSilhouette}
         draft={picked}
         saved={worn}
-        kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
         onGenerate={handleGenerateBackground}
         onCancel={handleCancelTheme}
@@ -1721,7 +1741,6 @@ export function App() {
         edit={placeEdit}
         behind={backgroundStep !== 'closed'}
         silhouette={currentSilhouette}
-        kept={keptLooks}
         onChange={(update) => setPlaceEdit((prev) => prev && { ...prev, look: update(prev.look) })}
         onGenerate={handleGenerateBackground}
         onCancel={handleCancelTheme}
@@ -1733,7 +1752,6 @@ export function App() {
         draft={theme}
         behind={backgroundStep !== 'closed'}
         silhouette={currentSilhouette}
-        kept={keptLooks}
         canSave={arePlacesChanged || placesEdit?.at !== placesEdit?.startAt}
         onOpen={handleOpenChatPlace}
         onChange={handleChangeChatPlace}
@@ -1749,7 +1767,6 @@ export function App() {
         spareName={sparePageName}
         note={pageNote}
         silhouette={currentSilhouette}
-        kept={keptLooks}
         onChange={(update) => setPageDraft((prev) => prev && update(prev))}
         onGenerate={handleGenerateBackground}
         onCancel={handleCancelTheme}

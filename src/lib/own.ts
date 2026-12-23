@@ -8,8 +8,8 @@ import { BUTTONS, insideOf, partById, PARTS, SWAP_ICONS, type Part, type Piece, 
  * which part, how far it goes, which piece, and when: `create|all|words|hover`.
  */
 export type PartState = 'normal' | 'open' | 'hover' | 'pressed';
-/** All of a part, others like it by their place in its `likes`, or a single one by its id. */
-export type Scope = 'all' | `like${number}` | `one:${string}`;
+/** All of a part, others like it by their place in its `likes`, all on one page of Home, or a single one by its id. */
+export type Scope = 'all' | `like${number}` | `page:${string}` | `one:${string}`;
 
 export interface OwnPlace {
   part: string;
@@ -28,6 +28,7 @@ export function readOwnKey(key: string): (OwnPlace & { at: Part; inside: Piece }
   const isScope =
     scope === 'all' ||
     (/^one:[\w-]{1,80}$/.test(scope) && !!at.one) ||
+    (/^page:[\w-]{1,80}$/.test(scope) && !!at.isOnPages) ||
     (/^like\d$/.test(scope) && !!at.likes?.[Number(scope[4])]);
   const isState =
     state === 'normal' || (state === 'open' && !!at.open) || (['hover', 'pressed'].includes(state) && !!at.isPressed);
@@ -45,6 +46,9 @@ export const canHide = (part: Part, piece: Piece, scope: Scope): boolean =>
   !piece.inside.includes('::') &&
   // The menu says which of its rows show.
   !(piece === part.pieces[0] && (part.stays || part.id === 'rows'));
+
+/** Whether it takes a height of its own. Cards stand in even rows, so a single one does not. */
+export const canBeTall = (part: Part, scope: Scope): boolean => !(part.isOnPages && scope.startsWith('one:'));
 
 /* ---------- What each kind takes ---------- */
 
@@ -142,6 +146,7 @@ export function cleanOwn(raw: unknown): Theme['own'] {
       if (value !== undefined) look[option] = value;
     }
     if (place.state !== 'normal' || !canHide(place.at, place.inside, place.scope)) delete look.hide;
+    if (place.state !== 'normal' || !canBeTall(place.at, place.scope)) delete look.tall;
     if (Object.keys(look).length > 0) out[key] = look as OwnLook;
   }
   return Object.keys(out).length > 0 ? out : undefined;
@@ -177,6 +182,26 @@ export function lookOfScope(theme: Theme, part: string, scope: Scope): Record<st
   return Object.fromEntries(
     Object.entries(theme.own ?? {}).flatMap(([key, look]) => (key.startsWith(start) ? [[key.slice(start.length), look]] : [])),
   );
+}
+
+/** Where picking starts: with the narrowest look the part has there, since that is the one on show. */
+export function firstScope(theme: Theme, part: Part, { own, page }: { own?: string; page?: string }): Scope {
+  const narrow: Scope[] = [
+    ...(part.one && own ? [`one:${own}` as const] : []),
+    ...(part.isOnPages && page ? [`page:${page}` as const] : []),
+  ];
+  // Other words or another icon always belong to a single one, and say nothing about the rest.
+  const isWorn = ({ says, icon, ...look }: OwnLook) => Object.keys(look).length > 0;
+  return narrow.find((scope) => Object.values(lookOfScope(theme, part.id, scope)).some(isWorn)) ?? 'all';
+}
+
+/** The theme without what was picked for these alone, for when they are gone. */
+export function withoutPicksFor(theme: Theme, scopes: Scope[]): Theme {
+  const gone = new Set<string>(scopes);
+  return {
+    ...theme,
+    own: theme.own && Object.fromEntries(Object.entries(theme.own).filter(([key]) => !gone.has(key.split('|')[1]))),
+  };
 }
 
 /** Moves what was picked for one scope over to another, on top of what that had. */
