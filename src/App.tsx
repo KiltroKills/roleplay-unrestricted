@@ -27,6 +27,7 @@ import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/form
 import { nextId } from './lib/id';
 import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
+import type { ReadArt, Reference } from './lib/art';
 import { makeClip } from './lib/clip';
 import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
 import { optionOf, withoutFill } from './lib/looks';
@@ -55,7 +56,7 @@ import {
 } from './lib/places';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
 import { themeCss } from './lib/partStyles';
-import { addClip, clearUploads, loadUploads, useUploads, type Upload } from './lib/uploads';
+import { addClip, addUpload, clearUploads, loadUploads, useUploads, type Upload } from './lib/uploads';
 import { Icon, IconSprite } from './components/Icons';
 import { Sidebar } from './components/Sidebar';
 import { MobileDock } from './components/MobileDock';
@@ -253,7 +254,10 @@ export function App() {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('reset')) clearUploads();
-    else void loadUploads(new Set(state.characters.flatMap((c) => c.videoId ?? [])));
+    else {
+      const places = state.chats.flatMap((c) => c.places ?? []).map((p) => p.picture.id);
+      void loadUploads(new Set([...state.characters.flatMap((c) => c.videoId ?? []), ...places]));
+    }
   }, []);
 
   // The browser's own bars and the page behind the app take the background too.
@@ -807,27 +811,28 @@ export function App() {
     setPlaceStep('source');
   };
 
-  const handlePlacePicture = async (src: string) => {
+  const handlePlacePicture = async ({ art: { photo: src, videoId }, isKept: isVideoKept }: ReadArt) => {
     const { draftId, chatId } = placeFor;
     if (!chatId) {
       const ratio = await ratioOf(src);
       setCreatePlaces((prev) =>
         draftId
-          ? prev.map((p) => (p.id === draftId ? { ...p, src, ratio } : p))
-          : [...prev, { id: nextId(), name: '', src, ratio }],
+          ? prev.map((p) => (p.id === draftId ? { ...p, src, videoId, ratio } : p))
+          : [...prev, { id: nextId(), name: '', src, videoId, ratio }],
       );
       setPlaceStep('closed');
+      if (!isVideoKept) showBanner(NOT_KEPT);
       return;
     }
     setPlaceStep('closed');
     const now = placeOf(stateRef.current.chats.find((c) => c.id === chatId) ?? null);
     if (!now) return;
-    const { places, isKept } = await keepPlaces([{ id: '', name: now.name, src, ratio: 1 }]);
+    const { places, isKept } = await keepPlaces([{ id: '', name: now.name, src, videoId, ratio: 1 }]);
     const swap = (chats: ChatThread[]) =>
       chats.map((c) => (c.id === chatId ? { ...c, places: c.places?.map((p) => (p === now ? places[0] : p)) } : c));
     setState((prev) => ({ ...prev, chats: swap(prev.chats) }));
     forgetPictures([now], swap(stateRef.current.chats));
-    showBanner(isKept ? 'Background changed.' : NOT_KEPT);
+    showBanner(isKept && isVideoKept ? 'Background changed.' : NOT_KEPT);
   };
 
   const handlePay = useCallback((cost: number) => {
@@ -948,9 +953,10 @@ export function App() {
       }),
     );
 
-  const makeBackgroundVideo = async (photo: string | undefined, description: string, signal: AbortSignal) => {
-    const clip = await makeClip(photo, sceneColors(description), signal);
-    const { upload, isKept } = await addClip(clip);
+  const makeBackgroundVideo = async (reference: Reference | undefined, description: string, signal: AbortSignal) => {
+    const { upload, isKept } = reference?.video
+      ? await addUpload(reference.video)
+      : await addClip(await makeClip(reference?.src, sceneColors(description), signal));
     if (!isKept) showBanner(NOT_KEPT);
     return upload;
   };
@@ -1437,6 +1443,8 @@ export function App() {
         title={placeFor.draftId || placeFor.chatId ? 'Change background' : 'Add a background'}
         isDesktop={isDesktop}
         gems={state.gems}
+        takesDrops={createOpen && addCharMode === 'closed'}
+        onDropOn={(draftId) => openPlacePicture({ draftId })}
         onStepChange={setPlaceStep}
         onNeedGems={() => setShopOpen(true)}
         onPay={handlePay}

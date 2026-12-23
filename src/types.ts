@@ -58,7 +58,7 @@ export interface ChatMessage {
 /** A background a chat can have, named after the place it shows. */
 export interface ChatPlace {
   name: string;
-  /** One of the uploads on this device, and its average colour. */
+  /** An image or a video among the uploads on this device, and its average colour. */
   picture: { id: string; tone: string };
 }
 

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GemIcon, Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
+import { isVideo, MEDIA_TYPES, readStill, tooBig, type Reference } from '../lib/art';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
 import { useFileDrop } from '../lib/fileDrop';
 import { canMakeClips } from '../lib/clip';
 import { moreGems } from '../lib/format';
 import { nextId } from '../lib/id';
-import { readPhoto } from '../lib/photo';
 
 const MAX_REFERENCES = 4;
 
@@ -25,8 +25,6 @@ interface PhotoSourceProps<Video> {
     /** A file is being read. */
     isReading: boolean;
     problem: string;
-    /** Leaves out videos. */
-    onlyPhotos?: boolean;
     onFile: (file: File) => void;
     onGenerate: (kind: 'image' | 'video') => void;
   };
@@ -46,13 +44,13 @@ interface PhotoSourceProps<Video> {
   /** Called once the photo or video is there, so leaving early costs nothing. */
   onPay: (cost: number) => void;
   onPhoto: (src: string) => void;
-  /** Makes Generate give a video, from the first reference photo or the description. */
+  /** Makes Generate give a video, from the first reference or the description. */
   video?: VideoMaker<Video>;
 }
 
 export interface VideoMaker<Video> {
   /** Rejects when it cannot, or once `signal` says to stop. */
-  make: (photo: string | undefined, description: string, signal: AbortSignal) => Promise<Video>;
+  make: (reference: Reference | undefined, description: string, signal: AbortSignal) => Promise<Video>;
   onVideo: (video: Video) => void;
 }
 
@@ -75,7 +73,7 @@ export function PhotoSource<Video>({
   video,
 }: PhotoSourceProps<Video>) {
   const [description, setDescription] = useState('');
-  const [references, setReferences] = useState<{ id: string; src: string }[]>([]);
+  const [references, setReferences] = useState<(Reference & { id: string })[]>([]);
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState('');
   const generateTimer = useRef<number | null>(null);
@@ -129,14 +127,19 @@ export function PhotoSource<Video>({
     if (generating) return;
     const files = chosen.slice(0, MAX_REFERENCES - references.length);
     setGenError('');
-    const photos = await Promise.all(files.map((file) => readPhoto(file, maxSide).catch(() => null)));
-    const added = photos.flatMap((src) => (src ? [{ id: nextId(), src }] : []));
+    const big = files.map(tooBig).find(Boolean);
+    const stills = await Promise.all(
+      files.map((file) => (tooBig(file) ? null : readStill(file, maxSide).catch(() => null))),
+    );
+    const added = stills.flatMap((src, i) =>
+      src ? [{ id: nextId(), src, video: isVideo(files[i]) ? files[i] : undefined }] : [],
+    );
     // Closed while the files were being read.
     if (stepRef.current === 'closed') return;
     const failed = files.length - added.length;
     if (failed > 0) {
       const which = files.length === 1 ? 'That file' : `${failed} of ${files.length} files`;
-      setGenError(`${which} could not be opened. Try a JPG or PNG.`);
+      setGenError(big ?? `${which} could not be opened. Try a JPG, PNG or MP4.`);
     }
     setReferences((prev) => [...prev, ...added].slice(0, MAX_REFERENCES));
   };
@@ -147,8 +150,8 @@ export function PhotoSource<Video>({
   const cost = video ? COST.video : COST.generate;
   const canGenerate = description.trim().length > 0 && !generating;
 
-  // Runs in the page: a reference photo stands in for the result, or a drawing
-  // when there is none.
+  // Runs in the page: a reference stands in for the result, or a drawing when
+  // there is none.
   const handleGenerate = () => {
     if (!canGenerate) return;
     if (gems < cost) {
@@ -161,7 +164,7 @@ export function PhotoSource<Video>({
     if (video) {
       const run = new AbortController();
       filming.current = run;
-      video.make(references[0]?.src, description, run.signal).then(
+      video.make(references[0], description, run.signal).then(
         (made) => {
           if (run.signal.aborted) return;
           setGenerating(false);
@@ -196,9 +199,9 @@ export function PhotoSource<Video>({
           <input
             ref={fileInputRef}
             type="file"
-            accept={source.onlyPhotos ? 'image/*' : 'image/*,video/*'}
+            accept={MEDIA_TYPES}
             className="sr-only"
-            aria-label={`Upload a ${name} photo${source.onlyPhotos ? '' : ' or video'}`}
+            aria-label={`Upload a ${name} photo or video`}
             tabIndex={-1}
             onChange={handleFile}
           />
@@ -242,11 +245,7 @@ export function PhotoSource<Video>({
                   <span className="src-tx">
                     <b>Photo Library</b>
                     <span>
-                      {source.onlyPhotos
-                        ? `Upload a new photo from your ${source.isDesktop ? 'computer' : 'iPhone'}`
-                        : source.isDesktop
-                          ? 'Upload a photo or video, or drag one in'
-                          : 'Upload a photo or video'}
+                      {source.isDesktop ? 'Upload a photo or video, or drag one in' : 'Upload a photo or video'}
                     </span>
                   </span>
                   {source.isReading ? <span className="spin lt" aria-label="Opening the file" /> : <Icon name="chev" />}
@@ -257,7 +256,7 @@ export function PhotoSource<Video>({
                     <Icon name="wand" className="wand" />
                   </span>
                   <span className="src-tx">
-                    <b>{source.onlyPhotos ? 'Generate' : 'Generate photo'}</b>
+                    <b>Generate photo</b>
                     <span>Make a new photo with AI</span>
                   </span>
                   <span className="src-cost" aria-label={`${COST.generate} gems`}>
@@ -267,7 +266,7 @@ export function PhotoSource<Video>({
                   <Icon name="chev" />
                 </button>
 
-                {canMakeClips && !source.onlyPhotos && (
+                {canMakeClips && (
                   <button type="button" className="src-row" onClick={() => source.onGenerate('video')}>
                     <span className="src-ic">
                       <Icon name="video" />
@@ -294,14 +293,14 @@ export function PhotoSource<Video>({
         </>
       )}
 
-      {/* Generate: reference photos and a description */}
+      {/* Generate: reference photos or videos, and a description */}
       <input
         ref={referenceInputRef}
         type="file"
-        accept="image/*"
+        accept={MEDIA_TYPES}
         multiple
         className="sr-only"
-        aria-label={`Upload ${name} reference photos`}
+        aria-label={`Upload ${name} reference photos or videos`}
         tabIndex={-1}
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
@@ -321,7 +320,7 @@ export function PhotoSource<Video>({
         style={{ zIndex: 38 }}
         role="dialog"
         aria-modal="true"
-        aria-label="Upload Reference Photos"
+        aria-label="Upload References"
         aria-hidden={step !== 'generate'}
         inert={step !== 'generate'}
         tabIndex={-1}
@@ -333,29 +332,35 @@ export function PhotoSource<Video>({
           <button type="button" className="nav-btn" onClick={() => onStepChange('source')}>
             Back
           </button>
-          <h2>Upload Reference Photos</h2>
+          <h2>Upload References</h2>
           <span />
         </div>
 
         <div className="form-body gen-form">
           <div className="char-row">
-            {references.map((photo, i) => {
-              const dims = getImageDims(photo.src);
+            {references.map((reference, i) => {
+              const dims = getImageDims(reference.src);
+              const what = `reference ${reference.video ? 'video' : 'photo'} ${i + 1}`;
               return (
-                <div key={photo.id} className="char-card">
+                <div key={reference.id} className="char-card">
                   <img
-                    src={photo.src}
-                    alt={`Reference photo ${i + 1}`}
+                    src={reference.src}
+                    alt={what}
                     width={dims.width}
                     height={dims.height}
                     decoding="async"
                   />
+                  {reference.video && (
+                    <span className="is-video" aria-hidden="true">
+                      <Icon name="video" />
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="char-remove"
-                    aria-label={`Remove reference photo ${i + 1}`}
+                    aria-label={`Remove ${what}`}
                     disabled={generating}
-                    onClick={() => setReferences((prev) => prev.filter((p) => p.id !== photo.id))}
+                    onClick={() => setReferences((prev) => prev.filter((r) => r.id !== reference.id))}
                   >
                     <Icon name="x" />
                   </button>
@@ -367,7 +372,7 @@ export function PhotoSource<Video>({
               <button
                 type="button"
                 className="char-slot add addf"
-                aria-label="Add reference photos"
+                aria-label="Add reference photos or videos"
                 disabled={generating}
                 onClick={() => referenceInputRef.current?.click()}
               >

@@ -9,9 +9,10 @@ export const pickMedia = (files: File[]) => files.find((f) => /^(image|video)\//
 /**
  * Takes files dragged in from outside the browser, dropped anywhere in the
  * window while `isOn`. As long as some are held over it, the page has
- * `data-file-over`, so the place they would go to can stand out.
+ * `data-file-over`, so the place they would go to can stand out. `at` is what they
+ * were dropped on.
  */
-export function useFileDrop(isOn: boolean, onFiles: (files: File[]) => void) {
+export function useFileDrop(isOn: boolean, onFiles: (files: File[], at: Element | null) => void) {
   const take = useRef(onFiles);
   take.current = onFiles;
 
@@ -48,7 +49,7 @@ export function useFileDrop(isOn: boolean, onFiles: (files: File[]) => void) {
       e.preventDefault();
       settle();
       const files = [...(e.dataTransfer?.files ?? [])];
-      if (files.length > 0) take.current(files);
+      if (files.length > 0) take.current(files, e.target instanceof Element ? e.target : null);
     };
 
     window.addEventListener('dragstart', onDragStart);

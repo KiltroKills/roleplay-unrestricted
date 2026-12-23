@@ -1,11 +1,13 @@
 import type { ChatPlace, ChatThread, Theme } from '../types';
-import { addPlacePicture, findUpload, removeUpload } from './uploads';
+import { addPlacePicture, removeUpload, uploadById } from './uploads';
 
-/** A background in the New chat window. Its picture is stored once the chat is made. */
+/** A background in the New chat window. A picture is stored once the chat is made, a video at once. */
 export interface PlaceDraft {
   id: string;
   name: string;
+  /** The picture, or a still from the video. */
   src: string;
+  videoId?: string;
   /** Width over height, so the picture is shown in its own shape. */
   ratio: number;
 }
@@ -19,7 +21,12 @@ export async function ratioOf(src: string): Promise<number> {
 
 /** Stores the pictures of a new chat on this device. */
 export async function keepPlaces(drafts: PlaceDraft[]): Promise<{ places: ChatPlace[]; isKept: boolean }> {
-  const kept = await Promise.all(drafts.map((d) => addPlacePicture(d.src)));
+  const kept = await Promise.all(
+    drafts.map(async ({ src, videoId }) => {
+      const video = videoId && uploadById(videoId);
+      return video ? { upload: video, isKept: true } : addPlacePicture(src);
+    }),
+  );
   return {
     places: kept.map(({ upload: { id, tone } }, i) => ({ name: drafts[i].name.trim(), picture: { id, tone } })),
     isKept: kept.every((k) => k.isKept),
@@ -35,15 +42,16 @@ export function forgetPictures(places: ChatPlace[] | undefined, chats: ChatThrea
 /** Where a chat is now. It starts at its first place. */
 export function placeOf(chat: ChatThread | null): ChatPlace | undefined {
   const place = chat?.places?.[chat.placeAt ?? 0];
-  return place && findUpload({ kind: 'image', ...place.picture }) ? place : undefined;
+  return place && uploadById(place.picture.id) ? place : undefined;
 }
 
 /** The look with this place as the background, in full. */
 export function wearPlace(look: Theme, { picture }: ChatPlace): Theme {
+  const kind = uploadById(picture.id)?.kind ?? 'image';
   return {
     ...look,
     backgroundImage: undefined,
-    looks: { ...look.looks, background: { fill: { kind: 'image', ...picture } } },
+    looks: { ...look.looks, background: { fill: { kind, ...picture } } },
   };
 }
 

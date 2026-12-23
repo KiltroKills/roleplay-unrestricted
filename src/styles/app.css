@@ -2818,6 +2818,20 @@ svg.gem {
   justify-content: center;
 }
 
+/* On the still of a video, which looks like a photo. */
+.is-video {
+  position: absolute;
+  left: 7px;
+  bottom: 5px;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.is-video svg.i {
+  width: 18px;
+  height: 18px;
+}
+
 .char-remove svg.i {
   width: 13px;
   height: 13px;
@@ -2882,7 +2896,7 @@ svg.gem {
   inset: 0;
 }
 
-.place-pic .sil img {
+.place-pic .sil :is(img, video) {
   object-position: center;
 }
 

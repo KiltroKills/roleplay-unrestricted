@@ -156,7 +156,7 @@ export function CreateChatSheet({
             {places.map((place, i) => {
               const called = place.name.trim() || `background ${i + 1}`;
               return (
-                <div key={place.id} className="place">
+                <div key={place.id} className="place" data-place={place.id}>
                   <div className="place-pic addf sm" style={{ '--ratio': place.ratio } as CSSProperties}>
                     <button
                       type="button"
@@ -165,7 +165,11 @@ export function CreateChatSheet({
                       onClick={() => onChangePlace(place.id)}
                     >
                       <span className="sil">
-                        <img src={place.src} alt="" decoding="sync" />
+                        {place.videoId ? (
+                          <Portrait photo={place.src} videoId={place.videoId} />
+                        ) : (
+                          <img src={place.src} alt="" decoding="sync" />
+                        )}
                       </span>
                       <span className="pen">
                         <Icon name="square-pen" />

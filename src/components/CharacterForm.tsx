@@ -4,7 +4,7 @@ import { Icon, SilhouetteSvg } from './Icons';
 import { Portrait } from './Portrait';
 import { TagField } from './TagField';
 import { CHARACTER_LIMITS as LIMITS } from '../data/seed';
-import type { CharacterArt } from '../lib/characterArt';
+import type { Art } from '../lib/art';
 import { cn } from '../lib/cn';
 import { nextId } from '../lib/id';
 import { CAN_SPEAK, findVoice, useVoice, VOICES } from '../lib/voice';
@@ -58,7 +58,7 @@ type FormTab = (typeof TABS)[number]['id'];
 interface CharacterFormProps {
   /** Changing a character there already is. */
   isEditing: boolean;
-  art: CharacterArt | null;
+  art: Art | null;
   /** Their photo or video is still being read. */
   isReading: boolean;
   silhouette: SilhouetteId;
