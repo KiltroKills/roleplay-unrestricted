@@ -5,6 +5,7 @@ import { fillCss, toneOf } from './looks';
 import { readOwnKey, type OwnPlace, type PartState, type Scope } from './own';
 import type { Part, Piece } from './parts';
 import { effectStyle } from './partStyles';
+import { isLost } from './uploads';
 
 type Style = Record<string, string>;
 
@@ -80,7 +81,7 @@ const ON_ACCENT_PIECES = new Set(['pencil', 'switch', 'button']);
 
 /** What shows on a surface: its colour, or the one a cover comes down to. */
 function surfaceOf({ fill, color, clear = 0, dim = 0 }: OwnLook): string | null {
-  if (fill && fill !== 'none') return mix(toneOf(fill), '#000000', fill.kind === 'gradient' ? 0 : dim / 100);
+  if (fill && fill !== 'none' && !isLost(fill)) return mix(toneOf(fill), '#000000', fill.kind === 'gradient' ? 0 : dim / 100);
   return fill !== 'none' && color && clear < 60 ? color : null;
 }
 

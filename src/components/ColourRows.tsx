@@ -15,7 +15,7 @@ import { isVideo, MEDIA_TYPES, takeUpload } from '../lib/art';
 import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
 import { pickMedia } from '../lib/fileDrop';
-import { asShown, CHAT_PARTS, fillCss, firstGradient, levelOf, lookVars, optionOf, PARTS } from '../lib/looks';
+import { asShown, CHAT_PARTS, fillCss, firstGradient, levelOf, LOOK_PARTS, lookVars, optionOf, PARTS } from '../lib/looks';
 import { withoutUpload } from '../lib/own';
 import { resolveColors } from '../lib/theme';
 import { dropUpload, findUpload, isListed, offered, useUploads, type Upload } from '../lib/uploads';
@@ -120,9 +120,10 @@ export function ColourRows({
   const draftRef = useRef(draft);
   draftRef.current = draft;
 
-  // What follows the background does so as it shows. Its own colour stays, to go back to.
+  // What follows another part does so as that shows. A picked colour stays, to go back to.
   const shown = asShown(draft);
-  const colors = { ...resolveColors(shown), background: resolveColors(draft).background };
+  const colors = resolveColors(shown);
+  for (const part of LOOK_PARTS) colors[part] = draft[part] ?? colors[part];
 
   useEffect(() => {
     setProblem('');

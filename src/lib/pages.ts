@@ -86,10 +86,11 @@ export function saveLook(state: AppState, look: Theme, front?: Spot): AppState {
   const rest: Theme = { ...look };
   // A look leaves out colours that follow from its background, and pages and chats can
   // have another. So what did not change here stays as it was picked.
-  const before = resolveColors(asShown(shared));
+  const picked = asShown(shared);
+  const before = resolveColors(picked);
   const now = resolveColors(asShown(look));
   for (const key of ['menu', 'cards', 'text', 'buttons'] as const) {
-    if (now[key] === before[key]) rest[key] = shared[key];
+    if (now[key] === before[key]) rest[key] = picked[key] ?? look[key];
   }
   const saved = { ...state, theme: cleanTheme(rest, true) };
   return front && !isSameBackground(look, shared) ? withOwnBackground(saved, front, undefined) : saved;
