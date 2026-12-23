@@ -3,26 +3,37 @@ import type { Character, SilhouetteId } from '../types';
 import { CharacterForm, emptyDraft, type CharacterDraft } from './CharacterForm';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { getImageDims } from '../data/assets';
-import { COST } from '../data/seed';
+import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
+import { focusWhenShown } from '../lib/dialog';
 import { nextId } from '../lib/id';
 import { drawPortrait, readPhoto } from '../lib/photo';
 
 const MAX_REFERENCES = 4;
 
+/**
+ * `choose` offers a new or an existing character, `existing` lists the ones
+ * there are, and `form` makes a new one. `source` and `generate` open on top
+ * of the form to give it a photo.
+ */
+export type AddCharacterMode = 'closed' | 'choose' | 'existing' | 'form' | 'source' | 'generate';
+
 interface AddCharacterFlowProps {
-  mode: 'closed' | 'source' | 'picker' | 'generate';
+  mode: AddCharacterMode;
   isDesktop: boolean;
   gems: number;
   silhouette: SilhouetteId;
-  onCloseAll: () => void;
-  onChooseLibrary: () => void;
-  onBackToSource: () => void;
-  onChooseGenerate: () => void;
+  /** Opened from New chat, so the form goes back to the new-or-existing choice. */
+  offersExisting: boolean;
+  /** Characters that can still join the chat, and how many of them it has room for. */
+  existing: Character[];
+  room: number;
+  onModeChange: (mode: AddCharacterMode) => void;
   onNeedGems: () => void;
   /** Called once the photo is there, so leaving early costs nothing. */
   onPayForPhoto: () => void;
   onCreateCharacter: (char: Character) => void;
+  onPickExisting: (chars: Character[]) => void;
 }
 
 export function AddCharacterFlow({
@@ -30,13 +41,14 @@ export function AddCharacterFlow({
   isDesktop,
   gems,
   silhouette,
-  onCloseAll,
-  onChooseLibrary,
-  onBackToSource,
-  onChooseGenerate,
+  offersExisting,
+  existing,
+  room,
+  onModeChange,
   onNeedGems,
   onPayForPhoto,
   onCreateCharacter,
+  onPickExisting,
 }: AddCharacterFlowProps) {
   const [selectedPhoto, setSelectedPhoto] = useState('');
   const [photoError, setPhotoError] = useState('');
@@ -45,11 +57,17 @@ export function AddCharacterFlow({
   const [references, setReferences] = useState<{ id: string; src: string }[]>([]);
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState('');
-  /** The photo in the form came from Generate, so Back returns there. */
-  const [isGenerated, setIsGenerated] = useState(false);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
   const generateTimer = useRef<number | null>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const chooseRef = useRef<HTMLElement>(null);
+  const existingRef = useRef<HTMLElement>(null);
+  const formRef = useRef<HTMLElement>(null);
+  const sourceRef = useRef<HTMLElement>(null);
+  const generateRef = useRef<HTMLElement>(null);
+  /** What opened the flow, to give the focus back to. */
+  const openerRef = useRef<HTMLElement | null>(null);
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
@@ -57,10 +75,10 @@ export function AddCharacterFlow({
     if (mode === 'closed') {
       setDescription('');
       setReferences([]);
-      setIsGenerated(false);
       setSelectedPhoto('');
       setPhotoError('');
       setDraft(emptyDraft());
+      setPickedIds([]);
     }
     // Leaving the page stops a photo that is still being made.
     return () => {
@@ -71,11 +89,41 @@ export function AddCharacterFlow({
     };
   }, [mode]);
 
-  /** Going back for another photo keeps what was already typed. */
-  const openDetails = (photo: string) => {
+  // The keyboard starts in whichever sheet is on top. After a photo is chosen it
+  // goes back to the photo button, and at the end to what opened the flow.
+  const previousMode = useRef(mode);
+  useEffect(() => {
+    const from = previousMode.current;
+    previousMode.current = mode;
+    if (from === mode) return;
+    if (from === 'closed') openerRef.current = document.activeElement as HTMLElement | null;
+    if (mode === 'closed') {
+      openerRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    return focusWhenShown(() => {
+      if (mode === 'choose') return chooseRef.current;
+      if (mode === 'existing') return existingRef.current;
+      if (mode === 'source') return sourceRef.current;
+      if (mode === 'generate') return generateRef.current;
+      const hadPhotoSheet = from === 'source' || from === 'generate';
+      return hadPhotoSheet
+        ? (formRef.current?.querySelector<HTMLElement>('.cf-photo') ?? null)
+        : formRef.current;
+    });
+  }, [mode]);
+
+  const close = () => onModeChange('closed');
+
+  const showPhoto = (photo: string) => {
     setSelectedPhoto(photo);
     setPhotoError('');
-    if (mode !== 'picker') onChooseLibrary();
+    onModeChange('form');
+  };
+
+  const openSource = () => {
+    setPhotoError('');
+    onModeChange('source');
   };
 
   const handleOpenFileSelector = () => {
@@ -94,19 +142,24 @@ export function AddCharacterFlow({
       setPhotoError('That file could not be opened. Try a JPG or PNG.');
       return;
     }
-    setIsGenerated(false);
-    openDetails(photo);
+    showPhoto(photo);
   };
 
   const handleAddCharacter = () => {
     const name = draft.name.trim();
-    if (!name || !selectedPhoto) return;
+    if (!name) return;
+    // With no photo the character keeps the silhouette the form shows.
+    const photo = selectedPhoto || drawPortrait(silhouette);
+    if (!photo) {
+      setPhotoError('Add a photo first.');
+      return;
+    }
     const greetings = draft.greetings.map((g) => g.text.trim()).filter(Boolean);
     onCreateCharacter({
       id: `char-${Date.now()}`,
       name,
-      photo: selectedPhoto,
-      face: selectedPhoto,
+      photo,
+      face: photo,
       persona: draft.description.trim() || `Expressive, distinct character named ${name}.`,
       tagline: draft.tagline.trim() || undefined,
       greetings: greetings.length > 0 ? [...new Set(greetings)] : undefined,
@@ -155,10 +208,23 @@ export function AddCharacterFlow({
         return;
       }
       onPayForPhoto();
-      setIsGenerated(true);
-      openDetails(photo);
+      showPhoto(photo);
     }, 1500);
   };
+
+  const togglePick = (id: string) => {
+    setPickedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < room ? [...prev, id] : prev,
+    );
+  };
+
+  const handlePickExisting = () => {
+    const chosen = pickedIds.flatMap((id) => existing.find((c) => c.id === id) ?? []);
+    if (chosen.length > 0) onPickExisting(chosen);
+  };
+
+  const isFormOpen = mode === 'form' || mode === 'source' || mode === 'generate';
+  const isFull = pickedIds.length >= room;
 
   return (
     <>
@@ -171,14 +237,158 @@ export function AddCharacterFlow({
         onChange={handleFileUpload}
       />
 
-      {/* Source Selection Sheet */}
+      {/* New chat: a new character or one there already is */}
+      <div
+        className={cn('scrim', mode === 'choose' && 'on')}
+        style={{ zIndex: 35 }}
+        aria-hidden="true"
+        onClick={close}
+      />
+      <section
+        ref={chooseRef}
+        className={cn('sheet', mode === 'choose' && 'open')}
+        style={{ zIndex: 36 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-choose-title"
+        aria-hidden={mode !== 'choose'}
+        inert={mode !== 'choose'}
+        tabIndex={-1}
+        data-slot="choose-sheet"
+      >
+        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-pad">
+          <div className="sheet-nav">
+            <span />
+            <h2 id="add-choose-title">Add a character</h2>
+            <span />
+          </div>
+
+          <div className="src-list">
+            <button type="button" className="src-row" onClick={() => onModeChange('form')}>
+              <span className="src-ic">
+                <Icon name="plus" />
+              </span>
+              <span className="src-tx">
+                <b>Make new</b>
+                <span>Give them a photo, a name and a story</span>
+              </span>
+              <Icon name="chev" />
+            </button>
+
+            <button
+              type="button"
+              className="src-row"
+              disabled={existing.length === 0}
+              onClick={() => onModeChange('existing')}
+            >
+              <span className="src-ic">
+                <Icon name="users" />
+              </span>
+              <span className="src-tx">
+                <b>Choose existing</b>
+                <span>
+                  {existing.length > 0
+                    ? 'Pick from the characters you have made'
+                    : room < MAX_CHAT_CHARACTERS
+                      ? 'All your characters are in this chat'
+                      : 'You have not made any yet'}
+                </span>
+              </span>
+              <Icon name="chev" />
+            </button>
+          </div>
+
+          <button type="button" className="src-cancel" onClick={close}>
+            Cancel
+          </button>
+        </div>
+      </section>
+
+      {/* The characters there already are */}
+      <div
+        className={cn('scrim', mode === 'existing' && 'on')}
+        style={{ zIndex: 35 }}
+        aria-hidden="true"
+        onClick={close}
+      />
+      <section
+        ref={existingRef}
+        className={cn('sheet', mode === 'existing' && 'open')}
+        style={{ zIndex: 36 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-existing-title"
+        aria-hidden={mode !== 'existing'}
+        inert={mode !== 'existing'}
+        tabIndex={-1}
+        data-slot="existing-sheet"
+      >
+        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-nav">
+          <button type="button" className="nav-btn" onClick={() => onModeChange('choose')}>
+            Back
+          </button>
+          <h2 id="add-existing-title">Choose existing</h2>
+          <span />
+        </div>
+
+        <div className="pick-scroll">
+          <div className="pick-grid">
+            {(mode === 'choose' || mode === 'existing') &&
+              existing.map((ch) => {
+                const dims = getImageDims(ch.photo);
+                const isPicked = pickedIds.includes(ch.id);
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    className={cn('pick-tile', isPicked && 'sel')}
+                    aria-pressed={isPicked}
+                    disabled={isFull && !isPicked}
+                    onClick={() => togglePick(ch.id)}
+                  >
+                    <img
+                      src={ch.photo}
+                      alt=""
+                      width={dims.width}
+                      height={dims.height}
+                      decoding="async"
+                    />
+                    <span className="nm">{ch.name}</span>
+                    <span className="chk" aria-hidden="true">
+                      <Icon name="check" />
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+          <p className="cf-hint" role="status">
+            {isFull && existing.length > room && `A chat has up to ${MAX_CHAT_CHARACTERS} characters.`}
+          </p>
+        </div>
+
+        <div className="sheet-foot">
+          <button
+            type="button"
+            className={cn('btn-primary', pickedIds.length === 0 && 'off')}
+            disabled={pickedIds.length === 0}
+            onClick={handlePickExisting}
+          >
+            {pickedIds.length > 1 ? `Add ${pickedIds.length} to chat` : 'Add to chat'}
+          </button>
+        </div>
+      </section>
+
+      {/* New character: where its photo comes from */}
       <div
         className={cn('scrim', mode === 'source' && 'on')}
         style={{ zIndex: 37 }}
         aria-hidden="true"
-        onClick={onCloseAll}
+        onClick={() => onModeChange('form')}
       />
       <section
+        ref={sourceRef}
         className={cn('sheet', mode === 'source' && 'open')}
         style={{ zIndex: 38 }}
         role="dialog"
@@ -186,6 +396,7 @@ export function AddCharacterFlow({
         aria-label="Add a character"
         aria-hidden={mode !== 'source'}
         inert={mode !== 'source'}
+        tabIndex={-1}
         data-slot="source-sheet"
       >
         <div className="grabber" aria-hidden="true" />
@@ -212,7 +423,7 @@ export function AddCharacterFlow({
               <Icon name="chev" />
             </button>
 
-            <button type="button" className="src-row" onClick={onChooseGenerate}>
+            <button type="button" className="src-row" onClick={() => onModeChange('generate')}>
               <span className="src-ic">
                 <Icon name="wand" className="wand" />
               </span>
@@ -231,7 +442,7 @@ export function AddCharacterFlow({
             {mode === 'source' && photoError && <p className="gen-error">{photoError}</p>}
           </div>
 
-          <button type="button" className="src-cancel" onClick={onCloseAll}>
+          <button type="button" className="src-cancel" onClick={() => onModeChange('form')}>
             Cancel
           </button>
         </div>
@@ -239,20 +450,22 @@ export function AddCharacterFlow({
 
       {/* New character form */}
       <div
-        className={cn('scrim', mode === 'picker' && 'on')}
+        className={cn('scrim', isFormOpen && 'on')}
         style={{ zIndex: 35 }}
         aria-hidden="true"
-        onClick={onCloseAll}
+        onClick={close}
       />
       <section
-        className={cn('sheet page', mode === 'picker' && 'open')}
+        ref={formRef}
+        className={cn('sheet page', isFormOpen && 'open')}
         style={{ zIndex: 36 }}
         role="dialog"
         aria-modal="true"
         aria-label="New character"
-        aria-hidden={mode !== 'picker'}
-        inert={mode !== 'picker'}
-        data-slot="picker-sheet"
+        aria-hidden={mode !== 'form'}
+        inert={mode !== 'form'}
+        tabIndex={-1}
+        data-slot="character-form-sheet"
       >
         <div className="grabber" aria-hidden="true" />
         <CharacterForm
@@ -260,10 +473,10 @@ export function AddCharacterFlow({
           photo={selectedPhoto}
           silhouette={silhouette}
           draft={draft}
-          photoError={mode === 'picker' ? photoError : ''}
+          photoError={mode === 'form' ? photoError : ''}
           onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-          onBack={isGenerated ? onChooseGenerate : onBackToSource}
-          onChangePhoto={handleOpenFileSelector}
+          onBack={() => onModeChange(offersExisting ? 'choose' : 'closed')}
+          onChangePhoto={openSource}
           onSubmit={handleAddCharacter}
         />
       </section>
@@ -281,23 +494,25 @@ export function AddCharacterFlow({
       />
       <div
         className={cn('scrim', mode === 'generate' && 'on')}
-        style={{ zIndex: 35 }}
+        style={{ zIndex: 37 }}
         aria-hidden="true"
-        onClick={onCloseAll}
+        onClick={() => onModeChange('form')}
       />
       <section
+        ref={generateRef}
         className={cn('sheet page', mode === 'generate' && 'open')}
-        style={{ zIndex: 36 }}
+        style={{ zIndex: 38 }}
         role="dialog"
         aria-modal="true"
         aria-label="Upload Reference Photos"
         aria-hidden={mode !== 'generate'}
         inert={mode !== 'generate'}
+        tabIndex={-1}
         data-slot="generate-sheet"
       >
         <div className="grabber" aria-hidden="true" />
         <div className="sheet-nav">
-          <button type="button" className="nav-btn" onClick={onBackToSource}>
+          <button type="button" className="nav-btn" onClick={openSource}>
             Back
           </button>
           <h2>Upload Reference Photos</h2>

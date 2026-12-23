@@ -2726,6 +2726,11 @@ svg.gem {
 
 /* Source Sheet */
 
+/* A sheet takes focus only so the keyboard starts inside it. */
+.sheet:focus-visible {
+  outline: none;
+}
+
 .src-list {
   background: var(--fill);
   margin-top: 4px;
@@ -2748,6 +2753,20 @@ svg.gem {
 
 .src-row + .src-row {
   border-top: 1px solid var(--line);
+}
+
+.src-row:disabled {
+  cursor: default;
+}
+
+.src-row:disabled:hover {
+  background: none;
+}
+
+.src-row:disabled .src-ic,
+.src-row:disabled .src-tx b,
+.src-row:disabled > svg.i {
+  opacity: 0.45;
 }
 
 .src-ic {
@@ -2802,6 +2821,108 @@ svg.gem {
 
 .src-cancel:hover {
   background: var(--fill-hover);
+}
+
+/* Choose existing: the characters there already are */
+
+.pick-scroll {
+  min-height: 0;
+  padding: 4px 16px 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pick-tile {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--fill);
+  text-align: left;
+  transition: opacity 120ms var(--ease-standard);
+}
+
+.pick-tile:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pick-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.pick-tile .nm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 8px 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7));
+  font-family: var(--name-font);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+  line-height: calc(17px * var(--text-scale));
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.pick-tile .chk {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms var(--ease-standard), transform 220ms var(--ease-emphasized-decelerate);
+}
+
+.pick-tile .chk svg.i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+
+.pick-tile.sel .chk {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.pick-tile.sel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  pointer-events: none;
+}
+
+.pick-tile:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (min-width: 480px) {
+  .pick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* New character: the form, and the voice list one step to its right */
@@ -4109,6 +4230,144 @@ svg.gem {
   min-width: 0;
 }
 
+.cz-font-btn {
+  flex: 0 1 271px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px 0 14px;
+  background: var(--cz-well);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 17px;
+  text-align: left;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.cz-font-btn:hover {
+  background: var(--fill-hover);
+}
+
+.cz-font-btn span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cz-font-btn svg.i {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.cz-head .cz-done {
+  justify-self: end;
+  justify-content: flex-end;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cz-sample {
+  flex: none;
+  margin: 0 14px;
+  padding: 0 14px;
+  height: 44px;
+  background: var(--cz-well);
+  font-size: 18px;
+  line-height: 44px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-filters {
+  flex: none;
+  display: flex;
+  gap: 1px;
+  margin: 8px 14px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cz-filter {
+  flex: 1 0 auto;
+  height: 36px;
+  padding: 0 9px;
+  background: var(--cz-well);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cz-filter.on {
+  background: var(--cz-on);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cz-filter:focus-visible {
+  outline-offset: -3px;
+}
+
+.cz-fontlist {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0 14px max(18px, env(safe-area-inset-bottom, 0px));
+}
+
+.cz-fontlist h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.cz-fontgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cz-font {
+  position: relative;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--cz-well);
+  display: flex;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.cz-font span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-font:hover {
+  background: var(--fill-hover);
+}
+
+.cz-font:has(input:checked) {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.cz-font:has(input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 .cz-color {
   display: flex;
   align-items: center;
@@ -4269,19 +4528,6 @@ svg.gem {
   outline: none;
 }
 
-.cz-pick .src-row:disabled {
-  cursor: default;
-}
-
-.cz-pick .src-row:disabled:hover {
-  background: none;
-}
-
-.cz-pick .src-row:disabled .src-ic,
-.cz-pick .src-row:disabled .src-tx b {
-  opacity: 0.45;
-}
-
 .cz-count {
   flex: none;
   font-size: 15px;
@@ -4380,6 +4626,37 @@ svg.gem {
   .cz-reset-btn,
   .cz-btn.cz-save {
     flex: none;
+  }
+}
+
+@media (min-width: 840px) and (min-height: 520px) {
+  .cz-fontgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cz-font {
+    height: 38px;
+    padding: 0 10px;
+    font-size: 16px;
+  }
+
+  .cz-filters {
+    display: none;
+  }
+
+  .cz-fontlist h3 {
+    margin: 8px 0 4px;
+  }
+
+  .cz-fontlist {
+    padding-bottom: 14px;
+  }
+}
+
+/* Six across, so all of them are in view without scrolling. */
+@media (min-width: 1200px) and (min-height: 520px) {
+  .cz-fontgrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
@@ -4536,6 +4813,24 @@ svg.gem {
     width: 72px;
     height: 34px;
     font-size: 14px;
+  }
+
+  .cz-font-btn {
+    flex-basis: 220px;
+    height: 34px;
+    padding: 0 8px 0 12px;
+    font-size: 15px;
+  }
+
+  .cz-sample {
+    font-size: 16px;
+  }
+
+  /* A long name takes a second line on a narrow phone rather than being cut. */
+  .cz-font {
+    font-size: 16px;
+    line-height: 1.1;
+    white-space: normal;
   }
 
   .cz-undo svg.i {
@@ -5400,7 +5695,8 @@ svg.gem {
   .picker-track {
     transition-property: opacity;
   }
-  .qs-card .chk {
+  .qs-card .chk,
+  .pick-tile .chk {
     transition-property: opacity;
   }
   .alert-dialog {

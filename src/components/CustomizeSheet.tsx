@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { HideableMenuItem, TabId, Theme, ThemeFont } from '../types';
+import type { HideableMenuItem, TabId, Theme } from '../types';
 import { GemIcon, Icon } from './Icons';
+import { FontSheet } from './FontSheet';
 import { PictureStrip, type Picture } from './PictureStrip';
 import { MENU_ITEMS } from './Sidebar';
+import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
+import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
 import { nextId } from '../lib/id';
 import { readPhoto, readPixels } from '../lib/photo';
 import { colorsFromPixels } from '../lib/pictureColors';
@@ -56,13 +59,6 @@ const COLOR_ROWS: { key: ColorKey; label: string }[] = [
   { key: 'buttons', label: 'Buttons' },
 ];
 
-const FONTS: { id: ThemeFont; label: string }[] = [
-  { id: 'system', label: 'System' },
-  { id: 'onest', label: 'Modern' },
-  { id: 'serif', label: 'Serif' },
-  { id: 'mono', label: 'Mono' },
-];
-
 const PLACE_NAMES: Partial<Record<ColorKey, string>> = {
   background: 'the background',
   menu: 'the menu',
@@ -89,35 +85,6 @@ function readSizes(previous: CurrentSizes): CurrentSizes {
 function changeCount(n: number): string {
   if (n === 0) return 'No changes';
   return n === 1 ? '1 change' : `${n} changes`;
-}
-
-/** Focuses a sheet as soon as its opening transition lets it take focus. */
-function focusWhenShown(get: () => HTMLElement | null): () => void {
-  let frame = requestAnimationFrame(function takeFocus() {
-    const el = get();
-    if (!el) return;
-    el.focus({ preventScroll: true });
-    if (document.activeElement !== el) frame = requestAnimationFrame(takeFocus);
-  });
-  return () => cancelAnimationFrame(frame);
-}
-
-/** Keeps Tab inside a dialog. */
-function trapTab(e: React.KeyboardEvent, dialog: HTMLElement | null) {
-  if (e.key !== 'Tab' || !dialog) return;
-  const stops = [...dialog.querySelectorAll<HTMLElement>('button, input, textarea')].filter(
-    (el) => !el.matches(':disabled, [tabindex="-1"]'),
-  );
-  const first = stops[0];
-  const last = stops[stops.length - 1];
-  const at = document.activeElement;
-  if (e.shiftKey && (at === first || at === dialog)) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && at === last) {
-    e.preventDefault();
-    first.focus();
-  }
 }
 
 function listParts(parts: string[]): string {
@@ -157,6 +124,8 @@ export function CustomizeSheet({
     tileNameSize: 16,
   });
   const [resetOpen, setResetOpen] = useState(false);
+  const [fontsOpen, setFontsOpen] = useState(false);
+  const fontButtonRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const resetRef = useRef<HTMLElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
@@ -187,6 +156,7 @@ export function CustomizeSheet({
     return () => {
       stopFocus();
       setResetOpen(false);
+      setFontsOpen(false);
       if (applyTimer.current) window.clearTimeout(applyTimer.current);
       applyTimer.current = null;
       setBusy(false);
@@ -198,26 +168,10 @@ export function CustomizeSheet({
     };
   }, [open]);
 
-  // Escape closes the reset sheet first, before the app closes the dialog.
-  useEffect(() => {
-    if (!resetOpen) return;
-    const stopFocus = focusWhenShown(() => resetRef.current);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      setResetOpen(false);
-      resetButtonRef.current?.focus({ preventScroll: true });
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      stopFocus();
-      window.removeEventListener('keydown', onKeyDown, true);
-    };
-  }, [resetOpen]);
-
   const sizes = Object.fromEntries(
     (Object.keys(measured) as SizeKey[]).map((k) => [k, draft[k] ?? measured[k]]),
   ) as CurrentSizes;
+  const font = draft.font ?? DEFAULT_FONT;
   const colors = resolveColors(draft);
   const faded = fadedTextOn(draft);
 
@@ -305,6 +259,11 @@ export function CustomizeSheet({
   const closeReset = () => {
     setResetOpen(false);
     resetButtonRef.current?.focus({ preventScroll: true });
+  };
+  useSheetOnTop(resetOpen, resetRef, closeReset);
+  const closeFonts = () => {
+    setFontsOpen(false);
+    fontButtonRef.current?.focus({ preventScroll: true });
   };
   const handleReset = (next: Theme, what: string) => {
     onChange(cleanTheme(next));
@@ -597,9 +556,22 @@ export function CustomizeSheet({
                 <>
                   {slider('textSize', 'Text size')}
                   {slider('tileNameSize', 'Tile name size')}
-                  {choice('Font', FONTS, draft.font ?? 'system', (font) =>
-                    update({ font: font === 'system' ? undefined : font }),
-                  )}
+                  <div className="cz-row beside">
+                    <div className="cz-line">
+                      <span className="cz-name">Font</span>
+                      <button
+                        ref={fontButtonRef}
+                        type="button"
+                        className="cz-font-btn"
+                        aria-haspopup="dialog"
+                        aria-label={`Font: ${getFont(font).label}`}
+                        onClick={() => setFontsOpen(true)}
+                      >
+                        <span style={{ fontFamily: fontStack(font) }}>{getFont(font).label}</span>
+                        <Icon name="chev" />
+                      </button>
+                    </div>
+                  </div>
                   {choice(
                     'Weight',
                     [
@@ -757,6 +729,15 @@ export function CustomizeSheet({
           </button>
         </div>
       </section>
+
+      <FontSheet
+        open={fontsOpen}
+        isDesktop={isDesktop}
+        font={font}
+        bold={!!draft.boldText}
+        onPick={(id) => update({ font: id })}
+        onClose={closeFonts}
+      />
     </>
   );
 }

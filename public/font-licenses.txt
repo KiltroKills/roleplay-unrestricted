@@ -1,0 +1,59 @@
+Fonts served by this site
+
+Special Elite is licensed under the Apache License 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+
+The fonts below are licensed under the SIL Open Font License 1.1:
+https://openfontlicense.org
+
+Albert Sans
+Anton
+Barlow
+Bebas Neue
+Caveat
+Cinzel
+Cinzel Decorative
+Comic Neue
+Cormorant Garamond
+Crimson Text
+DM Sans
+Dancing Script
+Exo 2
+Fraunces
+Geist
+Geist Mono
+Great Vibes
+IBM Plex Mono
+Instrument Serif
+Inter
+JetBrains Mono
+Lato
+Lexend
+Libre Baskerville
+Lora
+Manrope
+MaruBuri
+Merriweather
+Montserrat
+Noto Sans
+Noto Serif
+Nunito
+Onest
+Open Sans
+Orbitron
+Oswald
+Outfit
+PT Serif
+Pacifico
+Playfair Display
+Plus Jakarta Sans
+Poppins
+Pretendard
+Raleway
+Roboto
+Roboto Mono
+Space Grotesk
+VT323
+
+They are cut down to Latin letters. SF Pro and Verdana are not served: the site
+uses the copy already on the visitor's device.

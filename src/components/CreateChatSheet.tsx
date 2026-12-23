@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { getImageDims } from '../data/assets';
-import { COST } from '../data/seed';
+import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 
 interface CreateChatSheetProps {
@@ -62,7 +62,7 @@ export function CreateChatSheet({
         aria-modal="true"
         aria-label="New chat"
         aria-hidden={!open}
-        inert={!open}
+        inert={!open || behind}
         data-slot="create-chat-sheet"
       >
         <div className="grabber" aria-hidden="true" />
@@ -100,7 +100,7 @@ export function CreateChatSheet({
               );
             })}
 
-            {selectedCharacters.length < 4 && (
+            {selectedCharacters.length < MAX_CHAT_CHARACTERS && (
               <button
                 type="button"
                 className="char-slot add addf"

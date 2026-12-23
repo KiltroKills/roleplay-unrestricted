@@ -16,6 +16,7 @@ import {
   createInitialState,
   generateReply,
   getRestartMessagesForChat,
+  MAX_CHAT_CHARACTERS,
   openingLines,
   SILHOUETTES,
 } from './data/seed';
@@ -29,7 +30,7 @@ import { HomeView } from './components/HomeView';
 import { ChatView } from './components/ChatView';
 import { TabsView } from './components/TabsView';
 import { CreateChatSheet } from './components/CreateChatSheet';
-import { AddCharacterFlow } from './components/AddCharacterFlow';
+import { AddCharacterFlow, type AddCharacterMode } from './components/AddCharacterFlow';
 import { QuickChatSheet } from './components/QuickChatSheet';
 import { ShopSheets } from './components/ShopSheets';
 import { TileMenuModal } from './components/TileMenuModal';
@@ -68,7 +69,7 @@ export function App() {
   const [createChars, setCreateChars] = useState<Character[]>([]);
 
   // Add character flow (launched from CreateChat, QuickChat, or Profile)
-  const [addCharMode, setAddCharMode] = useState<'closed' | 'source' | 'picker' | 'generate'>('closed');
+  const [addCharMode, setAddCharMode] = useState<AddCharacterMode>('closed');
   const [addCharTarget, setAddCharTarget] = useState<'create' | 'quick' | 'profile'>('create');
 
   // Customize dialog: holds the unsaved look while it is open
@@ -628,7 +629,7 @@ export function App() {
       }));
       bumpSilhouette();
       if (addCharTarget === 'create') {
-        setCreateChars((prev) => (prev.length < 4 ? [...prev, char] : prev));
+        setCreateChars((prev) => [...prev, char].slice(0, MAX_CHAT_CHARACTERS));
       } else if (addCharTarget === 'quick') {
         setQuickChatCharId(char.id);
       } else {
@@ -934,7 +935,9 @@ export function App() {
       } else if (themeDraft) {
         setThemeDraft(null);
       } else if (addCharMode !== 'closed') {
-        setAddCharMode('closed');
+        // The photo steps sit on top of the form, and the list on the choice.
+        if (addCharMode === 'source' || addCharMode === 'generate') setAddCharMode('form');
+        else setAddCharMode(addCharMode === 'existing' ? 'choose' : 'closed');
       } else if (quickChatCharId) {
         setQuickChatCharId(null);
       } else if (createOpen) {
@@ -963,6 +966,7 @@ export function App() {
     themeDraft,
   ]);
 
+  const joinable = state.characters.filter((c) => !createChars.some((p) => p.id === c.id));
   const currentSceneTitle = activeChat?.title ?? '';
   const currentSceneSummary = activeChat?.scene ?? '';
   const activeChatDescription = activeChat
@@ -1046,7 +1050,7 @@ export function App() {
             }}
             onAddNewCharacter={() => {
               setAddCharTarget('profile');
-              setAddCharMode('source');
+              setAddCharMode('form');
             }}
             onOpenLightbox={(item) => setLightboxItem(item)}
             onToggleSetting={(key) => {
@@ -1103,7 +1107,7 @@ export function App() {
         onClose={() => setCreateOpen(false)}
         onOpenAddCharacter={() => {
           setAddCharTarget('create');
-          setAddCharMode('source');
+          setAddCharMode('choose');
         }}
         onRemoveCharacter={(id) =>
           setCreateChars((prev) => prev.filter((c) => c.id !== id))
@@ -1121,7 +1125,7 @@ export function App() {
         onClose={() => setQuickChatCharId(null)}
         onAddCharacter={() => {
           setAddCharTarget('quick');
-          setAddCharMode('source');
+          setAddCharMode('form');
         }}
         onStartChat={(charIds, scene, useSame) => {
           const picked = charIds
@@ -1140,15 +1144,19 @@ export function App() {
         isDesktop={isDesktop}
         gems={state.gems}
         silhouette={currentSilhouette}
-        onCloseAll={() => setAddCharMode('closed')}
-        onChooseLibrary={() => setAddCharMode('picker')}
-        onBackToSource={() => setAddCharMode('source')}
-        onChooseGenerate={() => setAddCharMode('generate')}
+        offersExisting={addCharTarget === 'create'}
+        existing={joinable}
+        room={MAX_CHAT_CHARACTERS - createChars.length}
+        onModeChange={setAddCharMode}
         onNeedGems={() => setShopOpen(true)}
         onPayForPhoto={() =>
           setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))
         }
         onCreateCharacter={handleCharacterCreated}
+        onPickExisting={(chars) => {
+          setCreateChars((prev) => [...prev, ...chars].slice(0, MAX_CHAT_CHARACTERS));
+          setAddCharMode('closed');
+        }}
       />
 
       <CustomizeSheet
