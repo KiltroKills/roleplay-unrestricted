@@ -4178,6 +4178,25 @@ svg.gem {
   margin-bottom: 14px;
 }
 
+/* Over the options of the one that is open: a single line, so those stay in view. */
+.bg-body .place-row {
+  --place-h: clamp(56px, 9dvh, 93px);
+  position: relative;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 6px 16px 18px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent;
+}
+
+.place.on .sil {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+
 /* Clear of the pencil, which has no name box under it yet. */
 .ec-body .place-row:not(:has(.place)) {
   margin-bottom: 26px;
@@ -6249,6 +6268,16 @@ svg.gem {
 
   .sheet[data-slot^="place-"]:not(.open) {
     transition: none;
+  }
+
+  /* Hangs from its top: the row of backgrounds stays put while the options under it change. */
+  .sheet[data-slot="places-sheet"] {
+    top: max(24px, calc(50dvh - 384px));
+    transform: translate(-50%, 18px);
+  }
+
+  .sheet[data-slot="places-sheet"].open {
+    transform: translate(-50%, 0);
   }
 
   .sheet.page {
