@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Character, SilhouetteId, TextPart, Theme } from '../types';
 import { backgroundCover } from './Covers';
 import { Icon, SilhouetteSvg } from './Icons';
+import { Face } from './Portrait';
 import { cn } from '../lib/cn';
 import { optionOf, PARTS } from '../lib/looks';
 import { namesStyle } from '../lib/partStyles';
@@ -92,11 +93,13 @@ export function BackgroundPreview({
 
 /** A character of the visitor's own, or a silhouette before there is one. */
 function CardArt({ character, silhouette }: { character?: Character; silhouette: SilhouetteId }) {
-  return character ? (
-    <span className="lk-photo" style={{ backgroundImage: `url("${character.photo}")` }} />
-  ) : (
+  return (
     <span className="lk-photo">
-      <SilhouetteSvg id={silhouette} />
+      {character ? (
+        <Face src={character.photo} videoId={character.videoId} />
+      ) : (
+        <SilhouetteSvg id={silhouette} />
+      )}
     </span>
   );
 }

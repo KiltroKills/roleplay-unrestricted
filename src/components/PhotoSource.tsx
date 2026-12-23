@@ -16,9 +16,9 @@ export type PhotoStep = 'closed' | 'source' | 'generate';
 
 interface PhotoSourceProps<Video> {
   step: PhotoStep;
-  /** Tells the sheets for a character, a page's background and a chat's background apart. */
-  name: 'character' | 'background' | 'place';
-  /** The sheet before Generate, which also offers a file. Without it there is only Generate. */
+  /** Tells the sheets for a character and a background apart. */
+  name: 'character' | 'background';
+  /** The sheet before Generate, which also offers a file. Without it there is only Generate: a background's dialog has the rest. */
   source?: {
     title: string;
     isDesktop: boolean;
@@ -37,8 +37,6 @@ interface PhotoSourceProps<Video> {
   maxSide?: number;
   /** Stands in for the result when there is no reference photo. */
   draw: (description: string) => string | null;
-  /** Generate starts empty each time, for another picture than the last one. */
-  startsEmpty?: boolean;
   onStepChange: (step: PhotoStep) => void;
   onNeedGems: () => void;
   /** Called once the photo or video is there, so leaving early costs nothing. */
@@ -65,7 +63,6 @@ export function PhotoSource<Video>({
   slotArt,
   maxSide,
   draw,
-  startsEmpty,
   onStepChange,
   onNeedGems,
   onPay,
@@ -92,10 +89,6 @@ export function PhotoSource<Video>({
     if (from === step) return;
     if (from === 'closed') {
       openerRef.current = document.activeElement as HTMLElement | null;
-      if (startsEmpty) {
-        setDescription('');
-        setReferences([]);
-      }
     }
     if (step === 'closed') {
       openerRef.current?.focus({ preventScroll: true });
@@ -342,7 +335,7 @@ export function PhotoSource<Video>({
               const dims = getImageDims(reference.src);
               const what = `reference ${reference.video ? 'video' : 'photo'} ${i + 1}`;
               return (
-                <div key={reference.id} className={cn('char-card', name !== 'character' && 'whole')}>
+                <div key={reference.id} className={cn('char-card', name === 'background' && 'whole')}>
                   <img
                     src={reference.src}
                     alt={what}

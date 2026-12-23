@@ -147,12 +147,12 @@ export const PARTS: Part[] = [
     isPressed: true,
   }),
   menu('menu-title', 'Section titles', '.sidebar .dr-label', [words('Words', '', { says: true })], { one: 'Section title' }),
-  menu('character-rows', 'Character rows', '.sidebar .dr-row:has(> .nm)', [box('Row'), picture('Face', 'img', DIRECT), words('Name', '.nm', DIRECT), icon('Pencil', '.new svg.i', { swaps: true, ...DIRECT })], {
+  menu('character-rows', 'Character rows', '.sidebar .dr-row:has(> .nm)', [box('Row'), picture('Face', ':is(img, canvas)', DIRECT), words('Name', '.nm', DIRECT), icon('Pencil', '.new svg.i', { swaps: true, ...DIRECT })], {
     one: 'Character row',
     likes: [LIKES.menuRows],
     isPressed: true,
   }),
-  menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs img', DIRECT), words('Title', '.tt', DIRECT), words('Last line', '.pv', { id: 'last', ...DIRECT }), words('Time', '.ts', { id: 'time', ...DIRECT })], {
+  menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Title', '.tt', DIRECT), words('Last line', '.pv', { id: 'last', ...DIRECT }), words('Time', '.ts', { id: 'time', ...DIRECT })], {
     one: 'Chat row',
     likes: [LIKES.menuRows],
     isPressed: true,
@@ -182,7 +182,7 @@ export const PARTS: Part[] = [
   }),
 
   chat('chat-page', 'Chat background', '.chat-main', [box('Page')], { sizes: 'none', stays: true }),
-  chat('chat-top', 'Top bar', '.chat-head', [box('Bar'), picture('Faces', '.avs img', DIRECT), words('Name', '.ch-name', DIRECT)], { sizes: 'block', stays: true }),
+  chat('chat-top', 'Top bar', '.chat-head', [box('Bar'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Name', '.ch-name', DIRECT)], { sizes: 'block', stays: true }),
   chat('edit-chat', 'Edit Chat button', '.ch-act-btn', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
     likes: [LIKES.buttons],
     isPressed: true,
@@ -203,7 +203,7 @@ export const PARTS: Part[] = [
   chat('photo-menu', 'Photo or video menu', '.media-popover', [box('Box'), words('Words', '.media-pop-row span'), icon('Icons', '.media-pop-row svg.i')], { sizes: 'none' }),
 
   chats('heading', 'Page headings', '.tab-head h2', [words('Words', '', { says: true })], { one: 'Page heading' }),
-  chats('list-rows', 'Chats list', '.cl-row', [box('Row'), picture('Faces', '.cl-av img', DIRECT), words('Title', '.cl-tt', DIRECT), words('Last line', '.cl-pv', { id: 'last', ...DIRECT }), words('Time', '.cl-ts', { id: 'time', ...DIRECT }), box('Badge', '.cl-badge', { id: 'badge', ...DIRECT })], {
+  chats('list-rows', 'Chats list', '.cl-row', [box('Row'), picture('Faces', '.cl-av :is(img, canvas)', DIRECT), words('Title', '.cl-tt', DIRECT), words('Last line', '.cl-pv', { id: 'last', ...DIRECT }), words('Time', '.cl-ts', { id: 'time', ...DIRECT }), box('Badge', '.cl-badge', { id: 'badge', ...DIRECT })], {
     one: 'Chat',
     isPressed: true,
     sizes: 'block',

@@ -1,24 +1,27 @@
-import type { ChatPlace, ChatThread, Theme } from '../types';
-import type { ReadArt } from './art';
+import type { ChatPlace, ChatThread, HomePage, Theme } from '../types';
+import { fillCss } from './looks';
 import { withoutOwn } from './own';
-import { addPlacePicture, removeUpload, uploadById } from './uploads';
+import { wearPage } from './pages';
+import { cleanTheme } from './theme';
+import { findUpload, removeUpload, uploadById } from './uploads';
 
 /** A background in New chat or Edit chat, before it is saved. */
 export interface PlaceDraft extends ChatPlace {
   id: string;
 }
 
-/** Stores a photo for a place on this device, where a video already is. One that no chat gets is deleted after a day. */
-export async function keepPicture({
-  art: { photo, videoId },
-  isKept: isVideoKept,
-}: ReadArt): Promise<{ picture: ChatPlace['picture']; isKept: boolean }> {
-  const img = new Image();
-  img.src = photo;
-  await img.decode();
-  const video = videoId ? uploadById(videoId) : undefined;
-  const { upload, isKept } = video ? { upload: video, isKept: isVideoKept } : await addPlacePicture(photo);
-  return { picture: { id: upload.id, tone: upload.tone, ratio: img.naturalWidth / img.naturalHeight }, isKept };
+/** What the dialog for one of a chat's backgrounds is changing, and what it started from. */
+export interface PlaceEdit {
+  /** The form it is in, or `chat` for the one an open chat is at. */
+  on: 'create' | 'edit' | 'chat';
+  /** Its id in the form, or the id of the chat. */
+  id: string;
+  isNew: boolean;
+  /** The whole look with this background in it. Only the background is kept. */
+  look: Theme;
+  start: Theme;
+  /** A file that was dropped on it. */
+  file?: File;
 }
 
 const draftId = (at: number) => `was-${at}`;
@@ -30,32 +33,80 @@ export const draftsOf = (chat: ChatThread): PlaceDraft[] =>
 /** The places as a chat keeps them. It stays where it was at, unless that place is gone. */
 export function placesOf(drafts: PlaceDraft[], wasAt = 0): Pick<ChatThread, 'places' | 'placeAt'> {
   const at = drafts.findIndex((d) => d.id === draftId(wasAt));
-  return {
-    places: drafts.length > 0 ? drafts.map(({ name, picture }) => ({ name: name.trim(), picture })) : undefined,
-    placeAt: at > 0 ? at : undefined,
-  };
+  const places = drafts.map(({ name, color, look, ratio }) => ({ name: name.trim(), color, look, ratio }));
+  return { places: places.length > 0 ? places : undefined, placeAt: at > 0 ? at : undefined };
 }
 
-/** Forgets these places' pictures, except the ones a chat still uses. A copy of a chat shares them. */
-export function forgetPictures(places: ChatPlace[] | undefined, chats: ChatThread[]) {
-  const used = new Set(chats.flatMap((c) => c.places ?? []).map((p) => p.picture.id));
-  for (const { picture } of places ?? []) if (!used.has(picture.id)) removeUpload(picture.id);
+/** The id of the image or video a place has. */
+export function fileOf({ look }: ChatPlace): string | undefined {
+  return look?.fill && look.fill.kind !== 'gradient' ? look.fill.id : undefined;
+}
+
+/** Forgets the files of these places, except the ones a chat still uses. A copy of a chat shares them. */
+export function forgetFiles(places: ChatPlace[] | undefined, chats: ChatThread[]) {
+  const used = new Set(chats.flatMap((c) => c.places ?? []).map(fileOf));
+  for (const id of (places ?? []).map(fileOf)) {
+    // One that was picked from the uploads of Customize stays there.
+    if (id && !used.has(id) && uploadById(id)?.isPlace) removeUpload(id);
+  }
 }
 
 /** Where a chat is now. It starts at its first place. */
 export function placeOf(chat: ChatThread | null): ChatPlace | undefined {
   const place = chat?.places?.[chat.placeAt ?? 0];
-  return place && uploadById(place.picture.id) ? place : undefined;
+  const fill = place?.look?.fill;
+  return fill && !fillCss(fill, false) ? undefined : place;
 }
 
-/** The look with this place as the background, in full. */
-export function wearPlace(look: Theme, { picture: { id, tone } }: ChatPlace): Theme {
-  const kind = uploadById(id)?.kind ?? 'image';
+/** The look all pages share, with this place as the background, in full. The page is the one the chat is on. */
+export function wearPlace(shared: Theme, { color, look }: ChatPlace, page: HomePage): Theme {
+  const upload = findUpload(look?.fill);
+  // A place from when it was only a picture does not say whether that is a video.
+  const own = upload ? { ...look, fill: { kind: upload.kind, id: upload.id, tone: upload.tone } } : look;
+  // The background all chats have gives way to the one this chat has.
+  return wearPage(withoutOwn(shared, 'chat-page'), {
+    background: { background: color ?? page.background.background, looks: { background: own } },
+  });
+}
+
+async function ratioOf(src: string): Promise<number | undefined> {
+  const img = new Image();
+  img.src = src;
+  await img.decode().catch(() => undefined);
+  return img.naturalWidth / img.naturalHeight || undefined;
+}
+
+const BLACK = '#000000';
+
+/** The background of a look, as a place keeps it. */
+export async function backgroundFrom(look: Theme, page: HomePage): Promise<Omit<ChatPlace, 'name'>> {
+  const { background = BLACK, looks } = cleanTheme(look);
+  const own = looks?.background;
+  const upload = findUpload(own?.fill);
+  const isPageColor = background === (page.background.background ?? BLACK);
   return {
-    // The background all chats have gives way to the one this chat has.
-    ...withoutOwn(look, 'chat-page'),
-    backgroundImage: undefined,
-    looks: { ...look.looks, background: { fill: { kind, id, tone } } },
+    color: own?.fill && isPageColor ? undefined : background,
+    look: own,
+    ratio: upload && (await ratioOf(upload.still)),
+  };
+}
+
+/** The chat with another background for the place it is at. */
+export const withBackground = (chat: ChatThread, background: Omit<ChatPlace, 'name'>): ChatThread => ({
+  ...chat,
+  places: chat.places?.map((p, at) => (at === (chat.placeAt ?? 0) ? { ...p, ...background } : p)),
+});
+
+/** A place was once only a picture. */
+export function withPlaceLooks(chat: ChatThread): ChatThread {
+  const saved = chat.places as { name: string; picture: { id: string; tone: string; ratio?: number } }[] | undefined;
+  return {
+    ...chat,
+    places: saved?.map(({ name, picture: { id, tone, ratio } }) => ({
+      name,
+      look: { fill: { kind: 'image', id, tone } },
+      ratio,
+    })),
   };
 }
 

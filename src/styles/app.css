@@ -1343,7 +1343,7 @@ svg.gem {
   flex: none;
 }
 
-.cl-av img {
+.cl-av :is(img, canvas) {
   position: absolute;
   left: 0;
   top: 0;
@@ -1354,13 +1354,13 @@ svg.gem {
   object-position: 50% 22%;
 }
 
-.cl-av.two img {
+.cl-av.two :is(img, canvas) {
   width: 36px;
   height: 36px;
   border: 2px solid var(--bg);
 }
 
-.cl-av.two img:last-child {
+.cl-av.two > :last-child {
   left: auto;
   top: auto;
   right: 0;
@@ -1815,7 +1815,7 @@ svg.gem {
   color: var(--text);
 }
 
-.dr-row img {
+.dr-row :is(img, canvas) {
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -1874,7 +1874,7 @@ svg.gem {
   background: var(--surface);
 }
 
-.dr-chat .avs img {
+.dr-chat .avs :is(img, canvas) {
   width: 30px;
   height: 30px;
 }
@@ -1993,7 +1993,7 @@ svg.gem {
   flex: none;
 }
 
-.avs img {
+.avs :is(img, canvas) {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -2002,7 +2002,7 @@ svg.gem {
   border: 2px solid var(--bg);
 }
 
-.avs img + img {
+.avs > * + * {
   margin-left: -14px;
 }
 
@@ -4003,7 +4003,9 @@ svg.gem {
   color: var(--on-accent);
 }
 
+/* The pictures give way on a low window, so everything fits without scrolling. */
 .ec-body {
+  --pic: clamp(72px, 13dvh, 132px);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -4018,12 +4020,12 @@ svg.gem {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 16px 14px;
-  margin: 16px 0;
+  gap: 14px;
+  margin: 14px 0 12px;
 }
 
 .ec-cast li {
-  width: calc((100% - 28px) / 3);
+  width: min(var(--pic), (100% - 28px) / 3);
   text-align: center;
 }
 
@@ -4129,15 +4131,22 @@ svg.gem {
 }
 
 .ec-body .place-row {
-  margin-bottom: 30px;
+  --place-h: clamp(56px, 9dvh, 93px);
+  margin-bottom: 14px;
+}
+
+/* Clear of the pencil, which has no name box under it yet. */
+.ec-body .place-row:not(:has(.place)) {
+  margin-bottom: 26px;
 }
 
 .field-textarea.ec-wish {
-  height: 72px;
+  height: 60px;
 }
 
+/* Always in view: only what is above them scrolls. */
 .ec-rows {
-  margin-top: 16px;
+  margin-bottom: 12px;
   border: 1px solid color-mix(in srgb, var(--text) 36%, transparent);
 }
 
@@ -4183,6 +4192,47 @@ svg.gem {
 
 .ec-row.red {
   color: var(--danger);
+}
+
+/* Side by side where the window is too low for three rows. */
+@media (max-height: 789px) {
+  .ec-cast {
+    margin: 10px 0 8px;
+  }
+
+  .field-textarea.ec-wish {
+    height: 48px;
+  }
+
+  .ec-rows {
+    display: flex;
+  }
+
+  .ec-row:not(:only-child) {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 54px;
+    padding: 7px 4px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    font-size: calc(13px * var(--text-scale));
+    line-height: calc(17px * var(--text-scale));
+    text-align: center;
+  }
+
+  .ec-row + .ec-row {
+    border-top: 0;
+    border-left: 1px solid color-mix(in srgb, var(--text) 36%, transparent);
+  }
+
+  .ec-row:not(:only-child) span {
+    flex: none;
+  }
+
+  .ec-row:not(:only-child) svg.i:last-child {
+    display: none;
+  }
 }
 
 /* Apple Alert */
@@ -5756,7 +5806,7 @@ svg.gem {
     font-size: calc(15px * var(--text-scale));
   }
 
-  .sidebar .dr-row img {
+  .sidebar .dr-row :is(img, canvas) {
     width: 24px;
     height: 24px;
   }
@@ -5770,7 +5820,7 @@ svg.gem {
     padding: 7px 10px;
   }
 
-  .sidebar .dr-chat .avs img {
+  .sidebar .dr-chat .avs :is(img, canvas) {
     width: 26px;
     height: 26px;
   }
@@ -5900,12 +5950,12 @@ svg.gem {
   }
 
   [data-slot="tab-chat"] .cl-av,
-  [data-slot="tab-chat"] .cl-av img {
+  [data-slot="tab-chat"] .cl-av :is(img, canvas) {
     width: 54px;
     height: 54px;
   }
 
-  [data-slot="tab-chat"] .cl-av.two img {
+  [data-slot="tab-chat"] .cl-av.two :is(img, canvas) {
     width: 38px;
     height: 38px;
   }

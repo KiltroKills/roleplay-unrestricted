@@ -3,6 +3,7 @@ import type { Character, ChatMessage, ChatThread, MediaItem } from '../types';
 import { Backdrop } from './Covers';
 import { GemIcon, Icon, SendPlaneIcon } from './Icons';
 import { GemPill } from './GemPill';
+import { ChatFaces, Face } from './Portrait';
 import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
@@ -316,19 +317,7 @@ export function ChatView({
 
           <div className="ch-title">
             <div className="avs">
-              {(chat?.avatars ?? []).slice(0, 2).map((src, idx) => {
-                const dims = getImageDims(src);
-                return (
-                  <img
-                    key={idx}
-                    src={src}
-                    alt=""
-                    width={dims.width}
-                    height={dims.height}
-                    decoding="async"
-                  />
-                );
-              })}
+              {chat && <ChatFaces chat={chat} charactersById={charactersById} />}
             </div>
             {name && (
               <span className="ch-name" title={name}>
@@ -364,20 +353,11 @@ export function ChatView({
                 );
               }
               const ch = msg.characterId ? charactersById[msg.characterId] : undefined;
-              const faceSrc = ch?.face || chat.avatars[0];
-              const faceDims = getImageDims(faceSrc);
               const voice = CAN_SPEAK ? findVoice(ch?.voiceId) : undefined;
               const spoken = msg.streaming || msg.typing || msg.media ? '' : msg.text;
               return (
                 <div key={msg.id} className={cn('m', msg.typing && 'typing')}>
-                  <img
-                    src={faceSrc}
-                    alt=""
-                    className="av"
-                    width={faceDims.width}
-                    height={faceDims.height}
-                    decoding="async"
-                  />
+                  <Face src={ch?.face || chat.avatars[0]} videoId={ch?.videoId} className="av" />
                   <div className="col">
                     {isGroup && ch && <span className="who">{ch.name}</span>}
                     {msg.typing ? (
