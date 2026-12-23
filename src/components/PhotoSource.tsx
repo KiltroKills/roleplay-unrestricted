@@ -342,7 +342,7 @@ export function PhotoSource<Video>({
             {references.map((photo, i) => {
               const dims = getImageDims(photo.src);
               return (
-                <div key={photo.id} className="char-card">
+                <div key={photo.id} className={cn('char-card', name !== 'character' && 'whole')}>
                   <img
                     src={photo.src}
                     alt={`Reference photo ${i + 1}`}

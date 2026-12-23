@@ -107,15 +107,15 @@ export function useUploads(): Upload[] {
 }
 
 /**
- * Reads the saved uploads once, when the app starts. A character's video that no
- * character has, from a form that was never saved, is deleted after a day: until
- * then the form can still be open in another tab.
+ * Reads the saved uploads once, when the app starts. A character's video or a chat's
+ * background that is not in use, from a form that was never saved, is deleted after
+ * a day: until then the form can still be open in another tab.
  */
-export async function loadUploads(characterVideoIds: Set<string>): Promise<void> {
+export async function loadUploads(usedIds: Set<string>): Promise<void> {
   const saved: StoredUpload[] = await inStore('readonly', (store) => store.getAll()).catch(() => []);
   const known = new Set(uploads.map((u) => u.id));
   const isLeftOver = (u: StoredUpload) =>
-    !!u.isCharacter && !characterVideoIds.has(u.id) && Date.now() - madeAt(u.id) > 24 * 60 * 60 * 1000;
+    !!(u.isCharacter || u.isPlace) && !usedIds.has(u.id) && Date.now() - madeAt(u.id) > 24 * 60 * 60 * 1000;
   for (const { id } of saved.filter(isLeftOver)) {
     void inStore('readwrite', (store) => store.delete(id)).catch(() => undefined);
   }

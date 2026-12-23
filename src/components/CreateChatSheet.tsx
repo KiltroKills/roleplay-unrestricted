@@ -1,6 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
-import { GemIcon, Icon, ScenerySvg, SilhouetteSvg } from './Icons';
+import { GemIcon, Icon, SilhouetteSvg } from './Icons';
+import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
 import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
@@ -16,11 +17,9 @@ interface CreateChatSheetProps {
   onClose: () => void;
   onOpenAddCharacter: () => void;
   onRemoveCharacter: (characterId: string) => void;
-  onAddPlace: () => void;
-  onChangePlace: (id: string) => void;
-  onRenamePlace: (id: string, name: string) => void;
-  onRemovePlace: (id: string) => void;
-  onCreateChat: (name: string, scene: string) => Promise<void>;
+  onPlacePicture: (id?: string) => void;
+  onChangePlaces: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
+  onCreateChat: (name: string, scene: string) => void;
 }
 
 export function CreateChatSheet({
@@ -32,10 +31,8 @@ export function CreateChatSheet({
   onClose,
   onOpenAddCharacter,
   onRemoveCharacter,
-  onAddPlace,
-  onChangePlace,
-  onRenamePlace,
-  onRemovePlace,
+  onPlacePicture,
+  onChangePlaces,
   onCreateChat,
 }: CreateChatSheetProps) {
   const [name, setName] = useState('');
@@ -56,9 +53,9 @@ export function CreateChatSheet({
   const handleSubmit = () => {
     if (!canCreate) return;
     setCreating(true);
-    later(async () => {
-      await onCreateChat(name.trim(), scene.trim());
+    later(() => {
       setCreating(false);
+      onCreateChat(name.trim(), scene.trim());
     }, 520);
   };
 
@@ -152,56 +149,12 @@ export function CreateChatSheet({
           <span className="label" id="create-places-label">
             Backgrounds
           </span>
-          <div className="char-row place-row" role="group" aria-labelledby="create-places-label">
-            {places.map((place, i) => {
-              const called = place.name.trim() || `background ${i + 1}`;
-              return (
-                <div key={place.id} className="place">
-                  <div className="place-pic addf sm" style={{ '--ratio': place.ratio } as CSSProperties}>
-                    <button
-                      type="button"
-                      className="place-change"
-                      aria-label={`Change the picture of ${called}`}
-                      onClick={() => onChangePlace(place.id)}
-                    >
-                      <span className="sil">
-                        <img src={place.src} alt="" decoding="sync" />
-                      </span>
-                      <span className="pen">
-                        <Icon name="square-pen" />
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="char-remove"
-                      aria-label={`Remove ${called}`}
-                      onClick={() => onRemovePlace(place.id)}
-                    >
-                      <Icon name="x" />
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    className="field-input"
-                    aria-label={`Name of background ${i + 1}`}
-                    placeholder="Place name"
-                    autoComplete="off"
-                    value={place.name}
-                    onChange={(e) => onRenamePlace(place.id, e.target.value)}
-                  />
-                </div>
-              );
-            })}
-
-            <button type="button" className="place-add addf" aria-label="Add a background" onClick={onAddPlace}>
-              <span className="sil">
-                <ScenerySvg turn={places.length} />
-              </span>
-              <span className="pen">
-                <Icon name="square-pen" />
-              </span>
-            </button>
-          </div>
+          <PlaceRow
+            places={places}
+            labelledBy="create-places-label"
+            onPicture={onPlacePicture}
+            onChange={onChangePlaces}
+          />
         </div>
 
         <div className="sheet-foot">

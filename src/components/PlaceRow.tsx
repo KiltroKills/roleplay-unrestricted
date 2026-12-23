@@ -1,0 +1,71 @@
+import type { CSSProperties } from 'react';
+import { Icon, ScenerySvg } from './Icons';
+import type { PlaceDraft } from '../lib/places';
+import { findUpload } from '../lib/uploads';
+
+interface PlaceRowProps {
+  places: PlaceDraft[];
+  /** The id of the words above it. */
+  labelledBy: string;
+  /** Asks for a picture: another one for the place with this id, or one for a new place. */
+  onPicture: (id?: string) => void;
+  onChange: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
+}
+
+/** A chat's backgrounds, each in the shape of its picture, and a slot to add one. */
+export function PlaceRow({ places, labelledBy, onPicture, onChange }: PlaceRowProps) {
+  return (
+    <div className="char-row place-row" role="group" aria-labelledby={labelledBy}>
+      {places.map(({ id, name, picture }, i) => {
+        const called = name.trim() || `background ${i + 1}`;
+        const src = findUpload({ kind: 'image', ...picture })?.still;
+        return (
+          <div key={id} className="place">
+            <div className="place-pic addf sm" style={{ '--ratio': picture.ratio ?? 4 / 3 } as CSSProperties}>
+              <button
+                type="button"
+                className="place-change"
+                aria-label={`Change the picture of ${called}`}
+                onClick={() => onPicture(id)}
+              >
+                <span className="sil">{src && <img src={src} alt="" decoding="sync" />}</span>
+                <span className="pen">
+                  <Icon name="square-pen" />
+                </span>
+              </button>
+              <button
+                type="button"
+                className="char-remove"
+                aria-label={`Remove ${called}`}
+                onClick={() => onChange((now) => now.filter((p) => p.id !== id))}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+            <input
+              type="text"
+              className="field-input"
+              aria-label={`Name of background ${i + 1}`}
+              placeholder="Place name"
+              autoComplete="off"
+              value={name}
+              onChange={(e) => {
+                const typed = e.target.value;
+                onChange((now) => now.map((p) => (p.id === id ? { ...p, name: typed } : p)));
+              }}
+            />
+          </div>
+        );
+      })}
+
+      <button type="button" className="place-add addf" aria-label="Add a background" onClick={() => onPicture()}>
+        <span className="sil">
+          <ScenerySvg turn={places.length} />
+        </span>
+        <span className="pen">
+          <Icon name="square-pen" />
+        </span>
+      </button>
+    </div>
+  );
+}
