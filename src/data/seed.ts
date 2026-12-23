@@ -3,8 +3,8 @@ import { formatPreview } from '../lib/format';
 
 export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25 } as const;
 
-/** Most characters one chat can start with. */
-export const MAX_CHAT_CHARACTERS = 4;
+/** Most characters one chat can have. Home tiles need a `.tile-col` layout in app.css for each number up to it. */
+export const MAX_CHAT_CHARACTERS = 8;
 
 /** Longest text, and most items, the New character form takes. */
 export const CHARACTER_LIMITS = {

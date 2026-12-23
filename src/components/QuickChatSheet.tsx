@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { getImageDims } from '../data/assets';
-import { COST } from '../data/seed';
+import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 
 interface QuickChatSheetProps {
@@ -57,13 +57,18 @@ export function QuickChatSheet({
     const added = characters.filter((c) => !prevSet.has(c.id)).map((c) => c.id);
     prevCharIdsRef.current = characters.map((c) => c.id);
     if (open && added.length > 0) {
-      setSelectedIds((prev) => [...new Set([...prev, ...added])]);
+      setSelectedIds((prev) => [...new Set([...prev, ...added])].slice(0, MAX_CHAT_CHARACTERS));
     }
   }, [open, characters]);
 
+  const isFull = selectedIds.length >= MAX_CHAT_CHARACTERS;
   const toggleChar = (id: string) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+      prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : prev.length < MAX_CHAT_CHARACTERS
+          ? [...prev, id]
+          : prev,
     );
   };
 
@@ -110,6 +115,9 @@ export function QuickChatSheet({
 
           <div className="qs-head">
             <span className="label">Characters</span>
+            <span className="label" role="status">
+              {isFull && `A chat has up to ${MAX_CHAT_CHARACTERS} characters.`}
+            </span>
           </div>
 
           <div className="qs-row">
@@ -122,6 +130,7 @@ export function QuickChatSheet({
                   type="button"
                   className={cn('qs-card', isSel && 'sel')}
                   aria-pressed={isSel}
+                  disabled={isFull && !isSel}
                   onClick={() => toggleChar(ch.id)}
                 >
                   <img
@@ -139,19 +148,21 @@ export function QuickChatSheet({
               );
             })}
 
-            <button
-              type="button"
-              className="qs-card add addf sm"
-              aria-label="Add a character"
-              onClick={onAddCharacter}
-            >
-              <span className="sil">
-                <SilhouetteSvg id={silhouette} />
-              </span>
-              <span className="pen">
-                <Icon name="square-pen" />
-              </span>
-            </button>
+            {!isFull && (
+              <button
+                type="button"
+                className="qs-card add addf sm"
+                aria-label="Add a character"
+                onClick={onAddCharacter}
+              >
+                <span className="sil">
+                  <SilhouetteSvg id={silhouette} />
+                </span>
+                <span className="pen">
+                  <Icon name="square-pen" />
+                </span>
+              </button>
+            )}
           </div>
 
           <div className="qs-head">
