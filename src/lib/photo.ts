@@ -6,7 +6,7 @@ const MAX_SIDE = 1024;
 export const BACKGROUND_SIDE = 1920;
 
 /** Reads a picture file as a JPEG data URL, scaled down when it is large. */
-export async function readPhoto(file: File, maxSide = MAX_SIDE): Promise<string> {
+export async function readPhoto(file: Blob, maxSide = MAX_SIDE): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();

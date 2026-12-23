@@ -150,6 +150,8 @@ export function HomeView({
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
 
+  const videoIds = new Map(characters.map((c) => [c.id, c.videoId]));
+
   const isHere = (t: HomeTile) => t.pageId === pageId;
   const ordered = [
     ...tiles.filter((t) => isHere(t) && t.pinned),
@@ -465,6 +467,7 @@ export function HomeView({
               <GridTile
                 key={keyed[i].key}
                 tile={tile}
+                videoIds={tile.characterIds.map((id) => videoIds.get(id))}
                 cell={cell}
                 isHeld={drag?.cell === cell}
                 isOverTab={drag?.cell === cell && drag.tab !== null}

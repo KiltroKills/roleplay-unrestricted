@@ -56,7 +56,7 @@ export function PageSheet({
       onCancel={onCancel}
       onSave={onSave}
     >
-      {(round, visit) =>
+      {(round, visit, dropPlace) =>
         shown && (
           <div className="bg-body page-body">
             {note && <p className="page-note">{note}</p>}
@@ -86,6 +86,7 @@ export function PageSheet({
               kept={kept}
               silhouette={silhouette}
               visit={visit}
+              dropPlace={dropPlace}
               openPart="background"
               onUpdate={(change) =>
                 onChange((now) => ({ ...now, look: cleanTheme({ ...now.look, ...change(now.look) }) }))

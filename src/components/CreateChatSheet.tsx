@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, ScenerySvg, SilhouetteSvg } from './Icons';
-import { getImageDims } from '../data/assets';
+import { Portrait } from './Portrait';
 import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 import { useLater } from '../lib/later';
@@ -92,16 +92,9 @@ export function CreateChatSheet({
         <div className="form-body">
           <div className="char-row">
             {selectedCharacters.map((ch) => {
-              const dims = getImageDims(ch.photo);
               return (
                 <div key={ch.id} className="char-card">
-                  <img
-                    src={ch.photo}
-                    alt={ch.name}
-                    width={dims.width}
-                    height={dims.height}
-                    decoding="async"
-                  />
+                  <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
                   <div className="nm">{ch.name}</div>
                   <button
                     type="button"

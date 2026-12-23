@@ -43,7 +43,7 @@ export function BackgroundSheet({
       onCancel={onCancel}
       onSave={onSave}
     >
-      {(round, visit) => (
+      {(round, visit, dropPlace) => (
         <div className="bg-body">
           <ColourRows
             key={round}
@@ -53,6 +53,7 @@ export function BackgroundSheet({
             kept={kept}
             silhouette={silhouette}
             visit={visit}
+            dropPlace={dropPlace}
             openPart="background"
             onUpdate={(change) => onChange((now) => cleanTheme({ ...now, ...change(now) }))}
             onGenerateBackground={onGenerate}

@@ -1,12 +1,15 @@
-import type { CSSProperties } from 'react';
+import { useContext, type CSSProperties } from 'react';
 import type { HomeTile } from '../types';
+import { LookContext } from './Covers';
 import { Icon } from './Icons';
-import { getImageDims } from '../data/assets';
+import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 
 interface GridTileProps {
   tile: HomeTile;
+  /** The video each of its characters has, in the order of their photos. */
+  videoIds: (string | undefined)[];
   /** Its place in the grid, counted from the Create tile. */
   cell: number;
   /** In hand, and whether it is over a page's tab. */
@@ -25,6 +28,7 @@ interface GridTileProps {
 
 export function GridTile({
   tile,
+  videoIds,
   cell,
   isHeld,
   isOverTab,
@@ -39,6 +43,8 @@ export function GridTile({
 }: GridTileProps) {
   // Repeats stay out of the tab order, so Tab still gets past the grid.
   const tabIndex = repeat ? -1 : undefined;
+  // An open chat and the other tabs lie on top of Home.
+  const isCovered = useContext(LookContext).front !== 'home';
   return (
     <div
       className={cn('tile', tile.pinned && 'pinned', isHeld && 'held', isOverTab && 'over-tab', isGap && 'gap')}
@@ -55,36 +61,24 @@ export function GridTile({
       >
         {tile.isGroup ? (
           <div className={cn('tile-col', `n${Math.min(MAX_CHAT_CHARACTERS, tile.photos.length)}`)}>
-            {tile.photos.slice(0, MAX_CHAT_CHARACTERS).map((src, i) => {
-              const dims = getImageDims(src);
-              return (
-                <img
-                  key={i}
-                  src={src}
-                  alt=""
-                  width={dims.width}
-                  height={dims.height}
-                  decoding="async"
-                  loading={eager ? 'eager' : 'lazy'}
-                />
-              );
-            })}
-          </div>
-        ) : (
-          (() => {
-            const dims = getImageDims(tile.photos[0]);
-            return (
-              <img
-                src={tile.photos[0]}
-                alt=""
-                width={dims.width}
-                height={dims.height}
-                decoding="async"
-                fetchPriority={isHero ? 'high' : undefined}
+            {tile.photos.slice(0, MAX_CHAT_CHARACTERS).map((photo, i) => (
+              <Portrait
+                key={i}
+                photo={photo}
+                videoId={videoIds[i]}
+                isCovered={isCovered}
                 loading={eager ? 'eager' : 'lazy'}
               />
-            );
-          })()
+            ))}
+          </div>
+        ) : (
+          <Portrait
+            photo={tile.photos[0]}
+            videoId={videoIds[0]}
+            isCovered={isCovered}
+            fetchPriority={isHero ? 'high' : undefined}
+            loading={eager ? 'eager' : 'lazy'}
+          />
         )}
 
         <div className="tile-foot">

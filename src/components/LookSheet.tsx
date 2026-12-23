@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
+import { useFileDrop } from '../lib/fileDrop';
+import type { DropPlace } from './ColourRows';
 
 interface LookSheetProps {
   open: boolean;
@@ -16,14 +18,16 @@ interface LookSheetProps {
   /**
    * What is in it. `round` is another number each time it opens, for a fresh set
    * of options. `visit` goes up when it closes, so a slow file cannot land later.
+   * `dropPlace` is where its options take a dropped file.
    */
-  children: (round: number, visit: RefObject<number>) => ReactNode;
+  children: (round: number, visit: RefObject<number>, dropPlace: DropPlace) => ReactNode;
 }
 
 /** The dialog around everything that changes a look: it says what, and has Cancel and one button to keep it. */
 export function LookSheet({ open, behind, name, title, action, canSave, onCancel, onSave, children }: LookSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const visit = useRef(0);
+  const dropPlace: DropPlace = useRef(null);
   const [round, setRound] = useState(0);
 
   useEffect(() => {
@@ -37,6 +41,8 @@ export function LookSheet({ open, behind, name, title, action, canSave, onCancel
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [open]);
+
+  useFileDrop(open && !behind, (files) => dropPlace.current?.(files));
 
   return (
     <>
@@ -68,7 +74,7 @@ export function LookSheet({ open, behind, name, title, action, canSave, onCancel
           <span />
         </div>
 
-        {children(round, visit)}
+        {children(round, visit, dropPlace)}
 
         <div className="sheet-foot">
           <button type="button" className="btn-primary" disabled={!canSave} onClick={onSave}>

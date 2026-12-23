@@ -66,6 +66,7 @@ import { TabsView } from './components/TabsView';
 import { CreateChatSheet } from './components/CreateChatSheet';
 import { AddCharacterFlow, type AddCharacterMode } from './components/AddCharacterFlow';
 import { PhotoSource, type PhotoStep } from './components/PhotoSource';
+import { PlacePicture } from './components/PlacePicture';
 import { QuickChatSheet } from './components/QuickChatSheet';
 import { ShopSheets } from './components/ShopSheets';
 import { AppDialogs } from './components/AppDialogs';
@@ -252,7 +253,7 @@ export function App() {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('reset')) clearUploads();
-    else void loadUploads();
+    else void loadUploads(new Set(state.characters.flatMap((c) => c.videoId ?? [])));
   }, []);
 
   // The browser's own bars and the page behind the app take the background too.
@@ -829,6 +830,10 @@ export function App() {
     showBanner(isKept ? 'Background changed.' : NOT_KEPT);
   };
 
+  const handlePay = useCallback((cost: number) => {
+    setState((prev) => ({ ...prev, gems: prev.gems - cost }));
+  }, []);
+
   // Add Character flow callbacks
   const handleCharacterCreated = useCallback(
     (char: Character) => {
@@ -1265,6 +1270,16 @@ export function App() {
 
   /** Who is already in the chat a character would be added to. */
   const joining = addCharTarget === 'edit-chat' ? editCast : createChars;
+  /** The sheet a photo or video can be dropped on to add a character to it. */
+  const dropTarget = quickChatCharId
+    ? 'quick'
+    : placeStep !== 'closed'
+      ? null
+    : createOpen && createChars.length < MAX_CHAT_CHARACTERS
+      ? 'create'
+      : editChatId && editCast.length < MAX_CHAT_CHARACTERS
+        ? 'edit-chat'
+        : null;
   const joinable = state.characters.filter((c) => !joining.some((p) => p.id === c.id));
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
@@ -1417,22 +1432,15 @@ export function App() {
         onCreateChat={handleCreateChat}
       />
 
-      <PhotoSource
+      <PlacePicture
         step={placeStep}
-        name="place"
         title={placeFor.draftId || placeFor.chatId ? 'Change background' : 'Add a background'}
         isDesktop={isDesktop}
         gems={state.gems}
-        describeLabel="Describe it"
-        placeholder="Rainy city street at night, neon signs, soft blur"
-        slotArt={<Icon name="image" />}
-        maxSide={BACKGROUND_SIDE}
-        draw={(description) => drawBackdrop(sceneColors(description))}
-        startsEmpty
         onStepChange={setPlaceStep}
         onNeedGems={() => setShopOpen(true)}
-        onPay={() => setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))}
-        onPhoto={handlePlacePicture}
+        onPay={handlePay}
+        onPicture={handlePlacePicture}
       />
 
       <QuickChatSheet
@@ -1495,10 +1503,16 @@ export function App() {
         existing={joinable}
         room={MAX_CHAT_CHARACTERS - joining.length}
         onModeChange={setAddCharMode}
-        onNeedGems={() => setShopOpen(true)}
-        onPayForPhoto={() =>
-          setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))
+        onDropOpen={
+          dropTarget
+            ? () => {
+                setAddCharTarget(dropTarget);
+                setAddCharMode('form');
+              }
+            : undefined
         }
+        onNeedGems={() => setShopOpen(true)}
+        onPay={handlePay}
         onCreateCharacter={handleCharacterCreated}
         onSaveCharacter={handleSaveCharacter}
         onPickExisting={(chars) => {
@@ -1567,8 +1581,6 @@ export function App() {
       <PhotoSource
         step={backgroundStep}
         name="background"
-        title="Change background"
-        isDesktop={isDesktop}
         gems={state.gems}
         describeLabel="Describe it"
         placeholder="Rainy city street at night, neon signs, soft blur"
@@ -1578,9 +1590,7 @@ export function App() {
         // Back leads to the dialog Generate was opened from.
         onStepChange={() => setBackgroundStep('closed')}
         onNeedGems={() => setShopOpen(true)}
-        onPay={() =>
-          setState((prev) => ({ ...prev, gems: prev.gems - (generates === 'video' ? COST.video : COST.generate) }))
-        }
+        onPay={handlePay}
         onPhoto={handleGeneratedImage}
         video={generates === 'video' ? { make: makeBackgroundVideo, onVideo: handleGeneratedVideo } : undefined}
       />

@@ -16,8 +16,11 @@ export type SilhouetteId =
 export interface Character {
   id: string;
   name: string;
+  /** With a video, a still from it. */
   photo: string;
   face: string;
+  /** Their video, by the id it has among the uploads. */
+  videoId?: string;
   /** The description from the form, or a plain line when it was left empty. */
   persona: string;
   tagline?: string;

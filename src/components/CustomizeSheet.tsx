@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Character, ChatBit, HideableMenuItem, LookPart, SilhouetteId, Theme } from '../types';
-import { ColourRows } from './ColourRows';
+import { ColourRows, type DropPlace } from './ColourRows';
 import { GemIcon, Icon } from './Icons';
 import { FontSheet } from './FontSheet';
 import { MenuRows } from './MenuRows';
@@ -11,6 +11,7 @@ import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
 import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
+import { useFileDrop } from '../lib/fileDrop';
 import { moreGems } from '../lib/format';
 import { nextId } from '../lib/id';
 import { LOOK_PARTS } from '../lib/looks';
@@ -200,6 +201,7 @@ export function CustomizeSheet({
   const pictureButtonRef = useRef<HTMLButtonElement>(null);
   /** Goes up on closing, so a slow read cannot land in the next visit. */
   const visit = useRef(0);
+  const dropPlace: DropPlace = useRef(null);
 
   // Read back what the page now shows, so an untouched slider tells the truth.
   useLayoutEffect(() => {
@@ -251,9 +253,7 @@ export function CustomizeSheet({
   };
   const update = (patch: Partial<Theme>) => updateWith(() => patch);
 
-  const handleAddPictures = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])];
-    e.target.value = '';
+  const addPictures = async (files: File[]) => {
     if (files.length === 0) return;
     const thisVisit = visit.current;
     setSpoken('');
@@ -273,6 +273,13 @@ export function CustomizeSheet({
     const which = files.length === 1 ? 'That file' : `${failed} of ${files.length} files`;
     setSpoken(`${which} could not be opened. Try a JPG or PNG.`);
   };
+
+  // Dropped files go to the open colour row when it takes one, else they are pictures to take colours from.
+  useFileDrop(open && !isGenerating, (files) => {
+    if (isPicking || isLeaving || resetOpen || fontFor || busy) return;
+    if (dropPlace.current) dropPlace.current(files);
+    else void addPictures(files);
+  });
 
   const handleApply = () => {
     if (busy) return;
@@ -385,6 +392,7 @@ export function CustomizeSheet({
       character={character}
       silhouette={silhouette}
       visit={visit}
+      dropPlace={dropPlace}
       openPart={openPart}
       onOpenPart={setOpenPart}
       onUpdate={updateWith}
@@ -578,7 +586,11 @@ export function CustomizeSheet({
                   className="sr-only"
                   aria-label="Upload images to take colours from"
                   tabIndex={-1}
-                  onChange={handleAddPictures}
+                  onChange={(e) => {
+                    const files = [...(e.target.files ?? [])];
+                    e.target.value = '';
+                    void addPictures(files);
+                  }}
                 />
               </div>
             </div>
