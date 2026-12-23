@@ -1,6 +1,6 @@
 import type { AppState, Character, ChatThread, HomeTile } from '../types';
 import { formatTileLabel, sceneTitle } from './format';
-import { placesOf, type PlaceDraft } from './places';
+import { draftIdAt, placesOf, type PlaceDraft } from './places';
 
 /** What Edit chat hands over when it is saved. */
 export interface ChatEdit {
@@ -97,7 +97,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
     avatars: characters.slice(0, 2).map((c) => c.face),
     scene,
     tagline: line(chat.tagline),
-    ...placesOf(edit.places, chat.placeAt),
+    ...placesOf(edit.places, draftIdAt(chat)),
   };
   const editTile = (tile: HomeTile): HomeTile => {
     const label = nameFor(tile.label);

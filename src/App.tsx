@@ -46,17 +46,21 @@ import {
   type PageDraft,
 } from './lib/pages';
 import {
-  backgroundFrom,
   draftsOf,
+  editPlacesOf,
   fileOf,
   forgetFiles,
+  isSamePlaces,
   placeNamedIn,
   placeOf,
   placesOf,
   wearPlace,
   withBackground,
+  withPlaces,
+  withShape,
   type PlaceDraft,
   type PlaceEdit,
+  type PlacesEdit,
 } from './lib/places';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
 import { chatPageLook } from './lib/own';
@@ -68,6 +72,7 @@ import {
   addPlacePhoto,
   addUpload,
   clearUploads,
+  findUpload,
   loadUploads,
   useUploads,
   type Upload,
@@ -85,7 +90,7 @@ import { PhotoSource, type PhotoStep } from './components/PhotoSource';
 import { QuickChatSheet } from './components/QuickChatSheet';
 import { ShopSheets } from './components/ShopSheets';
 import { AppDialogs } from './components/AppDialogs';
-import { BackgroundSheet, PlaceSheet } from './components/BackgroundSheet';
+import { BackgroundSheet, ChatPlacesSheet, PlaceSheet } from './components/BackgroundSheet';
 import { EditChatSheet } from './components/EditChatSheet';
 import { PageSheet } from './components/PageSheet';
 import { LoginScreen } from './components/LoginScreen';
@@ -156,8 +161,10 @@ export function App() {
   const [createChars, setCreateChars] = useState<Character[]>([]);
   const [createPlaces, setCreatePlaces] = useState<PlaceDraft[]>([]);
 
-  // A background of a chat: holds the unsaved one while its dialog is open
+  // A background in New chat or Edit chat: holds the unsaved one while its dialog is open
   const [placeEdit, setPlaceEdit] = useState<PlaceEdit | null>(null);
+  // The same for all the backgrounds of the open chat
+  const [placesEdit, setPlacesEdit] = useState<PlacesEdit | null>(null);
 
   // Add character flow (launched from CreateChat, QuickChat, or Profile)
   const [addCharMode, setAddCharMode] = useState<AddCharacterMode>('closed');
@@ -239,6 +246,7 @@ export function App() {
       ...state.chats.flatMap((c) => c.places ?? []),
       ...(createOpen ? createPlaces : []),
       ...(editChatId ? editPlaces : []),
+      ...(placesEdit?.places.filter((p) => p.id !== placesEdit.at) ?? []),
     ];
     return [
       state.theme,
@@ -247,7 +255,7 @@ export function App() {
       ...places.map((p): Theme => ({ looks: { background: p.look } })),
       ...(savedLooks ?? []).map((l) => l.look),
     ].filter((t): t is Theme => !!t);
-  }, [blankBackground, createOpen, createPlaces, editChatId, editPlaces, pages, savedLooks, state.chats, state.theme]);
+  }, [blankBackground, createOpen, createPlaces, editChatId, editPlaces, pages, placesEdit, savedLooks, state.chats, state.theme]);
 
   const picked = pageDraft?.look ?? themeDraft ?? worn;
   const uploads = useUploads();
@@ -255,11 +263,14 @@ export function App() {
   // its page still shows while it is being picked.
   const place = useMemo(() => placeOf(activeChat), [activeChat, uploads]);
   const theme = useMemo(() => {
-    if (placeEdit?.on === 'chat') return placeEdit.look;
+    if (placesEdit) {
+      const open = placesEdit.places.find((p) => p.id === placesEdit.at);
+      return open ? wearPlace(state.theme ?? OWN_LOOK, open, openPage) : worn;
+    }
     const shown = isComparing ? worn : picked;
     if (!place || pageDraft || !isSameBackground(shown, worn)) return shown;
     return wearPlace((isComparing ? undefined : themeDraft) ?? state.theme ?? OWN_LOOK, place, openPage);
-  }, [isComparing, openPage, pageDraft, picked, place, placeEdit, state.theme, themeDraft, worn]);
+  }, [isComparing, openPage, pageDraft, picked, place, placesEdit, state.theme, themeDraft, uploads, worn]);
   const isStill = useMediaQuery('(prefers-reduced-motion: reduce)');
   const moves = !isStill && state.settings.autoplayVideos;
   // The addresses of uploads come from outside the theme, so they count too.
@@ -818,37 +829,72 @@ export function App() {
 
   // Backgrounds of a chat. A new one starts with the colour of the page.
   const openPlace = (on: PlaceEdit['on'], id?: string, file?: File) => {
-    const from = on === 'chat' ? place : (on === 'edit' ? editPlaces : createPlaces).find((p) => p.id === id);
+    const from = (on === 'edit' ? editPlaces : createPlaces).find((p) => p.id === id);
     const look = wearPlace(state.theme ?? OWN_LOOK, from ?? { name: '' }, openPage);
     setPlaceEdit({ on, id: id ?? nextId(), isNew: !from, look, start: look, file });
-  };
-
-  /** Gives the place an open chat is at another background. Resolves to the chats as they are then. */
-  const dressChat = async (chatId: string, look: Theme) => {
-    const background = await backgroundFrom(look, openPage);
-    const dress = (chats: ChatThread[]) => chats.map((c) => (c.id === chatId ? withBackground(c, background) : c));
-    setState((prev) => ({ ...prev, chats: dress(prev.chats) }));
-    return dress(stateRef.current.chats);
   };
 
   const handleSavePlace = async () => {
     if (!placeEdit) return;
     const { on, id, look } = placeEdit;
-    if (on === 'chat') {
-      const before = stateRef.current.chats.find((c) => c.id === id)?.places;
-      forgetFiles(before, await dressChat(id, look));
-      showBanner('Background changed.');
-    } else {
-      const background = await backgroundFrom(look, openPage);
-      const put = on === 'edit' ? setEditPlaces : setCreatePlaces;
-      put((prev) =>
-        prev.some((p) => p.id === id)
-          ? prev.map((p) => (p.id === id ? { ...p, ...background } : p))
-          : [...prev, { id, name: '', ...background }],
-      );
-    }
+    const [places, put] = on === 'edit' ? [editPlaces, setEditPlaces] : [createPlaces, setCreatePlaces];
+    const from = places.find((p) => p.id === id) ?? { id, name: '' };
+    const next = await withShape(withBackground(from, look, openPage));
+    put((prev) => (prev.some((p) => p.id === id) ? prev.map((p) => (p.id === id ? next : p)) : [...prev, next]));
     setPlaceEdit(null);
   };
+
+  // All the backgrounds of the open chat at once. The one that is open shows behind the dialog.
+  const dressPlace = <T extends ChatPlace>(from: T, update: (now: Theme) => Theme): T =>
+    withBackground(from, update(wearPlace(state.theme ?? OWN_LOOK, from, openPage)), openPage);
+  const dressIn = (places: PlaceDraft[], id: string, update: (now: Theme) => Theme) =>
+    places.map((p) => (p.id === id ? dressPlace(p, update) : p));
+
+  const handleOpenChatPlace = (id?: string, file?: File) => {
+    const added = id ? undefined : dressPlace({ id: nextId(), name: '' }, (now) => now);
+    setPlacesEdit(
+      (prev) => prev && { ...prev, places: added ? [...prev.places, added] : prev.places, at: added?.id ?? id, file },
+    );
+  };
+
+  const handleChangeChatPlace = (id: string, update: (now: Theme) => Theme) =>
+    setPlacesEdit((prev) => prev && { ...prev, places: dressIn(prev.places, id, update) });
+
+  /** Resolves to the chats as they are then. */
+  const keepChatPlaces = async (chatId: string, drafts: PlaceDraft[], atId?: string) => {
+    const kept = placesOf(await Promise.all(drafts.map(withShape)), atId);
+    const keep = (chats: ChatThread[]) => chats.map((c) => (c.id === chatId ? { ...c, ...kept } : c));
+    setState((prev) => ({ ...prev, chats: keep(prev.chats) }));
+    return keep(stateRef.current.chats);
+  };
+
+  const handleSaveChatPlaces = async () => {
+    if (!placesEdit) return;
+    const { chatId, places, at } = placesEdit;
+    const before = stateRef.current.chats.find((c) => c.id === chatId)?.places;
+    forgetFiles(before, await keepChatPlaces(chatId, places, at));
+    setPlacesEdit(null);
+    showBanner('Backgrounds saved.');
+  };
+
+  const arePlacesChanged = !!placesEdit && !isSamePlaces(placesEdit.places, placesEdit.start, openPage);
+
+  // Each is shown in the shape of its picture, which is read once it has another one.
+  const unshaped = placesEdit?.places.filter((p) => !p.ratio).flatMap((p) => findUpload(p.look?.fill)?.id ?? []).join();
+  useEffect(() => {
+    if (!placesEdit || !unshaped) return;
+    let isOn = true;
+    void Promise.all(placesEdit.places.map(withShape)).then((read) => {
+      if (!isOn) return;
+      const ratioOf = (p: PlaceDraft) => read.find((r) => r.id === p.id && fileOf(r) === fileOf(p))?.ratio;
+      setPlacesEdit(
+        (prev) => prev && { ...prev, places: prev.places.map((p) => (p.ratio ? p : { ...p, ratio: ratioOf(p) })) },
+      );
+    });
+    return () => {
+      isOn = false;
+    };
+  }, [unshaped]);
 
   const handlePay = useCallback((cost: number) => {
     setState((prev) => ({ ...prev, gems: prev.gems - cost }));
@@ -934,19 +980,22 @@ export function App() {
     setThemeDraft(null);
     setPageDraft(null);
     setPlaceEdit(null);
+    setPlacesEdit(null);
     setWaitingChat(null);
   }, []);
 
   /** Cancel, a click outside and Escape all come here, so none loses changes. */
   const handleCancelTheme = useCallback(() => {
-    const isChanged = placeEdit
-      ? !isSameTheme(placeEdit.look, placeEdit.start)
-      : pageDraft
-        ? isPageChanged(pageDraft)
-        : themeDraft && !isSameTheme(themeDraft, worn);
+    const isChanged = placesEdit
+      ? arePlacesChanged
+      : placeEdit
+        ? !isSameTheme(placeEdit.look, placeEdit.start)
+        : pageDraft
+          ? isPageChanged(pageDraft)
+          : themeDraft && !isSameTheme(themeDraft, worn);
     if (isChanged) setIsLeavingTheme(true);
     else handleDiscardTheme();
-  }, [handleDiscardTheme, pageDraft, placeEdit, themeDraft, worn]);
+  }, [arePlacesChanged, handleDiscardTheme, pageDraft, placeEdit, placesEdit, themeDraft, worn]);
 
   const handleSaveTheme = useCallback(() => {
     if (!themeDraft) return;
@@ -973,9 +1022,15 @@ export function App() {
     setBackgroundStep('closed');
     if (placeEdit) {
       // In New chat and Edit chat it is kept with the rest of the form. Leaving it asks first.
-      const isThere = placeEdit.on === 'chat';
-      setPlaceEdit((prev) => prev && { ...prev, look: wear(prev.look), start: isThere ? wear(prev.start) : prev.start });
-      if (isThere) void dressChat(placeEdit.id, wear(placeEdit.start));
+      setPlaceEdit((prev) => prev && { ...prev, look: wear(prev.look) });
+      return;
+    }
+    if (placesEdit?.at) {
+      const { chatId, at, startAt } = placesEdit;
+      const start = dressIn(placesEdit.start, at, wear);
+      setPlacesEdit((prev) => prev && { ...prev, places: dressIn(prev.places, at, wear), start });
+      // A background that was only added now is kept with the others. Leaving them asks first.
+      if (start.some((p) => p.id === at)) void keepChatPlaces(chatId, start, startAt);
       return;
     }
     const keepOn = (pageId: string) =>
@@ -1009,7 +1064,7 @@ export function App() {
     );
 
   const handleGeneratedImage = async (backgroundImage: string) => {
-    if (!placeEdit) {
+    if (!placeEdit && !placesEdit) {
       keepGenerated((from) => cleanTheme({ ...withoutFill(from, 'background'), backgroundImage }));
       return;
     }
@@ -1019,7 +1074,7 @@ export function App() {
   };
 
   const makeBackgroundVideo = async (reference: Reference | undefined, description: string, signal: AbortSignal) => {
-    const owner = placeEdit ? 'place' : undefined;
+    const owner = placeEdit || placesEdit ? 'place' : undefined;
     const { upload, isKept } = reference?.video
       ? await addUpload(reference.video, owner)
       : await addClip(await makeClip(reference?.src, sceneColors(description), signal, !owner), owner);
@@ -1030,8 +1085,9 @@ export function App() {
   const handleContextMenu = (e: React.MouseEvent) => {
     if (!(e.target instanceof Element) || !e.target.matches(BARE_BACKGROUND)) return;
     e.preventDefault();
-    if (activeChat && place) {
-      openPlace('chat', activeChat.id);
+    // Also when the picture of the one it is at is gone, so another can be picked.
+    if (activeChat?.places) {
+      setPlacesEdit(editPlacesOf(activeChat));
       return;
     }
     // With a background for all chats, that is what shows here, not the page's.
@@ -1308,7 +1364,7 @@ export function App() {
         handleCloseShop();
       } else if (backgroundStep !== 'closed') {
         setBackgroundStep('closed');
-      } else if (themeDraft || pageDraft || placeEdit) {
+      } else if (themeDraft || pageDraft || placeEdit || placesEdit) {
         handleCancelTheme();
       } else if (addCharMode !== 'closed') {
         // The photo steps sit on top of the form, and the list on the choice.
@@ -1339,6 +1395,7 @@ export function App() {
     handleCloseShop,
     pageDraft,
     placeEdit,
+    placesEdit,
     removeChatId,
     removePageId,
     restartChatId,
@@ -1671,6 +1728,21 @@ export function App() {
         onSave={handleSavePlace}
       />
 
+      <ChatPlacesSheet
+        edit={placesEdit}
+        draft={theme}
+        behind={backgroundStep !== 'closed'}
+        silhouette={currentSilhouette}
+        kept={keptLooks}
+        canSave={arePlacesChanged || placesEdit?.at !== placesEdit?.startAt}
+        onOpen={handleOpenChatPlace}
+        onChange={handleChangeChatPlace}
+        onChangePlaces={(update) => setPlacesEdit((prev) => prev && withPlaces(prev, update(prev.places)))}
+        onGenerate={handleGenerateBackground}
+        onCancel={handleCancelTheme}
+        onSave={handleSaveChatPlaces}
+      />
+
       <PageSheet
         draft={pageDraft}
         behind={backgroundStep !== 'closed'}
@@ -1687,7 +1759,7 @@ export function App() {
 
       <PhotoSource
         // Another chat's background is another picture, so Generate starts empty for it.
-        key={placeEdit ? 'place' : 'page'}
+        key={placesEdit ? `place-${placesEdit.at}` : placeEdit ? 'place' : 'page'}
         step={backgroundStep}
         name="background"
         gems={state.gems}

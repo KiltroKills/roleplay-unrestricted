@@ -2,7 +2,7 @@ import type { ChatPlace, ChatThread, HomePage, Theme } from '../types';
 import { fillCss } from './looks';
 import { withoutOwn } from './own';
 import { wearPage } from './pages';
-import { cleanTheme } from './theme';
+import { cleanTheme, isSameTheme } from './theme';
 import { findUpload, removeUpload, uploadById } from './uploads';
 
 /** A background in New chat or Edit chat, before it is saved. */
@@ -10,11 +10,10 @@ export interface PlaceDraft extends ChatPlace {
   id: string;
 }
 
-/** What the dialog for one of a chat's backgrounds is changing, and what it started from. */
+/** What the dialog for one background in New chat or Edit chat is changing, and what it started from. */
 export interface PlaceEdit {
-  /** The form it is in, or `chat` for the one an open chat is at. */
-  on: 'create' | 'edit' | 'chat';
-  /** Its id in the form, or the id of the chat. */
+  /** The form it is in. */
+  on: 'create' | 'edit';
   id: string;
   isNew: boolean;
   /** The whole look with this background in it. Only the background is kept. */
@@ -24,17 +23,46 @@ export interface PlaceEdit {
   file?: File;
 }
 
+/** What the dialog for all the backgrounds of an open chat is changing, and what it started from. */
+export interface PlacesEdit {
+  chatId: string;
+  places: PlaceDraft[];
+  start: PlaceDraft[];
+  /** The one that shows in the chat and has its options open. Missing when none is left. */
+  at?: string;
+  startAt: string;
+  /** A file that was dropped on that one. */
+  file?: File;
+}
+
 const draftId = (at: number) => `was-${at}`;
 
-/** A chat's places, for changing them in Edit chat. */
+/** The id of the place a chat is at, among its drafts. */
+export const draftIdAt = (chat: ChatThread): string => draftId(chat.placeAt ?? 0);
+
+/** A chat's places, for changing them. */
 export const draftsOf = (chat: ChatThread): PlaceDraft[] =>
   (chat.places ?? []).map((p, at) => ({ ...p, id: draftId(at) }));
 
-/** The places as a chat keeps them. It stays where it was at, unless that place is gone. */
-export function placesOf(drafts: PlaceDraft[], wasAt = 0): Pick<ChatThread, 'places' | 'placeAt'> {
-  const at = drafts.findIndex((d) => d.id === draftId(wasAt));
+/** The places as a chat keeps them. It is at the one with this id, or at the first when that is gone. */
+export function placesOf(drafts: PlaceDraft[], atId?: string): Pick<ChatThread, 'places' | 'placeAt'> {
+  const at = drafts.findIndex((d) => d.id === atId);
   const places = drafts.map(({ name, color, look, ratio }) => ({ name: name.trim(), color, look, ratio }));
   return { places: places.length > 0 ? places : undefined, placeAt: at > 0 ? at : undefined };
+}
+
+/** Opens the backgrounds of a chat at the one that shows. */
+export function editPlacesOf(chat: ChatThread): PlacesEdit {
+  const places = draftsOf(chat);
+  const at = draftIdAt(chat);
+  return { chatId: chat.id, places, start: places, at, startAt: at };
+}
+
+/** The same dialog with other places. When the open one was removed, the one that took its spot opens. */
+export function withPlaces(edit: PlacesEdit, places: PlaceDraft[]): PlacesEdit {
+  if (places.some((p) => p.id === edit.at)) return { ...edit, places };
+  const was = edit.places.findIndex((p) => p.id === edit.at);
+  return { ...edit, places, at: (places[was] ?? places.at(-1))?.id, file: undefined };
 }
 
 /** The id of the image or video a place has. */
@@ -78,24 +106,28 @@ async function ratioOf(src: string): Promise<number | undefined> {
 
 const BLACK = '#000000';
 
-/** The background of a look, as a place keeps it. */
-export async function backgroundFrom(look: Theme, page: HomePage): Promise<Omit<ChatPlace, 'name'>> {
+/** The place with the background of this look. The shape of a new picture still has to be read. */
+export function withBackground<T extends ChatPlace>(place: T, look: Theme, page: HomePage): T {
   const { background = BLACK, looks } = cleanTheme(look);
   const own = looks?.background;
-  const upload = findUpload(own?.fill);
   const isPageColor = background === (page.background.background ?? BLACK);
-  return {
-    color: own?.fill && isPageColor ? undefined : background,
-    look: own,
-    ratio: upload && (await ratioOf(upload.still)),
-  };
+  const next = { ...place, color: own?.fill && isPageColor ? undefined : background, look: own };
+  return fileOf(next) === fileOf(place) ? next : { ...next, ratio: undefined };
 }
 
-/** The chat with another background for the place it is at. */
-export const withBackground = (chat: ChatThread, background: Omit<ChatPlace, 'name'>): ChatThread => ({
-  ...chat,
-  places: chat.places?.map((p, at) => (at === (chat.placeAt ?? 0) ? { ...p, ...background } : p)),
-});
+/** The place with the shape of its picture. */
+export async function withShape<T extends ChatPlace>(place: T): Promise<T> {
+  const upload = place.ratio ? undefined : findUpload(place.look?.fill);
+  return upload ? { ...place, ratio: await ratioOf(upload.still) } : place;
+}
+
+/** Whether these are the same backgrounds, with the same names and in the same order. */
+export const isSamePlaces = (a: PlaceDraft[], b: PlaceDraft[], page: HomePage): boolean =>
+  a.length === b.length &&
+  a.every((p, i) => {
+    const q = b[i];
+    return p === q || (p.id === q.id && p.name.trim() === q.name.trim() && isSameTheme(wearPlace({}, p, page), wearPlace({}, q, page)));
+  });
 
 /** A place was once only a picture. */
 export function withPlaceLooks(chat: ChatThread): ChatThread {
