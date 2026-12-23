@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Character, ChatThread, TabId, Theme } from '../types';
 import { Icon } from './Icons';
-import { getImageDims } from '../data/assets';
+import { ChatFaces, Face } from './Portrait';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { characterMatches, chatMatches } from '../lib/search';
@@ -13,6 +13,7 @@ interface SidebarProps {
   activeTab: TabId;
   activeChatId: string | null;
   characters: Character[];
+  charactersById: Record<string, Character>;
   chats: ChatThread[];
   theme: Theme;
   onCloseDrawer: () => void;
@@ -36,6 +37,7 @@ export function Sidebar({
   activeTab,
   activeChatId,
   characters,
+  charactersById,
   chats,
   theme,
   onCloseDrawer,
@@ -89,19 +91,7 @@ export function Sidebar({
         }}
       >
         <div className="avs">
-          {chat.avatars.slice(0, 2).map((src, idx) => {
-            const dims = getImageDims(src);
-            return (
-              <img
-                key={idx}
-                src={src}
-                alt=""
-                width={dims.width}
-                height={dims.height}
-                decoding="async"
-              />
-            );
-          })}
+          <ChatFaces chat={chat} charactersById={charactersById} />
         </div>
         <div className="tx">
           <div className={cn('tt', chat.isNameTitle && 'nm')}>{chat.title}</div>
@@ -226,7 +216,6 @@ export function Sidebar({
           <>
             <div className="dr-label">Characters</div>
             {filteredChars.map((ch) => {
-              const dims = getImageDims(ch.face);
               return (
                 <button
                   key={ch.id}
@@ -237,13 +226,7 @@ export function Sidebar({
                     onOpenQuickChat(ch.id);
                   }}
                 >
-                  <img
-                    src={ch.face}
-                    alt=""
-                    width={dims.width}
-                    height={dims.height}
-                    decoding="async"
-                  />
+                  <Face src={ch.face} videoId={ch.videoId} />
                   <span className="nm">{ch.name}</span>
                   <span className="new" aria-hidden="true">
                     <Icon name="square-pen" />

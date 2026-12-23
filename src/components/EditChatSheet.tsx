@@ -218,7 +218,9 @@ export function EditChatSheet({
             value={wish}
             onChange={(e) => setWish(e.target.value)}
           />
+        </div>
 
+        <div className="sheet-foot">
           <div className="ec-rows">
             <button type="button" className="ec-row" onClick={() => chatId && onRestart(chatId, edit)}>
               <Icon name="replay" />
@@ -236,9 +238,6 @@ export function EditChatSheet({
               <Icon name="chev" />
             </button>
           </div>
-        </div>
-
-        <div className="sheet-foot">
           <button
             type="button"
             className={cn('btn-primary', !canSave && 'off')}

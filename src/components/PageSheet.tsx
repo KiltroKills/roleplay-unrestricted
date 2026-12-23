@@ -55,6 +55,17 @@ export function PageSheet({
       canSave={canSave}
       onCancel={onCancel}
       onSave={onSave}
+      aboveAction={
+        shown?.isNew === false && (
+          <div className="ec-rows">
+            <button type="button" className="ec-row red" onClick={() => onRemove(shown.id)}>
+              <Icon name="trash" />
+              <span>Remove Page</span>
+              <Icon name="chev" />
+            </button>
+          </div>
+        )
+      }
     >
       {(round, visit, dropPlace) =>
         shown && (
@@ -93,16 +104,6 @@ export function PageSheet({
               }
               onGenerateBackground={onGenerate}
             />
-
-            {!shown.isNew && (
-              <div className="ec-rows">
-                <button type="button" className="ec-row red" onClick={() => onRemove(shown.id)}>
-                  <Icon name="trash" />
-                  <span>Remove Page</span>
-                  <Icon name="chev" />
-                </button>
-              </div>
-            )}
           </div>
         )
       }

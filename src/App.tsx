@@ -1303,6 +1303,7 @@ export function App() {
         activeTab={activeTab}
         activeChatId={activeChatId}
         characters={state.characters}
+        charactersById={charactersById}
         chats={recentChats}
         theme={theme}
         onCloseDrawer={() => setDrawerOpen(false)}
@@ -1346,6 +1347,7 @@ export function App() {
             gems={displayGems}
             gemPulseKey={gemPulseKey}
             characters={state.characters}
+            charactersById={charactersById}
             chats={recentChats}
             media={state.media}
             settings={state.settings}

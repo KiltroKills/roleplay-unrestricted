@@ -15,6 +15,8 @@ interface LookSheetProps {
   canSave: boolean;
   onCancel: () => void;
   onSave: () => void;
+  /** Goes above the button, where it is in view however long the rest is. */
+  aboveAction?: ReactNode;
   /**
    * What is in it. `round` is another number each time it opens, for a fresh set
    * of options. `visit` goes up when it closes, so a slow file cannot land later.
@@ -24,7 +26,18 @@ interface LookSheetProps {
 }
 
 /** The dialog around everything that changes a look: it says what, and has Cancel and one button to keep it. */
-export function LookSheet({ open, behind, name, title, action, canSave, onCancel, onSave, children }: LookSheetProps) {
+export function LookSheet({
+  open,
+  behind,
+  name,
+  title,
+  action,
+  canSave,
+  onCancel,
+  onSave,
+  aboveAction,
+  children,
+}: LookSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const visit = useRef(0);
   const dropPlace: DropPlace = useRef(null);
@@ -77,6 +90,7 @@ export function LookSheet({ open, behind, name, title, action, canSave, onCancel
         {children(round, visit, dropPlace)}
 
         <div className="sheet-foot">
+          {aboveAction}
           <button type="button" className="btn-primary" disabled={!canSave} onClick={onSave}>
             {action}
           </button>

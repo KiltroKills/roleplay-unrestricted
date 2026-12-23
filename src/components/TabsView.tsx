@@ -11,7 +11,7 @@ import type {
 } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
-import { Portrait } from './Portrait';
+import { ChatFaces, Portrait } from './Portrait';
 import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
@@ -24,6 +24,7 @@ interface TabsViewProps {
   gems: number;
   gemPulseKey: number;
   characters: Character[];
+  charactersById: Record<string, Character>;
   chats: ChatThread[];
   media: MediaItem[];
   settings: AppSettings;
@@ -46,6 +47,7 @@ export function TabsView({
   gems,
   gemPulseKey,
   characters,
+  charactersById,
   chats,
   media,
   settings,
@@ -140,19 +142,7 @@ export function TabsView({
                     onClick={() => onOpenChat(chat.id)}
                   >
                     <div className={cn('cl-av', chat.avatars.length > 1 && 'two')}>
-                      {chat.avatars.slice(0, 2).map((src, i) => {
-                        const dims = getImageDims(src);
-                        return (
-                          <img
-                            key={i}
-                            src={src}
-                            alt=""
-                            width={dims.width}
-                            height={dims.height}
-                            decoding="async"
-                          />
-                        );
-                      })}
+                      <ChatFaces chat={chat} charactersById={charactersById} />
                     </div>
                     <div className="cl-tx">
                       <div className={cn('cl-tt', chat.isNameTitle && 'nm')}>
