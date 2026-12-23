@@ -8,7 +8,10 @@ import type { LookPart, TabId } from '../types';
 export type PieceKind = 'box' | 'words' | 'icon' | 'picture';
 
 /** What can be brought up to pick from: a page, a chat, the menu where it is a drawer, or a window. */
-export type PickPage = TabId | 'conversation' | 'menu' | 'new-chat' | 'edit-chat';
+export type PickPage = TabId | 'conversation' | 'menu' | 'new-chat' | 'edit-chat' | 'new-character' | 'get-gems';
+
+const WINDOWS = ['new-chat', 'edit-chat', 'new-character', 'get-gems'] as const;
+export const isWindow = (page: PickPage): page is (typeof WINDOWS)[number] => (WINDOWS as readonly string[]).includes(page);
 
 export interface Piece {
   id: string;
@@ -109,6 +112,8 @@ const settings = at('Other pages', 'settings');
 const phone = at('Phone', 'home');
 const newChat = at('Windows', 'new-chat');
 const editChat = at('Windows', 'edit-chat');
+const newCharacter = at('Windows', 'new-character');
+const getGems = at('Windows', 'get-gems');
 
 export const PLACES = ['Menu', 'Home', 'A chat', 'Other pages', 'Phone', 'Windows'];
 
@@ -188,6 +193,7 @@ export const PARTS: Part[] = [
   chat('face', 'Faces beside messages', '.m .av', [picture('Face')]),
   chat('your', 'Your messages', '.m.me .bubble', [box('Bubble'), words('Speech', 'span')], { one: 'Message', likes: [LIKES.messages], sizes: 'text' }),
   chat('say', 'Read aloud button', '.m-say', [icon('Icon', 'svg.i'), box('Button')], { isPressed: true }),
+  chat('voice-wait', 'Voice download line', '.m-wait', [words('Words')]),
   chat('dots', 'Typing dots', '.typing .bubble', [box('Bubble'), box('Dots', 'i', { id: 'dot' })], { sizes: 'text' }),
   chat('media', 'Photos in a chat', '.media', [box('Frame'), picture('Photo', '.blur, .sharp', { id: 'photo' }), words('Words', '.lock b', DIRECT), picture('Heart', '.lock svg.gem', { id: 'heart', ...DIRECT })], { sizes: 'none', isCovered: true }),
   chat('unlock', 'Unlock button', '.lock .get', [box('Button'), words('Words', 'span')], { likes: [LIKES.buttons], isPressed: true }),
@@ -231,7 +237,7 @@ export const PARTS: Part[] = [
   }),
   settings('setting-groups', 'Settings groups', '.set-group', [box('Group')], { sizes: 'none', stays: true }),
 
-  phone('dock', 'Bottom bar', '.dock', [box('Bar'), words('Words', '.dk span', DIRECT), icon('Icons', '.dk svg.i', DIRECT)], { sizes: 'none', only: 'phone', stays: true }),
+  phone('dock', 'Bottom bar', '.dock', [box('Bar'), words('Words', '.dk span', DIRECT), icon('Icons', '.dk svg.i', { stays: true, ...DIRECT })], { sizes: 'none', only: 'phone', stays: true }),
   phone('fab', 'Plus button', '.fab', [box('Button'), icon('Plus', 'svg.i', { swaps: true })], { isPressed: true, only: 'phone' }),
   phone('phone-logo', 'Logo', '.home-topbar .wordmark', [words('Words', '', { says: true })], { only: 'phone' }),
   phone('to-top', 'Back to top button', '.home-top', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], { isPressed: true, only: 'phone' }),
@@ -239,9 +245,20 @@ export const PARTS: Part[] = [
 
   newChat('window', 'Windows', '.sheet', [box('Window'), words('Title', '.sheet-nav h2', DIRECT), words('Labels', '.label', { id: 'label', ...DIRECT }), words('Cancel', '.nav-btn', { id: 'cancel', stays: true, ...DIRECT })], { sizes: 'none', stays: true }),
   newChat('window-field', 'Typing boxes', '.sheet :is(.field-textarea, .field-input)', [box('Box'), words('Words', '', { isPlain: true })], { sizes: 'text', stays: true }),
-  newChat('window-add', 'Add character', '.sheet .addf, .ec-add', [box('Card', ':is(.sil, .ec-pic)'), picture('Figure', ':is(.sil, .ec-pic) svg', { id: 'figure' }), box('Pencil', '.pen', { id: 'pencil' })], { isPressed: true, sizes: 'none', stays: true }),
+  newChat('window-character', 'Characters in a window', '.ec-cast .ec-pic:not(.ec-add *), .char-card, .qs-card:not(.add), .pick-tile', [box('Card'), picture('Photo', ':is(img, video)', { id: 'photo' }), words('Name', '.nm', DIRECT), icon('Buttons', ':is(.char-remove, .ec-pen) svg.i', DIRECT)], { sizes: 'none', isCovered: true, stays: true }),
+  editChat('window-character-name', 'Names under characters', '.ec-cast li:not(:has(.ec-add))', [words('Name', 'b'), words('Tagline', ':scope > span', { id: 'tagline', ...DIRECT })]),
+  editChat('window-place', 'Backgrounds in a window', '.place-pic', [box('Card', '.sil'), picture('Photo', '.sil :is(img, video)', { id: 'photo' }), box('Pencil', '.pen', { id: 'pencil' }), icon('Remove', '.char-remove svg.i', DIRECT)], { sizes: 'none', stays: true }),
+  newChat('window-add-place', 'Add background', '.place-add', [box('Card', '.sil'), picture('Drawing', '.sil svg', { id: 'figure' }), box('Pencil', '.pen', { id: 'pencil' })], { isPressed: true, sizes: 'none', stays: true }),
+  newChat('window-add', 'Add character', '.sheet .addf:not(.place-pic, .place-add), .ec-add', [box('Card', ':is(.sil, .ec-pic)'), picture('Figure', ':is(.sil, .ec-pic) svg', { id: 'figure' }), box('Pencil', '.pen', { id: 'pencil' })], { isPressed: true, sizes: 'none', stays: true }),
   editChat('window-tab', 'Tabs in a window', '.pg-pick', [box('Tab'), words('Words')], { isPressed: true, open: '.on', stays: true }),
   editChat('window-row', 'Rows in a window', '.ec-row', [box('Row'), words('Words', 'span'), icon('Icon', 'svg.i')], { isPressed: true, sizes: 'block' }),
+  newCharacter('form-tab', 'Tabs in New character', '.cf-tab', [box('Tab'), words('Words')], { isPressed: true, open: '.on', stays: true }),
+  newCharacter('form-title', 'Titles above typing boxes', '.cf-head', [words('Words', ':is(label, span:first-child)'), words('Count', '.cf-count', { id: 'count', ...DIRECT })]),
+  newCharacter('form-row', 'Rows in New character', '.cf-row', [box('Row'), words('Words', 'span:not(.tg)'), icon('Icon', 'svg.i'), box('Switch', '.tg.on', { id: 'switch', ...DIRECT })], { isPressed: true, sizes: 'block', stays: true }),
+  newCharacter('form-hint', 'Hints in New character', '.cf-hint', [words('Words')]),
+  newCharacter('form-tag', 'Tags', '.cf-tags button', [box('Tag'), words('Words'), icon('Icon', 'svg.i')], { isPressed: true, sizes: 'text', stays: true }),
+  getGems('gems-title', 'Get gems heading', '.shop-head', [words('Title', 'h2'), words('Words', 'p', { id: 'body', ...DIRECT }), picture('Heart', 'svg.gem', { id: 'heart', ...DIRECT })]),
+  getGems('fine-print', 'Fine print', '.fine', [words('Words')]),
   newChat('window-button', 'Main button', '.sheet .btn-primary', [box('Button'), words('Words', 'span')], { likes: [LIKES.buttons], isPressed: true, stays: true }),
   newChat('question', 'Question boxes', '.alert-dialog', [box('Box'), words('Title', 'h3'), words('Words', 'p', { id: 'body' })], { page: undefined, sizes: 'none', stays: true }),
   newChat('note', 'Short messages', '.status-banner', [box('Box'), words('Words', 'span')], { page: undefined, sizes: 'text' }),

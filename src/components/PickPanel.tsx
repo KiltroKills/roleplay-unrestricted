@@ -8,6 +8,7 @@ import { OwnControls, Section } from './OwnControls';
 import { cn } from '../lib/cn';
 import { NOT_LIVE, readLive, type Live } from '../lib/live';
 import {
+  canHide,
   countOwn,
   lookOfScope,
   moveScope,
@@ -449,11 +450,7 @@ function OnThePage({
   const id = part.id === 'menu-search' ? 'search' : own;
   const menuItem = isMain && (part.id === 'menu-search' || (part.id === 'rows' && scope.startsWith('one:'))) ? DEFAULT_MENU_ORDER.find((i) => i === id) : undefined;
   const chatBit = isMain ? CHAT_BITS[part.id] : undefined;
-  const canHide =
-    !piece.inside.includes('::') &&
-    !(isMain && part.stays) &&
-    !piece.stays &&
-    !(isMain && part.id === 'rows' && !menuItem);
+  const hasSwitch = !!menuItem || canHide(part, piece, scope);
 
   const { hiddenMenu = [], hiddenChat = [] } = draft;
   const isShown = menuItem ? !hiddenMenu.includes(menuItem) : chatBit ? !hiddenChat.includes(chatBit) : !look.hide;
@@ -479,7 +476,7 @@ function OnThePage({
       return { ...now, menuOrder: next };
     });
   const canMove = !!menuItem || isButton;
-  if (!canHide && !canMove) return null;
+  if (!hasSwitch && !canMove) return null;
 
   const line = (label: string, control: ReactNode) => (
     <div className="lk-line">
@@ -489,7 +486,7 @@ function OnThePage({
   );
   return (
     <Section title="On the page">
-      {canHide &&
+      {hasSwitch &&
         line(
           'Show',
           <button type="button" role="switch" className="cz-switch" aria-checked={isShown} aria-label="Show" onClick={toggle}>

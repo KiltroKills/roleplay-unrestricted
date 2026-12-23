@@ -167,6 +167,10 @@ function boxRules(look: OwnLook, part: Part, piece: Piece, scope: Scope, where: 
       'border-radius': 'max(0px, calc(var(--r-tile) - var(--in)))',
     });
   }
+  // These photos are not cut off by their card, which a button hangs over.
+  if (look.corners !== undefined && part.id === 'window-character' && isMain) {
+    css += rule(`${where} :is(img, video)`, { 'border-radius': 'inherit' });
+  }
   // The Create tile stands in the same rows as the cards.
   if (look.tall !== undefined && part.id === 'card' && scope === 'all') {
     css += rule('.home-grid .tile.create', { 'aspect-ratio': `100 / ${look.tall}` });

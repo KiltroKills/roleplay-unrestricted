@@ -56,8 +56,9 @@ import {
   type PlaceDraft,
 } from './lib/places';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
+import { chatPageLook } from './lib/own';
 import { ownCss } from './lib/ownStyles';
-import type { PickPage } from './lib/parts';
+import { isWindow, partById, type Part, type PickPage } from './lib/parts';
 import { themeCss } from './lib/partStyles';
 import { addClip, addUpload, clearUploads, loadUploads, useUploads, type Upload } from './lib/uploads';
 import { Icon, IconSprite } from './components/Icons';
@@ -163,6 +164,8 @@ export function App() {
   const [isBackgroundOnly, setIsBackgroundOnly] = useState(false);
   /** Something on the page is being picked for Customize. */
   const [isPicking, setIsPicking] = useState(false);
+  /** What picking starts at, when a right click asked for it. */
+  const [picksFirst, setPicksFirst] = useState<Part | undefined>();
   /** The saved look is on show for a moment, to compare the unsaved one with. */
   const [isComparing, setIsComparing] = useState(false);
   /** The page the draft was opened on. Picking can turn to a chat on another page, and its background must not go with it. */
@@ -860,19 +863,37 @@ export function App() {
     setThemeDraft(worn);
   }, [openPage.id, worn]);
 
-  /** While something is picked for Customize, its bar turns the pages. */
-  const handlePickPage = (page: PickPage) => {
-    setDrawerOpen(page === 'menu');
+  /** The windows that are up to pick from, and the menu on phones. */
+  const closeWindows = useCallback(() => {
+    setDrawerOpen(false);
     setCreateOpen(false);
     setEditChatId(null);
+    setAddCharMode('closed');
+    setShopOpen(false);
+  }, []);
+
+  /** While something is picked for Customize, its bar turns the pages. */
+  const handlePickPage = (page: PickPage) => {
+    closeWindows();
+    setDrawerOpen(page === 'menu');
     if (page === 'menu') return;
-    if (page === 'new-chat' || page === 'edit-chat') {
+    if (isWindow(page)) {
       setActiveChatId(null);
       setActiveTab('home');
-      if (page === 'new-chat') openNewChat({});
-      else if (state.chats[0]) handleOpenEditChat(state.chats[0].id);
-      return;
     }
+    if (page === 'new-chat') {
+      openNewChat({});
+      // Someone is in it, so that can be picked too.
+      setCreateChars(state.characters.slice(0, 1));
+    } else if (page === 'edit-chat') {
+      if (state.chats[0]) handleOpenEditChat(state.chats[0].id);
+    } else if (page === 'new-character') {
+      setAddCharTarget('profile');
+      setAddCharMode('form');
+    } else if (page === 'get-gems') {
+      setShopOpen(true);
+    }
+    if (isWindow(page)) return;
     const chat = page === 'conversation' ? (activeChat ?? state.chats[0]) : undefined;
     setActiveChatId(chat?.id ?? null);
     // A chat takes its page along, for when Customize is closed on it.
@@ -881,12 +902,10 @@ export function App() {
   };
   const handlePicking = useCallback((next: boolean) => {
     setIsPicking(next);
+    setPicksFirst(undefined);
     setIsComparing(false);
-    setDrawerOpen(false);
-    // The windows that were up to pick from.
-    setCreateOpen(false);
-    setEditChatId(null);
-  }, []);
+    closeWindows();
+  }, [closeWindows]);
 
   const handleDiscardTheme = useCallback(() => {
     setIsPicking(false);
@@ -971,6 +990,13 @@ export function App() {
     e.preventDefault();
     if (activeChat && place) {
       openPlacePicture({ on: 'chat', id: activeChat.id });
+      return;
+    }
+    // With a background for all chats, that is what shows here, not the page's.
+    if (activeChat && chatPageLook(worn)) {
+      handleOpenCustomize();
+      setPicksFirst(partById('chat-page'));
+      setIsPicking(true);
       return;
     }
     setIsBackgroundOnly(true);
@@ -1451,7 +1477,7 @@ export function App() {
         title={placeFor.id ? 'Change background' : 'Add a background'}
         isDesktop={isDesktop}
         gems={state.gems}
-        takesDrops={(createOpen || !!editChatId) && addCharMode === 'closed'}
+        takesDrops={(createOpen || !!editChatId) && addCharMode === 'closed' && !isPicking}
         onDropOn={(id) => openPlacePicture({ on: createOpen ? 'create' : 'edit', id })}
         onStepChange={setPlaceStep}
         onNeedGems={() => setShopOpen(true)}
@@ -1521,6 +1547,7 @@ export function App() {
         offersExisting={addCharTarget === 'create' || addCharTarget === 'edit-chat'}
         existing={joinable}
         room={MAX_CHAT_CHARACTERS - joining.length}
+        takesDrops={!isPicking}
         onModeChange={setAddCharMode}
         onDropOpen={
           dropTarget
@@ -1568,16 +1595,21 @@ export function App() {
         onCompare={setIsComparing}
         isPicking={isPicking}
         onPicking={handlePicking}
+        picksFirst={picksFirst}
         page={
           createOpen
             ? 'new-chat'
             : editChatId
               ? 'edit-chat'
-              : drawerOpen
-                ? 'menu'
-                : activeChatId
-                  ? 'conversation'
-                  : activeTab
+              : addCharMode === 'form'
+                ? 'new-character'
+                : shopOpen
+                  ? 'get-gems'
+                  : drawerOpen
+                    ? 'menu'
+                    : activeChatId
+                      ? 'conversation'
+                      : activeTab
         }
         missingPages={[
           ...(isDesktop ? ['menu' as const] : []),

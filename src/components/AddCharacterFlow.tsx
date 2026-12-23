@@ -40,6 +40,8 @@ interface AddCharacterFlowProps {
   existing: Character[];
   room: number;
   onModeChange: (mode: AddCharacterMode) => void;
+  /** Off while the form is only up to be picked from. */
+  takesDrops: boolean;
   /** While closed, opens the form for a file that was dropped. Left out where there is no room for a character. */
   onDropOpen?: () => void;
   onNeedGems: () => void;
@@ -60,6 +62,7 @@ export function AddCharacterFlow({
   existing,
   room,
   onModeChange,
+  takesDrops,
   onDropOpen,
   onNeedGems,
   onPay,
@@ -144,7 +147,7 @@ export function AddCharacterFlow({
 
   // A photo or video can be dropped on any step before Generate, which takes reference photos.
   // While closed, what lands on the backgrounds of the New chat sheet is theirs.
-  useFileDrop(mode === 'closed' ? !!onDropOpen : mode !== 'generate', (files, at) => {
+  useFileDrop(takesDrops && (mode === 'closed' ? !!onDropOpen : mode !== 'generate'), (files, at) => {
     if (mode === 'closed' && at?.closest('.place-row')) return;
     if (mode === 'closed') onDropOpen?.();
     else if (mode === 'choose' || mode === 'existing') onModeChange('form');

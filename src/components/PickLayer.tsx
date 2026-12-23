@@ -17,9 +17,11 @@ const PAGES: { id: PickPage; label: string }[] = [
   { id: 'settings', label: 'Settings' },
   { id: 'new-chat', label: 'New chat' },
   { id: 'edit-chat', label: 'Edit chat' },
+  { id: 'new-character', label: 'New character' },
+  { id: 'get-gems', label: 'Get gems' },
 ];
 
-const SCROLLS = '.sidebar, .home-scroll, .tab-layer, .msgs, .form-body, .ec-body';
+const SCROLLS = '.sidebar, .home-scroll, .tab-layer, .msgs, .form-body, .ec-body, .cf, .sheet-pad';
 /** Most outlines drawn at once. */
 const MOST_BOXES = 60;
 
@@ -36,6 +38,8 @@ interface PickLayerProps extends PanelProps {
   page: PickPage;
   /** Without these: a chat while there is none, or the menu while it is always in view. */
   missing: PickPage[];
+  /** The part that is open from the start, when it was asked for by a right click. */
+  startsAt?: Part;
   /** Generate is open, and takes its place for that long. */
   isAway: boolean;
   onGo: (page: PickPage) => void;
@@ -53,6 +57,9 @@ function isInFront(part: Part, element: Element, { left, top, width, height } = 
     .find((el) => !el.closest('.pick'));
   return !hit || whole.contains(hit) || hit.contains(whole);
 }
+
+/** All of a part, before the page says where it is. */
+const fromList = (part: Part): Picked => ({ part, piece: part.pieces[0], element: null, state: 'normal', scope: 'all' });
 
 const toBox = (element: Element): Box => {
   const { left, top, width, height } = element.getBoundingClientRect();
@@ -109,10 +116,10 @@ const isDocked = () => window.matchMedia('(min-width: 1100px) and (min-height: 5
  * Lies over the app under Customize. Whatever is pointed at says its name, and
  * a click opens its own options in the panel, with the page still in view.
  */
-export function PickLayer({ page, missing, isAway, onGo, onCancel, ...panel }: PickLayerProps) {
+export function PickLayer({ page, missing, startsAt, isAway, onGo, onCancel, ...panel }: PickLayerProps) {
   const { theme, moves } = useContext(LookContext);
   const [spot, setSpot] = useState<{ name: string; box: Box } | null>(null);
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(startsAt ? fromList(startsAt) : null);
   const [pointedScope, setPointedScope] = useState<Scope | null>(null);
   /** The panel is at the top, since the part it is about cannot leave the bottom of the screen. */
   const [isRaised, setIsRaised] = useState(false);
@@ -172,14 +179,17 @@ export function PickLayer({ page, missing, isAway, onGo, onCancel, ...panel }: P
     const isHere = elementsOf(part).some((el) => isInFront(part, el));
     if (part.page && part.page !== page && !missing.includes(part.page) && !isHere) onGo(part.page);
     setIsRaised(false);
-    setPicked({ part, piece: part.pieces[0], element: null, state: 'normal', scope: 'all' });
+    setPicked(fromList(part));
   };
 
   // One opened from the list is found as soon as its page is there.
   useEffect(() => {
     if (!picked || picked.element?.isConnected) return;
+    let tries = 0;
     const timer = window.setInterval(() => {
-      const element = elementsOf(picked.part).find((el) => isInFront(picked.part, el));
+      const there = elementsOf(picked.part);
+      // Further down a window it is out of sight, and has to be scrolled to.
+      const element = there.find((el) => isInFront(picked.part, el)) ?? (++tries > 9 ? there[0] : undefined);
       if (!element) return;
       window.clearInterval(timer);
       setPicked((now) =>

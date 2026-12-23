@@ -1,7 +1,7 @@
 import type { Fill, OwnLook, Theme } from '../types';
 import { FONTS } from '../data/fonts';
 import { cleanFill } from './looks';
-import { insideOf, partById, SWAP_ICONS, type Part, type Piece, type PieceKind } from './parts';
+import { BUTTONS, insideOf, partById, PARTS, SWAP_ICONS, type Part, type Piece, type PieceKind } from './parts';
 
 /**
  * The looks that parts have by themselves. Each is kept under a key that says
@@ -34,6 +34,17 @@ export function readOwnKey(key: string): (OwnPlace & { at: Part; inside: Piece }
   if (!isScope || !isState) return null;
   return { part: id, scope: scope as Scope, piece: pieceId, state: state as PartState, at, inside };
 }
+
+/**
+ * Whether it can be taken off the page. Never what holds the way back to it, and
+ * never a whole group of parts, since the ones that have to stay can be among them.
+ */
+export const canHide = (part: Part, piece: Piece, scope: Scope): boolean =>
+  !scope.startsWith('like') &&
+  !piece.stays &&
+  !piece.inside.includes('::') &&
+  // The menu says which of its rows show.
+  !(piece === part.pieces[0] && (part.stays || part.id === 'rows'));
 
 /* ---------- What each kind takes ---------- */
 
@@ -130,6 +141,7 @@ export function cleanOwn(raw: unknown): Theme['own'] {
       const value = cleanOption(option, from[option]);
       if (value !== undefined) look[option] = value;
     }
+    if (place.state !== 'normal' || !canHide(place.at, place.inside, place.scope)) delete look.hide;
     if (Object.keys(look).length > 0) out[key] = look as OwnLook;
   }
   return Object.keys(out).length > 0 ? out : undefined;
@@ -230,6 +242,12 @@ export function withoutUpload(theme: Theme, id: string): Pick<Theme, 'looks' | '
 
 /* ---------- Rows of Customize that are about the same thing ---------- */
 
+const EDGE = ['edge', 'edgeWidth', 'edgeColor'] as const;
+/** "All buttons" is what the Buttons row is about. A button picked by itself stays an exception. */
+const ALL_BUTTONS = PARTS.flatMap(({ id, pieces, likes = [] }) =>
+  likes.flatMap(({ where }, i) => (where === BUTTONS ? [`${id}|like${i}|${pieces[0].id}|normal`] : [])),
+);
+
 /** A row or slider, and the options here that would keep it from showing. */
 const SAME: [change: (theme: Theme) => unknown, places: string[], options: readonly (keyof OwnLook)[]][] = [
   ...(
@@ -239,11 +257,19 @@ const SAME: [change: (theme: Theme) => unknown, places: string[], options: reado
       ['composer', 'composer'],
       ['chatTop', 'chat-top'],
     ] as const
-  ).map(([row, part]): (typeof SAME)[number] => [
-    (t) => [t[row], t.looks?.[row]],
-    [`${part}|all|box|normal`],
-    [...FILL, 'edge', 'edgeWidth', 'edgeColor', 'corners'],
-  ]),
+  ).flatMap(([row, part]): (typeof SAME)[number][] => {
+    const places = [`${part}|all|box|normal`];
+    const options = (t: Theme) => t.looks?.[row]?.options;
+    const levels = (t: Theme) => t.looks?.[row]?.levels;
+    return [
+      [(t) => [t[row], t.looks?.[row]?.fill, levels(t)?.clear, levels(t)?.blur, levels(t)?.dim, levels(t)?.speed], places, FILL],
+      [(t) => [options(t)?.edge, levels(t)?.weight, t.looks?.[row]?.rim], places, EDGE],
+      [(t) => [levels(t)?.corners, options(t)?.tail], places, ['corners']],
+    ];
+  }),
+  [(t) => [t.buttons, t.looks?.buttons?.fill], ALL_BUTTONS, FILL],
+  [(t) => [t.looks?.buttons?.options?.type, t.looks?.buttons?.levels], ALL_BUTTONS, [...FILL, ...EDGE]],
+  [(t) => t.looks?.buttons?.options?.shape, ALL_BUTTONS, ['corners']],
   [(t) => t.messageSize, ['their|all|words|normal', 'your|all|words|normal'], ['size']],
   [(t) => t.faceSize, ['face|all|face|normal'], ['size']],
   [(t) => t.faceShape, ['face|all|face|normal'], ['shape']],
@@ -253,15 +279,32 @@ const SAME: [change: (theme: Theme) => unknown, places: string[], options: reado
   [(t) => t.hideTileNames, ['card|all|words|normal', 'character-card|all|words|normal'], ['hide']],
 ];
 
+const isChanged = (read: (theme: Theme) => unknown, a: Theme, b: Theme) => JSON.stringify(read(a)) !== JSON.stringify(read(b));
+
+/** What was picked for all messages, as a pick for each side. Only one of them may be about to change. */
+function withSidesApart(own: Own): Own {
+  const next: Own = {};
+  // Those for one side come after, so they stay on top.
+  for (const [key, look] of Object.entries(own)) {
+    const rest = key.match(/^(?:their|your)\|like0\|(.*)$/)?.[1];
+    if (rest) for (const side of ['their', 'your']) next[`${side}|all|${rest}`] = { ...next[`${side}|all|${rest}`], ...look };
+  }
+  for (const [key, look] of Object.entries(own)) {
+    if (!/^(?:their|your)\|like0\|/.test(key)) next[key] = { ...next[key], ...look };
+  }
+  return next;
+}
+
 /** What was picked last counts: a row that is moved takes its options back from the part it is about. */
 export function withRowsLast(before: Theme, after: Theme): Theme {
-  if (!after.own || after.own !== before.own) return after;
-  const own: Own = { ...after.own };
+  // A change that is about the parts themselves leaves them as they are now.
+  if (!after.own || isChanged((t) => t.own, before, after)) return after;
+  const isOneSide = isChanged((t) => [t.theirs, t.looks?.theirs, t.yours, t.looks?.yours, t.messageSize], before, after);
+  const own: Own = isOneSide ? withSidesApart(after.own) : { ...after.own };
   for (const [read, places, options] of SAME) {
-    if (JSON.stringify(read(before)) === JSON.stringify(read(after))) continue;
+    if (!isChanged(read, before, after)) continue;
     for (const place of places) {
-      if (!own[place]) continue;
-      own[place] = { ...own[place], ...Object.fromEntries(options.map((option) => [option, undefined])) };
+      if (own[place]) own[place] = { ...own[place], ...Object.fromEntries(options.map((option) => [option, undefined])) };
     }
   }
   return { ...after, own };
