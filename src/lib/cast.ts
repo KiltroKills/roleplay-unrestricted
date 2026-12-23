@@ -1,5 +1,6 @@
 import type { AppState, Character, ChatThread, HomeTile } from '../types';
 import { formatTileLabel, sceneTitle } from './format';
+import { forgetPicks } from './pages';
 import { placesFor, type PlaceDraft } from './places';
 
 /** What Edit chat hands over when it is saved. */
@@ -58,7 +59,31 @@ const portraits = (characters: Character[]) => ({
 const castOf = (ids: string[], known: Character[]) =>
   ids.flatMap((id) => known.find((c) => c.id === id) ?? []);
 
-const allCharacters = (state: AppState) => [...state.characters, ...state.previousUploads];
+/** Everyone there is, the removed ones that a chat still has too. */
+export const allCharacters = ({ characters, previousUploads }: Pick<AppState, 'characters' | 'previousUploads'>) => [
+  ...characters,
+  ...previousUploads,
+];
+
+/** Without the removed characters that no chat has any more. */
+export function withoutLeftOvers(state: AppState): AppState {
+  const needed = new Set([
+    ...state.characters.map((c) => c.id),
+    ...state.chats.flatMap((c) => [...c.characterIds, ...c.messages.flatMap((m) => m.characterId ?? [])]),
+  ]);
+  return { ...state, previousUploads: state.previousUploads.filter((c) => needed.has(c.id)) };
+}
+
+/** Takes a character out of the visitor's own. The chats with them go on, so what those need is kept as long as they are there. */
+export function removeCharacter(state: AppState, id: string): AppState {
+  const others = (list: Character[]) => list.filter((c) => c.id !== id);
+  return withoutLeftOvers({
+    ...state,
+    ...forgetPicks(state, [`one:${id}`]),
+    characters: others(state.characters),
+    previousUploads: [...others(state.previousUploads), ...state.characters.filter((c) => c.id === id)],
+  });
+}
 
 /** Saves the name, the cast, the wish and the backgrounds of a chat, on its tile too. */
 export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppState {

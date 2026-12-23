@@ -12,6 +12,7 @@ import type {
 import { LookContext } from './Covers';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
+import { CornerActions } from './CornerActions';
 import { ChatFaces, Portrait } from './Portrait';
 import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
@@ -39,6 +40,9 @@ interface TabsViewProps {
   onOpenChat: (chatId: string) => void;
   onOpenQuickChat: (characterId: string) => void;
   onAddNewCharacter: () => void;
+  onEditCharacter: (characterId: string) => void;
+  onTogglePinCharacter: (characterId: string) => void;
+  onRemoveCharacter: (characterId: string) => void;
   onOpenLightbox: (item: MediaItem) => void;
   onToggleSetting: (key: 'notifications' | 'autoplayVideos') => void;
   onOpenSettingsModal: (which: 'account' | 'language' | 'privacy' | 'help' | 'signout') => void;
@@ -62,6 +66,9 @@ export function TabsView({
   onOpenChat,
   onOpenQuickChat,
   onAddNewCharacter,
+  onEditCharacter,
+  onTogglePinCharacter,
+  onRemoveCharacter,
   onOpenLightbox,
   onToggleSetting,
   onOpenSettingsModal,
@@ -81,7 +88,7 @@ export function TabsView({
 
   const now = useNow();
   const q = chatQuery.trim().toLowerCase();
-  const filteredChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
+  const filteredChats = q ? chats.filter((c) => chatMatches(c, Object.values(charactersById), q)) : chats;
 
   if (activeTab === 'chat') {
     return (
@@ -247,17 +254,30 @@ export function TabsView({
             <div className="pf-pane" role="tabpanel" aria-label="Characters">
               {characters.map((ch) => {
                 return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    className="pf-cell"
-                    data-own={ch.id}
-                    aria-label={`Start chat with ${ch.name}`}
-                    onClick={() => onOpenQuickChat(ch.id)}
-                  >
-                    <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
-                    <span className="nm">{ch.name}</span>
-                  </button>
+                  <div key={ch.id} className={cn('pf-cell', ch.pinned && 'pinned')} data-own={ch.id}>
+                    <button
+                      type="button"
+                      className="tile-open"
+                      aria-label={`Start chat with ${ch.name}`}
+                      onClick={() => onOpenQuickChat(ch.id)}
+                    >
+                      <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
+                      <span className="nm">{ch.name}</span>
+                    </button>
+                    <CornerActions
+                      label={ch.name}
+                      what="character"
+                      isPinned={!!ch.pinned}
+                      onEdit={() => onEditCharacter(ch.id)}
+                      onTogglePin={() => {
+                        const pin = document.activeElement;
+                        onTogglePinCharacter(ch.id);
+                        // The card moves to its new place, and focus goes along.
+                        requestAnimationFrame(() => pin instanceof HTMLElement && pin.focus({ preventScroll: true }));
+                      }}
+                      onRemove={() => onRemoveCharacter(ch.id)}
+                    />
+                  </div>
                 );
               })}
 

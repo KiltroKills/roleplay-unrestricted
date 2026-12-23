@@ -914,10 +914,11 @@ svg.gem {
 }
 
 /* Keeps the white tile icons readable on bright photos. */
-.tile:not(.create)::before {
+.tile:not(.create)::before,
+.pf-cell .tile-open::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
+  inset: var(--in, 0px) var(--in, 0px) auto;
   height: 24%;
   z-index: 1;
   background: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0));
@@ -1097,7 +1098,7 @@ svg.gem {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
 
-.tile.pinned .tile-act-btn.pn svg.i {
+:is(.tile, .pf-cell).pinned .tile-act-btn.pn svg.i {
   fill: #ffffff;
 }
 
@@ -2998,7 +2999,7 @@ svg.gem {
 
 /* The one the chat starts with. */
 .place-star.on svg.i {
-  fill: #ffffff;
+  fill: currentColor;
 }
 
 .place .field-input {

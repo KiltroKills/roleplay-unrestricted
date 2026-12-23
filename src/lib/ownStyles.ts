@@ -164,7 +164,7 @@ function boxRules(look: OwnLook, part: Part, piece: Piece, scope: Scope, where: 
   css += rule(where, style);
 
   if (look.frame) {
-    css += rule(`${where} .tile-open, ${where} > img, ${where} > video`, {
+    css += rule(`${where} .tile-open, ${where}.pf-cell :is(img, video)`, {
       'border-radius': 'max(0px, calc(var(--r-tile) - var(--in)))',
     });
   }

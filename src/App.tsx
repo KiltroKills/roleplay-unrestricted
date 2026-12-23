@@ -21,7 +21,17 @@ import {
   openingLines,
   SILHOUETTES,
 } from './data/seed';
-import { chatName, chatTagline, copyName, editCharacter, editChat, typedName, type ChatEdit } from './lib/cast';
+import {
+  allCharacters,
+  chatName,
+  chatTagline,
+  copyName,
+  editCharacter,
+  editChat,
+  removeCharacter,
+  typedName,
+  type ChatEdit,
+} from './lib/cast';
 import { settleChat } from './lib/chats';
 import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/format';
 import { nextId } from './lib/id';
@@ -75,6 +85,7 @@ import {
   clearUploads,
   findUpload,
   loadUploads,
+  removeUpload,
   sweepUploads,
   useUploads,
   type Upload,
@@ -216,6 +227,7 @@ export function App() {
 
   // Alerts, settings modals, lightbox
   const [removeChatId, setRemoveChatId] = useState<string | null>(null);
+  const [removeCharId, setRemoveCharId] = useState<string | null>(null);
   const [restartChatId, setRestartChatId] = useState<string | null>(null);
   const [duplicateChatId, setDuplicateChatId] = useState<string | null>(null);
   const [settingsModal, setSettingsModal] = useState<
@@ -294,7 +306,7 @@ export function App() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('reset')) clearUploads();
     else {
-      const videos = state.characters.flatMap((c) => c.videoId ?? []);
+      const videos = allCharacters(state).flatMap((c) => c.videoId ?? []);
       const backgrounds = state.chats.flatMap((c) => c.places ?? []).flatMap((p) => fileOf(p) ?? []);
       void loadUploads(new Set([...videos, ...backgrounds]));
     }
@@ -369,6 +381,12 @@ export function App() {
     for (const c of state.characters) map[c.id] = c;
     return map;
   }, [state.characters, state.previousUploads]);
+  const everyone = useMemo(() => Object.values(charactersById), [charactersById]);
+  /** The visitor's own, as every list shows them: pinned ones first. */
+  const ownCharacters = useMemo(
+    () => [...state.characters.filter((c) => c.pinned), ...state.characters.filter((c) => !c.pinned)],
+    [state.characters],
+  );
 
   const recentChats = useMemo(
     () => [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt),
@@ -1256,6 +1274,27 @@ export function App() {
     [showBanner],
   );
 
+  const handleEditCharacter = (id: string) => {
+    setEditCharId(id);
+    setAddCharTarget('edit-character');
+    setAddCharMode('form');
+  };
+
+  const handleTogglePinCharacter = (id: string) =>
+    setState((prev) => ({
+      ...prev,
+      characters: prev.characters.map((c) => (c.id === id ? { ...c, pinned: !c.pinned || undefined } : c)),
+    }));
+
+  const handleConfirmRemoveCharacter = (id: string) => {
+    const gone = charactersById[id];
+    setState((prev) => removeCharacter(prev, id));
+    const left = allCharacters(removeCharacter(stateRef.current, id));
+    if (gone?.videoId && !left.some((c) => c.videoId === gone.videoId)) removeUpload(gone.videoId);
+    setRemoveCharId(null);
+    showBanner(`Removed ${gone?.name}.`);
+  };
+
   const withUnsavedEdit = useCallback(
     (from: AppState, chatId: string) => (unsavedEdit ? editChat(from, chatId, unsavedEdit) : from),
     [unsavedEdit],
@@ -1295,7 +1334,8 @@ export function App() {
 
   const handleDuplicateChat = useCallback(
     (chatId: string) => {
-      const { chats, tiles, characters } = withUnsavedEdit(stateRef.current, chatId);
+      const edited = withUnsavedEdit(stateRef.current, chatId);
+      const { chats, tiles } = edited;
       const source = chats.find((c) => c.id === chatId);
       if (!source) return;
       const sourceTile = tiles.find((t) => t.chatId === chatId);
@@ -1304,7 +1344,7 @@ export function App() {
       const newTileId = sourceTile && `tl-dup-${stamp}`;
       const taken = [...chats.map((c) => c.title), ...tiles.map((t) => t.label)];
 
-      const settled = settleChat(source, characters);
+      const settled = settleChat(source, allCharacters(edited));
       const dupChat: ChatThread = {
         ...settled,
         id: newChatId,
@@ -1368,6 +1408,8 @@ export function App() {
         setLightboxItem(null);
       } else if (removeChatId) {
         setRemoveChatId(null);
+      } else if (removeCharId) {
+        setRemoveCharId(null);
       } else if (restartChatId) {
         setRestartChatId(null);
       } else if (duplicateChatId) {
@@ -1414,6 +1456,7 @@ export function App() {
     pageDraft,
     placeEdit,
     placesEdit,
+    removeCharId,
     removeChatId,
     removePageId,
     restartChatId,
@@ -1437,7 +1480,7 @@ export function App() {
         : editChatId && editCast.length < MAX_CHAT_CHARACTERS
           ? 'edit-chat'
           : null;
-  const joinable = state.characters.filter((c) => !joining.some((p) => p.id === c.id));
+  const joinable = ownCharacters.filter((c) => !joining.some((p) => p.id === c.id));
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
   /** The cards of the open page can have a height of their own. */
@@ -1471,7 +1514,7 @@ export function App() {
         open={drawerOpen}
         activeTab={activeTab}
         activeChatId={activeChatId}
-        characters={state.characters}
+        characters={ownCharacters}
         charactersById={charactersById}
         chats={recentChats}
         theme={theme}
@@ -1489,7 +1532,7 @@ export function App() {
           pages={pages}
           pageId={openPage.id}
           chats={state.chats}
-          characters={state.characters}
+          characters={everyone}
           gems={displayGems}
           gemPulseKey={gemPulseKey}
           behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
@@ -1516,7 +1559,7 @@ export function App() {
             activeTab={activeTab}
             gems={displayGems}
             gemPulseKey={gemPulseKey}
-            characters={state.characters}
+            characters={ownCharacters}
             charactersById={charactersById}
             chats={recentChats}
             media={state.media}
@@ -1531,6 +1574,9 @@ export function App() {
               setAddCharTarget('profile');
               setAddCharMode('form');
             }}
+            onEditCharacter={handleEditCharacter}
+            onTogglePinCharacter={handleTogglePinCharacter}
+            onRemoveCharacter={setRemoveCharId}
             onOpenLightbox={(item) => setLightboxItem(item)}
             onToggleSetting={(key) => {
               setState((prev) => ({
@@ -1597,7 +1643,7 @@ export function App() {
         open={!!quickChatCharId}
         behind={addCharMode !== 'closed'}
         initialCharacterId={quickChatCharId}
-        characters={state.characters}
+        characters={ownCharacters}
         currentSceneSummary={currentSceneSummary}
         silhouette={currentSilhouette}
         onClose={() => setQuickChatCharId(null)}
@@ -1626,11 +1672,7 @@ export function App() {
           setAddCharTarget('edit-chat');
           setAddCharMode('choose');
         }}
-        onEditCharacter={(id) => {
-          setEditCharId(id);
-          setAddCharTarget('edit-character');
-          setAddCharMode('form');
-        }}
+        onEditCharacter={handleEditCharacter}
         onRemoveCharacter={(id) => setEditCastIds((prev) => prev.filter((x) => x !== id))}
         onOpenPlace={(id, file) => openPlace('edit', id, file)}
         onChangePlaces={setEditPlaces}
@@ -1808,6 +1850,8 @@ export function App() {
         restartChat={restartChat}
         duplicateChat={duplicateChat}
         nameOf={nameOf}
+        removeCharacter={state.characters.find((c) => c.id === removeCharId) ?? null}
+        removeCharacterChats={state.chats.filter((c) => !!removeCharId && c.characterIds.includes(removeCharId)).length}
         removePage={pages.find((p) => p.id === removePageId) ?? null}
         removePageTo={otherPage(pages, removePageId)?.name}
         settingsModal={settingsModal}
@@ -1820,6 +1864,8 @@ export function App() {
         onConfirmRestartChat={handleRestartChat}
         onCloseDuplicateChat={() => setDuplicateChatId(null)}
         onConfirmDuplicateChat={handleDuplicateChat}
+        onCloseRemoveCharacter={() => setRemoveCharId(null)}
+        onConfirmRemoveCharacter={handleConfirmRemoveCharacter}
         onCloseRemovePage={() => setRemovePageId(null)}
         onConfirmRemovePage={handleRemovePage}
         onCloseSettingsModal={() => setSettingsModal(null)}

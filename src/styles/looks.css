@@ -221,10 +221,6 @@
   bottom: var(--in);
 }
 
-.app-shell[data-card] .tile:not(.create)::before {
-  inset: var(--in) var(--in) auto;
-}
-
 .app-shell[data-card] .tile-act {
   top: var(--in);
   right: var(--in);
