@@ -250,10 +250,10 @@ export function fillCss(fill: Fill | undefined, moves: boolean, speed = 100): st
   return upload ? `url("${pictureOf(upload, moves, speed / 100)}")` : null;
 }
 
-/** A part's colour with its cover laid over it, for picking a text colour. */
-export function coveredColor(part: LookPart, look: Look | undefined, color: string): string | null {
+/** The menu's colour with its cover laid over it, for picking a text colour. */
+export function menuSurface(look: Look | undefined, color: string): string | null {
   if (!look?.fill) return null;
-  return mix(toneOf(look.fill), color, levelOf(part, look, 'dim') / 100);
+  return mix(toneOf(look.fill), color, levelOf('menu', look, 'dim') / 100);
 }
 
 export interface Cover {

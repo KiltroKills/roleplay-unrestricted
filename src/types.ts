@@ -175,22 +175,12 @@ export interface Theme extends Partial<Record<LookPart, string>> {
   hiddenChat?: ChatBit[];
 }
 
-/** What the visitor changed on a page's Create tile. A missing key means the app's own. */
-export interface CreateLook {
-  text?: string;
-  /** Colour of the plus and the text. Missing while it follows what is behind them. */
-  ink?: string;
-  /** Its colour, gradient, image or video, kept as the background part of a theme. */
-  look?: Theme;
-}
-
 /** A page of tiles the visitor made, beside Home. */
 export interface HomePage {
   id: string;
   name: string;
   /** The background part of a theme. It is the page's own, so changing Home's leaves it alone. */
   background: Theme;
-  create?: CreateLook;
 }
 
 export interface AppSettings {
@@ -204,8 +194,8 @@ export interface AppState {
   characters: Character[];
   previousUploads: Character[];
   tiles: HomeTile[];
-  /** What Home itself is called and its Create tile. Its background is the app's. */
-  home?: { name?: string; create?: CreateLook };
+  /** What Home itself is called, once renamed. Its background is the app's. */
+  home?: { name?: string };
   /** The pages beside Home, in the order they were made. */
   pages?: HomePage[];
   chats: ChatThread[];

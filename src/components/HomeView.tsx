@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { CreateLook, HomePage, HomeTile } from '../types';
+import type { HomePage, HomeTile } from '../types';
 import { Backdrop } from './Covers';
-import { CreateTile } from './CreateTile';
 import { Icon } from './Icons';
 import { GemPill } from './GemPill';
 import { GridTile } from './GridTile';
@@ -107,11 +106,7 @@ interface HomeViewProps {
   layoutKey: string;
   /** Each change scrolls the grid back to the top. */
   scrollTopKey: number;
-  /** What the open page changed on its Create tile, and the colour the tile has without that. */
-  create?: CreateLook;
-  buttonColor: string;
   onOpenCreate: () => void;
-  onEditCreate: () => void;
   onOpenShop: () => void;
   onOpenTileChat: (chatId: string) => void;
   onEditChat: (chatId: string) => void;
@@ -136,10 +131,7 @@ export function HomeView({
   pushed,
   layoutKey,
   scrollTopKey,
-  create,
-  buttonColor,
   onOpenCreate,
-  onEditCreate,
   onOpenShop,
   onOpenTileChat,
   onEditChat,
@@ -456,7 +448,16 @@ export function HomeView({
             {...handlers}
           >
             {!q && startRow === 0 && (
-              <CreateTile create={create} base={buttonColor} onOpen={onOpenCreate} onEdit={onEditCreate} />
+              <div className="tile create">
+                <button
+                  type="button"
+                  className="tile-open"
+                  onClick={onOpenCreate}
+                >
+                  <Icon name="plus" />
+                  <span>Create</span>
+                </button>
+              </div>
             )}
 
             {mounted.map(({ tile, cell }, i) => (

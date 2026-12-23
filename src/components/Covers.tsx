@@ -47,23 +47,7 @@ export function backgroundCover(theme: Theme, moves: boolean): Cover | null {
 
 /** What the background is covered with, behind one page. */
 export function Backdrop({ place }: { place: Place | 'shell' }) {
-  const { theme, front } = useContext(LookContext);
-  return <BackgroundLayer theme={theme} className={cn('backdrop', place)} plays={front === place} />;
-}
-
-/** A theme's background as a layer of its own. Nothing while it is a plain colour. */
-export function BackgroundLayer({
-  theme,
-  className,
-  plays,
-  style,
-}: {
-  theme: Theme;
-  className: string;
-  plays: boolean;
-  style?: CSSProperties;
-}) {
-  const { moves } = useContext(LookContext);
+  const { theme, moves, front } = useContext(LookContext);
   const look = theme.looks?.background;
   const cover = backgroundCover(theme, moves);
   if (!cover) return null;
@@ -71,10 +55,10 @@ export function BackgroundLayer({
   const blur = levelOf('background', look, 'blur');
   const fit = optionOf('background', look, 'fit');
   return (
-    <div className={className} style={{ ...style, '--veil': `${dim}%` } as CSSProperties} aria-hidden="true">
+    <div className={cn('backdrop', place)} style={{ '--veil': `${dim}%` } as CSSProperties} aria-hidden="true">
       <div className="cover-box" style={blur > 0 ? { inset: blur * -2, filter: `blur(${blur}px)` } : undefined}>
         <div className="cover-art" data-fit={fit} style={{ backgroundImage: cover.css }} />
-        {cover.video && plays && (
+        {cover.video && front === place && (
           <LoopVideo className={cn('cover-video', fit === 'fit' && 'whole')} src={cover.video} speed={cover.speed} />
         )}
       </div>
