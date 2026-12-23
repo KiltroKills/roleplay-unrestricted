@@ -350,7 +350,6 @@ export function TabsView({
                       type="button"
                       role="switch"
                       aria-checked={!!defaultPersona}
-                      aria-describedby="ps-default-hint"
                       className="set-row"
                       data-own="default-persona"
                       onClick={onSwitchDefault}
@@ -364,12 +363,6 @@ export function TabsView({
                       <span className={cn('tg', !!defaultPersona && 'on')} aria-hidden="true" />
                     </button>
                   </div>
-                  <p className="cf-hint" id="ps-default-hint">
-                    {defaultPersona
-                      ? `You play as ${defaultPersona.name}. Each new chat asks, and you can pick someone else there.`
-                      : 'Turn it on to pick who you play as.'}{' '}
-                    {personas.length > 0 && `You have ${personas.length} of ${MAX_PERSONAS} personas.`}
-                  </p>
                 </div>
               )}
               <div className="pf-pane">
