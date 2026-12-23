@@ -1,6 +1,6 @@
 import type { ChatPlace, ChatThread, HomePage, Theme } from '../types';
 import { fillCss } from './looks';
-import { withoutOwn } from './own';
+import { chatPageLook, withoutOwn } from './own';
 import { wearPage } from './pages';
 import { cleanTheme, isSameTheme } from './theme';
 import { findUpload, removeUpload, uploadById } from './uploads';
@@ -75,9 +75,12 @@ export function placesFor(chat: ChatThread, drafts: PlaceDraft[]): Pick<ChatThre
   return placesOf(drafts, goesAlong ? starred : draftIdAt(chat));
 }
 
-/** Opens the backgrounds of a chat at the one that shows. */
-export function editPlacesOf(chat: ChatThread): PlacesEdit {
-  const places = draftsOf(chat);
+/**
+ * Opens the backgrounds of a chat at the one that shows. A chat without any opens with
+ * what it shows instead, which becomes its own once something about it is changed.
+ */
+export function editPlacesOf(chat: ChatThread, shown: Theme, page: HomePage): PlacesEdit {
+  const places = chat.places ? draftsOf(chat) : [withBackground({ id: draftId(0), name: '' }, shown, page)];
   const at = draftIdAt(chat);
   return { chatId: chat.id, places, start: places, at, startAt: at, hasBegun: hasBegun(chat) };
 }
@@ -122,6 +125,19 @@ export function wearPlace(shared: Theme, { color, look }: ChatPlace, page: HomeP
   // The background all chats have gives way to the one this chat has.
   return wearPage(withoutOwn(shared, 'chat-page'), {
     background: { background: color ?? page.background.background, looks: { background: own } },
+  });
+}
+
+/** The look as a chat without backgrounds of its own shows it: with the background all chats have, if there is one. */
+export function shownInChat(worn: Theme): Theme {
+  const { color, fill, dim, blur, speed } = chatPageLook(worn) ?? {};
+  if (!color && !fill) return worn;
+  const own = fill && fill !== 'none' ? { fill, levels: { dim, blur, speed } } : undefined;
+  return cleanTheme({
+    ...worn,
+    background: color ?? worn.background,
+    backgroundImage: undefined,
+    looks: { ...worn.looks, background: own },
   });
 }
 

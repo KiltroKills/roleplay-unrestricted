@@ -26,7 +26,7 @@ import { useFileDrop } from '../lib/fileDrop';
 import { moreGems } from '../lib/format';
 import { nextId } from '../lib/id';
 import { countOwn, withRowsLast } from '../lib/own';
-import type { Part, PickPage } from '../lib/parts';
+import type { PickPage } from '../lib/parts';
 import { readPixels } from '../lib/photo';
 import { colorsFromPixels } from '../lib/pictureColors';
 import {
@@ -76,8 +76,6 @@ interface CustomizeSheetProps {
   /** Something on the page is being picked, so the dialog is out of the way. */
   isPicking: boolean;
   onPicking: (isPicking: boolean) => void;
-  /** What picking starts at, when it was asked for by a right click. */
-  picksFirst?: Part;
   /** What is in view to pick from, and what there is none of. */
   page: PickPage;
   missingPages: PickPage[];
@@ -198,7 +196,6 @@ export function CustomizeSheet({
   onCompare,
   isPicking,
   onPicking,
-  picksFirst,
   page,
   missingPages,
   onGo,
@@ -917,7 +914,6 @@ export function CustomizeSheet({
         <PickLayer
           page={page}
           missing={missingPages}
-          startsAt={picksFirst}
           isAway={isGenerating}
           onGo={onGo}
           onCancel={() => onPicking(false)}

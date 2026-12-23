@@ -66,6 +66,7 @@ import {
   placeNamedIn,
   placeOf,
   placesOf,
+  shownInChat,
   wearPlace,
   withBackground,
   withPlaces,
@@ -85,9 +86,9 @@ import {
   themeStyle,
   type Arrangement,
 } from './lib/theme';
-import { chatPageLook, usesUpload } from './lib/own';
+import { usesUpload } from './lib/own';
 import { ownCss } from './lib/ownStyles';
-import { isWindow, partById, type Part, type PickPage } from './lib/parts';
+import { isWindow, type PickPage } from './lib/parts';
 import { themeCss } from './lib/partStyles';
 import {
   addClip,
@@ -121,6 +122,16 @@ import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
 
 const OWN_LOOK: Theme = {};
+
+/** Puts one of the visitor's uploads behind everything. The background only names it. */
+const wearUpload =
+  ({ id, kind, tone }: Upload) =>
+  (from: Theme): Theme =>
+    cleanTheme({
+      ...from,
+      backgroundImage: undefined,
+      looks: { ...from.looks, background: { ...from.looks?.background, fill: { kind, id, tone } } },
+    });
 
 const NOBODY = 'Nobody is in this chat. Add a character in Edit Chat to get a reply.';
 const NOT_KEPT = 'This browser has no room to keep it. It lasts until you close the page.';
@@ -207,8 +218,6 @@ export function App() {
   const [isBackgroundOnly, setIsBackgroundOnly] = useState(false);
   /** Something on the page is being picked for Customize. */
   const [isPicking, setIsPicking] = useState(false);
-  /** What picking starts at, when a right click asked for it. */
-  const [picksFirst, setPicksFirst] = useState<Part | undefined>();
   /** The saved look is on show for a moment, to compare the unsaved one with. */
   const [isComparing, setIsComparing] = useState(false);
   /** The page the draft was opened on. Picking can turn to a chat on another page, and its background must not go with it. */
@@ -905,6 +914,17 @@ export function App() {
   const dressIn = (places: PlaceDraft[], id: string, update: (now: Theme) => Theme) =>
     places.map((p) => (p.id === id ? dressPlace(p, update) : p));
 
+  /** For a chat without any too, so a right click in a chat never changes its page. */
+  const handleOpenChatPlaces = async (chat: ChatThread) => {
+    let shown = shownInChat(worn);
+    // A picture that was generated for a page is in its look itself. A chat keeps one as a file.
+    if (!chat.places && shown.backgroundImage) {
+      const { upload } = await addPlacePhoto(shown.backgroundImage);
+      shown = wearUpload(upload)(shown);
+    }
+    setPlacesEdit(editPlacesOf(chat, shown, openPage));
+  };
+
   const handleOpenChatPlace = (id?: string, file?: File) => {
     const added = id ? undefined : dressPlace({ id: nextId(), name: '' }, (now) => now);
     setPlacesEdit(
@@ -925,8 +945,8 @@ export function App() {
 
   const handleSaveChatPlaces = async () => {
     if (!placesEdit) return;
-    const { chatId, places, at } = placesEdit;
-    const before = stateRef.current.chats.find((c) => c.id === chatId)?.places;
+    const { chatId, places, start, at } = placesEdit;
+    const before = stateRef.current.chats.find((c) => c.id === chatId)?.places ?? start;
     forgetFiles(before, await keepChatPlaces(chatId, places, at));
     setPlacesEdit(null);
     showBanner('Backgrounds saved.');
@@ -1024,12 +1044,13 @@ export function App() {
   };
   const handlePicking = useCallback((next: boolean) => {
     setIsPicking(next);
-    setPicksFirst(undefined);
     setIsComparing(false);
     closeWindows();
   }, [closeWindows]);
 
   const handleDiscardTheme = useCallback(() => {
+    // What a chat without backgrounds started from is no chat's file unless it was saved.
+    forgetFiles(placesEdit?.start, stateRef.current.chats);
     setIsPicking(false);
     setIsLeavingTheme(false);
     setThemeDraft(null);
@@ -1037,7 +1058,7 @@ export function App() {
     setPlaceEdit(null);
     setPlacesEdit(null);
     setWaitingChat(null);
-  }, []);
+  }, [placesEdit]);
 
   /** Cancel, a click outside and Escape all come here, so none loses changes. */
   const handleCancelTheme = useCallback(() => {
@@ -1113,15 +1134,7 @@ export function App() {
     keepOn(openPage.id);
   };
 
-  // A video is one of the visitor's uploads, and the background only names it.
-  const handleGeneratedUpload = ({ id, kind, tone }: Upload) =>
-    keepGenerated((from) =>
-      cleanTheme({
-        ...from,
-        backgroundImage: undefined,
-        looks: { ...from.looks, background: { ...from.looks?.background, fill: { kind, id, tone } } },
-      }),
-    );
+  const handleGeneratedUpload = (upload: Upload) => keepGenerated(wearUpload(upload));
 
   const handleGeneratedImage = async (backgroundImage: string) => {
     if (!placeEdit && !placesEdit) {
@@ -1145,16 +1158,8 @@ export function App() {
   const handleContextMenu = (e: React.MouseEvent) => {
     if (!(e.target instanceof Element) || !e.target.matches(BARE_BACKGROUND)) return;
     e.preventDefault();
-    // Also when the picture of the one it is at is gone, so another can be picked.
-    if (activeChat?.places) {
-      setPlacesEdit(editPlacesOf(activeChat));
-      return;
-    }
-    // With a background for all chats, that is what shows here, not the page's.
-    if (activeChat && chatPageLook(worn)) {
-      handleOpenCustomize();
-      setPicksFirst(partById('chat-page'));
-      setIsPicking(true);
+    if (activeChat) {
+      void handleOpenChatPlaces(activeChat);
       return;
     }
     setIsBackgroundOnly(true);
@@ -1803,7 +1808,6 @@ export function App() {
         onCompare={setIsComparing}
         isPicking={isPicking}
         onPicking={handlePicking}
-        picksFirst={picksFirst}
         page={
           createOpen
             ? 'new-chat'

@@ -38,8 +38,6 @@ interface PickLayerProps extends PanelProps {
   page: PickPage;
   /** Without these: a chat while there is none, or the menu while it is always in view. */
   missing: PickPage[];
-  /** The part that is open from the start, when it was asked for by a right click. */
-  startsAt?: Part;
   /** Generate is open, and takes its place for that long. */
   isAway: boolean;
   onGo: (page: PickPage) => void;
@@ -123,10 +121,10 @@ const isDocked = () => window.matchMedia('(min-width: 1100px) and (min-height: 5
  * Lies over the app under Customize. Whatever is pointed at says its name, and
  * a click opens its own options in the panel, with the page still in view.
  */
-export function PickLayer({ page, missing, startsAt, isAway, onGo, onCancel, ...panel }: PickLayerProps) {
+export function PickLayer({ page, missing, isAway, onGo, onCancel, ...panel }: PickLayerProps) {
   const { theme, moves } = useContext(LookContext);
   const [spot, setSpot] = useState<{ name: string; box: Box } | null>(null);
-  const [picked, setPicked] = useState<Picked | null>(startsAt ? fromList(startsAt) : null);
+  const [picked, setPicked] = useState<Picked | null>(null);
   const [pointedScope, setPointedScope] = useState<Scope | null>(null);
   /** The panel is at the top, since the part it is about cannot leave the bottom of the screen. */
   const [isRaised, setIsRaised] = useState(false);
