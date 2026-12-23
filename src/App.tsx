@@ -35,6 +35,7 @@ import {
   arrangePages,
   arrangeTiles,
   draftPage,
+  forgetChatPicks,
   isPageChanged,
   isSameBackground,
   otherPage,
@@ -1198,6 +1199,7 @@ export function App() {
         const edited = withUnsavedEdit(prev, chatId);
         return {
           ...edited,
+          ...forgetChatPicks(prev, prev.chats.find((c) => c.id === chatId) ?? targetChat, false),
           chats: edited.chats.map((c) =>
             c.id === chatId
               ? {
@@ -1270,6 +1272,7 @@ export function App() {
       const targetChat = stateRef.current.chats.find((c) => c.id === chatId);
       setState((prev) => ({
         ...prev,
+        ...(targetChat && forgetChatPicks(prev, targetChat, true)),
         chats: prev.chats.filter((c) => c.id !== chatId),
         tiles: targetChat?.homeTileId
           ? prev.tiles.filter((t) => t.id !== targetChat.homeTileId)

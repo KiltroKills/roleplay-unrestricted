@@ -8,6 +8,7 @@ import { OwnControls, Section } from './OwnControls';
 import { cn } from '../lib/cn';
 import { NOT_LIVE, readLive, type Live } from '../lib/live';
 import {
+  canBeTall,
   canHide,
   countOwn,
   lookOfScope,
@@ -339,6 +340,7 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
               shown={state === 'normal' ? look : { ...plain, ...look }}
               live={live}
               isNormal={state === 'normal'}
+              canBeTall={canBeTall(part, scope)}
               words={piece.says && (one || !part.one) ? words : undefined}
               says={singleLook.says}
               iconName={piece.swaps && (one || !part.one) ? iconName : undefined}

@@ -1,6 +1,6 @@
-import type { AppState, HomePage, HomeTile, Theme } from '../types';
+import type { AppState, ChatThread, HomePage, HomeTile, Theme } from '../types';
 import { FIRST_PAGE } from '../data/seed';
-import { chatPageLook, withoutPagePicks } from './own';
+import { chatPageLook, withoutPicksFor, type Scope } from './own';
 import { cleanTheme, isSameTheme, resolveColors } from './theme';
 
 /** Longest name a page takes. */
@@ -100,13 +100,26 @@ export function savePage(state: AppState, draft: PageDraft): AppState {
   };
 }
 
+/** The look in use and the ones that were kept, without what was picked for these alone. */
+export const forgetPicks = ({ theme, savedLooks }: AppState, scopes: Scope[]): Pick<AppState, 'theme' | 'savedLooks'> => ({
+  theme: theme && withoutPicksFor(theme, scopes),
+  savedLooks: savedLooks?.map((l) => ({ ...l, look: withoutPicksFor(l.look, scopes) })),
+});
+
+/** The same for the messages of a chat, and for its tile and its rows in the lists once it is gone itself. */
+export const forgetChatPicks = (state: AppState, chat: ChatThread, isGone: boolean) =>
+  forgetPicks(
+    state,
+    [...(isGone ? [chat.id, chat.homeTileId ?? ''] : []), ...chat.messages.map((m) => m.id)].map((id) => `one:${id}` as const),
+  );
+
 /** Its tiles go to another page, or wait for one, so no chat is lost with it. */
 export function removePage(state: AppState, pageId: string): AppState {
   const next = otherPage(state.pages, pageId);
   return {
     ...state,
     openPageId: next?.id,
-    theme: state.theme && withoutPagePicks(state.theme, pageId),
+    ...forgetPicks(state, [`page:${pageId}`]),
     pages: state.pages.filter((p) => p.id !== pageId),
     tiles: next ? state.tiles.map((t) => (t.pageId === pageId ? { ...t, pageId: next.id } : t)) : state.tiles,
   };
