@@ -53,7 +53,7 @@ type NumberOption = {
   [K in keyof OwnLook]-?: NonNullable<OwnLook[K]> extends number ? K : never;
 }[keyof OwnLook];
 
-export const OWN_RANGE: Record<Exclude<NumberOption, 'order'>, { min: number; max: number; start: number }> = {
+export const OWN_RANGE: Record<NumberOption, { min: number; max: number; start: number }> = {
   clear: { min: 0, max: 100, start: 0 },
   blur: { min: 0, max: 30, start: 0 },
   dim: { min: 0, max: 100, start: 0 },
@@ -89,13 +89,12 @@ const CHOICES: { [K in keyof OwnLook]?: readonly NonNullable<OwnLook[K]>[] } = {
   effect: ['shadow', 'outline', 'glow', 'raised', 'pressed'],
   shape: ['round', 'soft', 'square'],
   hide: [true],
-  order: [-1],
 };
 
 const FILL = ['fill', 'color', 'clear', 'blur', 'dim', 'zoom', 'up', 'speed'] as const;
 /** Every option of a kind, in the order they are kept in. */
 const TAKES: Record<PieceKind, readonly (keyof OwnLook)[]> = {
-  box: [...FILL, 'edge', 'edgeWidth', 'edgeColor', 'corners', 'height', 'side', 'around', 'frame', 'tall', 'align', 'move', 'hide', 'order'],
+  box: [...FILL, 'edge', 'edgeWidth', 'edgeColor', 'corners', 'height', 'side', 'around', 'frame', 'tall', 'align', 'move', 'hide'],
   words: ['says', 'fill', 'color', 'zoom', 'up', 'speed', 'font', 'size', 'weight', 'spacing', 'form', 'effect', 'strength', 'hide'],
   icon: ['icon', 'color', 'size', 'line', 'shine', 'hide'],
   picture: ['shape', 'size', 'ring', 'ringColor', 'light', 'contrast', 'vivid', 'warm', 'blur', 'zoom', 'up', 'hide'],
@@ -203,13 +202,13 @@ export function moveScope(theme: Theme, part: string, from: Scope, to: Scope): T
   return { ...theme, own };
 }
 
-/** Puts a copied look on a part. Pieces it does not have, its words, its icon and its place are left alone. */
+/** Puts a copied look on a part. Pieces it does not have, its words and its icon are left alone. */
 export function pasteLook(theme: Theme, part: Part, scope: Scope, copied: Record<string, OwnLook>): Theme {
   const own: Own = { ...theme.own };
   for (const [rest, look] of Object.entries(copied)) {
     const key = startOf(part.id, scope) + rest;
     if (!readOwnKey(key)) continue;
-    const { says, icon, order, hide, ...worn } = look;
+    const { says, icon, hide, ...worn } = look;
     own[key] = { ...own[key], ...worn };
   }
   return { ...theme, own };

@@ -16,6 +16,7 @@ import { ChatFaces, Portrait } from './Portrait';
 import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
+import { splitByDay } from '../lib/chats';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPartHidden } from '../lib/own';
@@ -81,7 +82,9 @@ export function TabsView({
 
   const now = useNow();
   const q = chatQuery.trim().toLowerCase();
-  const filteredChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
+  // In the order of the menu, where the ones from today come first.
+  const { today, earlier } = splitByDay(chats, now);
+  const filteredChats = [...today, ...earlier].filter((c) => !q || chatMatches(c, characters, q));
 
   if (activeTab === 'chat') {
     return (

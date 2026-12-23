@@ -1,5 +1,6 @@
 import type { Character, ChatMessage, ChatThread } from '../types';
 import { formatPreview, formatTileLabel, sceneTitle } from './format';
+import { isSameDay } from './time';
 
 /**
  * A chat with nothing left in progress, to save or copy: a reply still being
@@ -32,4 +33,10 @@ export function withTime(chat: ChatThread, characters: Character[]): ChatThread 
     updatedAt: Math.max(0, ...stamps.map(Number)),
     title: wasCut ? sceneTitle(chat.scene) || formatTileLabel(names) : chat.title,
   };
+}
+
+/** Today's chats and the ones before, each in the order they came in. */
+export function splitByDay(chats: ChatThread[], now: number): { today: ChatThread[]; earlier: ChatThread[] } {
+  const isToday = (chat: ChatThread) => isSameDay(chat.updatedAt, now);
+  return { today: chats.filter(isToday), earlier: chats.filter((chat) => !isToday(chat)) };
 }

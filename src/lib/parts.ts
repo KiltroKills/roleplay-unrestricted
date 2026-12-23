@@ -121,7 +121,7 @@ export const PLACES = ['Menu', 'Home', 'A chat', 'Other pages', 'Phone', 'Window
 
 export const PARTS: Part[] = [
   menu('menu', 'Menu', '.sidebar', [], { row: 'menu', stays: true }),
-  menu('logo', 'Logo', '.sidebar .wordmark-btn', [words('Words', '.wordmark', { says: true }), box('Box')], { only: 'desktop' }),
+  menu('logo', 'Logo', '.sidebar .wordmark-btn', [words('Words', '.wordmark', { says: true }), box('Box')], { moves: true, only: 'desktop' }),
   menu('create', 'Create button', '.sb-create', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
     likes: [LIKES.menuButtons, LIKES.buttons],
     isPressed: true,

@@ -1733,8 +1733,117 @@ svg.gem {
   transition-delay: 0s, 0s;
 }
 
-.sb-top {
+.sidebar:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The logo and the buttons at the top, each to itself, so they can be dragged apart. */
+.sb-part {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.sb-part.off {
   display: none;
+}
+
+/* The characters, or the chats, with their titles. */
+.sb-list {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.sb-list + :not(.sb-list, .sb-keep) {
+  margin-top: 12px;
+}
+
+.dr-row + .dr-search {
+  margin-top: 6px;
+}
+
+.sidebar [data-list] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sidebar .dr-search-input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sidebar[data-dragging],
+.sidebar[data-dragging] :is(button, input) {
+  cursor: grabbing;
+}
+
+.sidebar[data-dragging] [data-list]:not([data-held]) {
+  transition: translate 160ms var(--ease-standard);
+}
+
+.sidebar[data-dragging] [data-held] {
+  z-index: 3;
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--surface), var(--text) 12%);
+  filter: drop-shadow(0 8px 11px rgba(0, 0, 0, 0.45));
+  transition: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar .dr-label {
+    cursor: grab;
+  }
+}
+
+/* Save and Reset, once something was dragged. */
+.sidebar.arranged {
+  padding-bottom: 0;
+}
+
+.sb-keep {
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  margin: auto -10px 0;
+  padding: 12px 10px max(12px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--drawer-bg, var(--bg));
+  animation: sb-keep-in 200ms var(--ease-emphasized-decelerate);
+}
+
+@keyframes sb-keep-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+.sb-keep .btn-primary,
+.sb-reset {
+  flex: 1 1 0;
+  width: auto;
+  height: max(40px, var(--target));
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+}
+
+.sb-reset {
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.sb-reset:hover {
+  background: var(--fill);
+}
+
+.sb-reset:active {
+  background: var(--fill-hover);
 }
 
 .sb-nav-desk {
@@ -5694,14 +5803,33 @@ svg.gem {
     pointer-events: none;
   }
 
-  .sb-top {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+  .sb-part {
     margin-bottom: 12px;
   }
 
-  .sb-top .wordmark {
+  .sb-part[data-id="logo"] {
+    margin-bottom: 14px;
+  }
+
+  .sb-part:not([data-id="logo"]):has(+ .sb-part:not([data-id="logo"], .off)) {
+    margin-bottom: 8px;
+  }
+
+  .dr-search + :is(.sb-part, .sb-nav-desk) {
+    margin-top: 10px;
+  }
+
+  .sidebar.arranged::after {
+    content: none;
+  }
+
+  .sb-keep {
+    margin-inline: -12px;
+    padding: 12px;
+    background: var(--sidebar-bg);
+  }
+
+  .sidebar .wordmark {
     font-size: calc(21px * var(--text-scale));
     line-height: calc(26px * var(--text-scale));
     padding: 4px 6px 0;
@@ -5725,12 +5853,6 @@ svg.gem {
 
   .sb-create:hover {
     opacity: 0.9;
-  }
-
-  .sb-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
   }
 
   .sb-create svg.i {
@@ -5772,10 +5894,6 @@ svg.gem {
     display: flex;
     flex-direction: column;
     margin-bottom: 10px;
-  }
-
-  .sb-nav-desk.below {
-    margin-top: 10px;
   }
 
   .sb-nav-desk .dr-row {
@@ -6363,6 +6481,11 @@ svg.gem {
     transition-property: opacity, visibility;
   }
 
+  .sb-keep {
+    animation: none;
+  }
+
+  .sidebar[data-dragging] [data-list]:not([data-held]),
   .cz-items.dragging .cz-item:not(.held),
   .home-pages.dragging .pg,
   .home-scroll.dragging .home-grid .tile,

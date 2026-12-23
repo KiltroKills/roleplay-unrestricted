@@ -3,7 +3,7 @@ import type { SavedLook, Theme } from '../types';
 import { Icon } from './Icons';
 import { READY_LOOKS } from '../data/looks';
 import { cn } from '../lib/cn';
-import { isSameTheme, resolveColors, START_SIZE } from '../lib/theme';
+import { isSameTheme, resolveColors, START_SIZE, withoutLists } from '../lib/theme';
 
 /** Longest name a look takes. */
 const NAME_LIMIT = 20;
@@ -17,7 +17,8 @@ interface LooksStripProps {
 }
 
 /** Whole looks to change between, and the button that keeps the one on show. */
-export function LooksStrip({ draft, looks, onWear, onChangeLooks }: LooksStripProps) {
+export function LooksStrip({ draft: whole, looks, onWear, onChangeLooks }: LooksStripProps) {
+  const draft = withoutLists(whole);
   /** The one that was put on or kept last. */
   const [lastId, setLastId] = useState<string | null>(null);
   const all = [...READY_LOOKS, ...looks];
