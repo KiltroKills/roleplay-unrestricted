@@ -5,6 +5,9 @@ import './styles/fonts.css';
 import './styles/app.css';
 import './styles/looks.css';
 import { App } from './App';
+import { moveToLatestVersion } from './lib/latestVersion';
+
+void moveToLatestVersion();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

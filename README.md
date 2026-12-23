@@ -33,6 +33,7 @@ Opens on [http://localhost:3000](http://localhost:3000) (responsive across mobil
 - New character has a Character tab (name, tagline, description, voice, tags) and a Greeting tab. Each new chat opens with the character's next greeting, and tags are found by every search box
 - AI Greeting for New Chats is front end only: it takes turns through opening lines kept in `src/data/seed.ts`
 - Voices are read out by the browser's own speech (`src/lib/voice.ts`), so they sound a little different on each device. A character with a voice gets a speaker button beside each message
+- Right after a deploy a browser can still open its own copy of the page, which GitHub Pages lets it keep for ten minutes. `src/lib/latestVersion.ts` asks the site as the app starts and loads the page again when a newer version is out, unless the visitor has already clicked or typed. A tab that was open before the deploy needs one reload
 - Append `?reset=1` to reset local demo state stored in `localStorage`
 
 ## Walkthrough demo sources
