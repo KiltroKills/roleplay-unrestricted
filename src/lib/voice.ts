@@ -1,82 +1,108 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseNarration } from './format';
+import { CAN_SPEAK, speak, type Listener } from './speech';
+import { VOICES, type CharacterVoice } from '../data/voices';
 
-export interface CharacterVoice {
-  id: string;
-  name: string;
-  note: string;
-  pitch: number;
-  rate: number;
-  /** Device voices to look for, best first. Any English one stands in. */
-  prefer: string[];
-}
+export { CAN_SPEAK, VOICES, type CharacterVoice };
 
-export const VOICES: CharacterVoice[] = [
-  { id: 'ember', name: 'Ember', note: 'Woman, warm and relaxed', pitch: 1, rate: 0.96, prefer: ['Samantha', 'Zira', 'Jenny'] },
-  { id: 'sable', name: 'Sable', note: 'Woman, low and slow', pitch: 0.75, rate: 0.88, prefer: ['Karen', 'Zira', 'Samantha'] },
-  { id: 'wren', name: 'Wren', note: 'Woman, bright and quick', pitch: 1.15, rate: 1.1, prefer: ['Tessa', 'Aria', 'Samantha'] },
-  { id: 'isolde', name: 'Isolde', note: 'Woman, soft and formal', pitch: 1, rate: 0.92, prefer: ['Moira', 'Hazel', 'Karen'] },
-  { id: 'atlas', name: 'Atlas', note: 'Man, deep and steady', pitch: 0.75, rate: 0.94, prefer: ['Daniel', 'David', 'Guy'] },
-  { id: 'dorian', name: 'Dorian', note: 'Man, calm and formal', pitch: 1, rate: 0.95, prefer: ['Daniel', 'George', 'Mark'] },
-  { id: 'flint', name: 'Flint', note: 'Man, gruff and slow', pitch: 0.6, rate: 0.84, prefer: ['Ralph', 'Rocko', 'Fred', 'David'] },
-  { id: 'jasper', name: 'Jasper', note: 'Man, light and quick', pitch: 1.1, rate: 1.1, prefer: ['Rishi', 'Reed', 'Mark', 'Daniel'] },
-];
+export const CAN_PREVIEW = typeof Audio !== 'undefined';
 
 export function findVoice(id: string | undefined): CharacterVoice | undefined {
   return VOICES.find((v) => v.id === id);
 }
 
-const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-// Browsers load the list on the first ask, so ask before it is needed.
-synth?.getVoices();
-
-export const CAN_SPEAK = !!synth;
-
-/** Prefers voices that run on the device, so chat text is not sent anywhere. */
-function pickDeviceVoice(voice: CharacterVoice): SpeechSynthesisVoice | null {
-  const english = (synth?.getVoices() ?? []).filter((v) => v.lang.toLowerCase().startsWith('en'));
-  const local = english.filter((v) => v.localService);
-  const pool = local.length > 0 ? local : english;
-  for (const name of voice.prefer) {
-    const match = pool.find((v) => v.name.includes(name));
-    if (match) return match;
-  }
-  return pool[0] ?? null;
+/**
+ * The voice to offer first for what is known of a character. Random for now:
+ * the same details keep the same pick, and other details get another one.
+ * Leaves out the fantasy voices, which suit few characters.
+ */
+export function suggestVoice(about: string): CharacterVoice {
+  let hash = 2166136261;
+  for (const letter of about) hash = Math.imul(hash ^ letter.codePointAt(0)!, 16777619);
+  // The last bits alone barely change from one letter to the next.
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
+  const fitting = VOICES.filter((v) => v.group !== 'fantasy');
+  return fitting[((hash ^ (hash >>> 13)) >>> 0) % fitting.length];
 }
 
 /** What is said aloud: the spoken parts, or the narration when nothing is said. */
 function spokenText(text: string): string {
   const parts = parseNarration(text);
   const said = parts.filter((p) => !p.italic).map((p) => p.text).join(' ').trim();
-  return said || parts.map((p) => p.text).join(' ');
+  return said || parts.map((p) => p.text).join(' ').trim();
 }
 
-/** Plays one line at a time. `playing` is the key of the line being heard. */
+/** Plays the recorded sample of a voice, so choosing one downloads next to nothing. */
+function playSample(voice: CharacterVoice, { onSound, onEnd }: Listener): () => void {
+  const audio = new Audio(`${import.meta.env.BASE_URL}assets/voices/${voice.id}.mp3`);
+  audio.onplaying = onSound;
+  audio.onended = onEnd;
+  audio.onerror = onEnd;
+  audio.play().catch(onEnd);
+  return () => audio.pause();
+}
+
+/** Ends whatever is heard, anywhere in the app. */
+let silence: (() => void) | undefined;
+
+interface Line {
+  key: string;
+  isLoading: boolean;
+  /** How far the one-time download is, while the line waits for it. */
+  download?: { percent: number; megabytes: number };
+}
+
+/** Plays one line at a time. `heard` is the key of the line that is on. */
 export function useVoice() {
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [line, setLine] = useState<Line | null>(null);
+  const endRef = useRef<(() => void) | undefined>(undefined);
 
-  const stop = useCallback(() => {
-    synth?.cancel();
-    setPlaying(null);
+  const start = useCallback((key: string, begin: (listener: Listener) => () => void) => {
+    silence?.();
+    let isOver = false;
+    let cancel: (() => void) | undefined;
+    const update = (patch: Partial<Line>) => {
+      if (!isOver) setLine((now) => now && { ...now, ...patch });
+    };
+    const end = () => {
+      if (isOver) return;
+      isOver = true;
+      if (silence === end) silence = undefined;
+      cancel?.();
+      setLine(null);
+    };
+    silence = end;
+    endRef.current = end;
+    setLine({ key, isLoading: true });
+    cancel = begin({
+      onDownload: (loaded, total) =>
+        update({
+          download: { percent: Math.floor((loaded / total) * 100), megabytes: Math.round(total / 1e6) },
+        }),
+      onSound: () => update({ isLoading: false, download: undefined }),
+      onEnd: end,
+    });
   }, []);
 
-  const play = useCallback((key: string, voice: CharacterVoice, text: string) => {
-    if (!synth) return;
-    synth.cancel();
-    const line = new SpeechSynthesisUtterance(spokenText(text));
-    const deviceVoice = pickDeviceVoice(voice);
-    if (deviceVoice) line.voice = deviceVoice;
-    line.lang = deviceVoice?.lang ?? 'en-US';
-    line.pitch = voice.pitch;
-    line.rate = voice.rate;
-    const done = () => setPlaying((now) => (now === key ? null : now));
-    line.onend = done;
-    line.onerror = done;
-    setPlaying(key);
-    synth.speak(line);
-  }, []);
+  const preview = useCallback(
+    (voice: CharacterVoice) => start(voice.id, (listener) => playSample(voice, listener)),
+    [start],
+  );
+  const say = useCallback(
+    (key: string, voice: CharacterVoice, text: string) =>
+      start(key, (listener) => speak(voice, spokenText(text), listener)),
+    [start],
+  );
+  const stop = useCallback(() => endRef.current?.(), []);
 
   useEffect(() => stop, [stop]);
 
-  return { playing, play, stop };
+  return {
+    heard: line?.key ?? null,
+    isLoading: line?.isLoading ?? false,
+    download: line?.download,
+    preview,
+    say,
+    stop,
+  };
 }

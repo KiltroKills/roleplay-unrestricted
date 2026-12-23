@@ -25,7 +25,7 @@ export interface Character {
   greetings?: string[];
   /** Open each chat with a newly written line instead of a saved greeting. */
   aiGreeting?: boolean;
-  /** One of VOICES in lib/voice.ts. */
+  /** One of VOICES in data/voices.ts. */
   voiceId?: string;
   tags?: string[];
   isUserCreated?: boolean;

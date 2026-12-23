@@ -241,7 +241,7 @@ export function ChatView({
 }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [mediaMenuOpen, setMediaMenuOpen] = useState(false);
-  const { playing, play, stop } = useVoice();
+  const { heard, isLoading, download, say, stop } = useVoice();
   const msgsRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -394,19 +394,27 @@ export function ChatView({
                         <FormattedText text={msg.text || ''} />
                       </div>
                     )}
+                    {heard === msg.id && download && (
+                      <p className="m-wait">
+                        One-time voice download: {download.percent}% of {download.megabytes} MB
+                      </p>
+                    )}
                   </div>
                   {voice && spoken && (
                     <button
                       type="button"
                       className="m-say"
                       aria-label={
-                        playing === msg.id ? 'Stop reading' : `Hear this in ${ch?.name}'s voice`
+                        heard === msg.id ? 'Stop reading' : `Hear this in ${ch?.name}'s voice`
                       }
-                      onClick={() =>
-                        playing === msg.id ? stop() : play(msg.id, voice, spoken)
-                      }
+                      aria-busy={heard === msg.id && isLoading}
+                      onClick={() => (heard === msg.id ? stop() : say(msg.id, voice, spoken))}
                     >
-                      <Icon name={playing === msg.id ? 'stop' : 'vol'} />
+                      {heard === msg.id && isLoading ? (
+                        <span className="spin lt" />
+                      ) : (
+                        <Icon name={heard === msg.id ? 'stop' : 'vol'} />
+                      )}
                     </button>
                   )}
                 </div>

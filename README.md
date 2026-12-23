@@ -29,7 +29,9 @@ Opens on [http://localhost:3000](http://localhost:3000) (responsive across mobil
 - Generate is front end only: no image model is called. The first reference photo stands in for the result, or a drawing when there is none: a silhouette for a character, soft light in the named colours for a background (`src/lib/photo.ts`). Generate under Video makes a real 6 second clip in the browser (`src/lib/clip.ts`): a slow camera move over the reference photo, or drifting light in the named colours. It costs 150 gems, is kept with the uploads, and takes as long to make as it lasts
 - New character has a Character tab (name, tagline, description, voice, tags) and a Greeting tab. Each new chat opens with the character's next greeting, and tags are found by every search box
 - AI Greeting for New Chats is front end only: it takes turns through opening lines kept in `src/data/seed.ts`
-- Voices are read out by the browser's own speech (`src/lib/voice.ts`), so they sound a little different on each device. A character with a voice gets a speaker button beside each message
+- Characters speak with 32 voices (`src/data/voices.ts`): women, men and fantasy ones. The [Phonon](https://huggingface.co/gradium/phonon-31m-en) model makes the speech in the visitor's browser (`src/lib/speech.ts`), so it is free, needs no key or server, and no chat text leaves the device. A character with a voice gets a speaker button beside each message. The first message played downloads the model from Hugging Face (65 MB, then kept by the browser); where it cannot load, the device's own voice reads instead
+- The voice list plays short recordings from `public/assets/voices`, so choosing a voice does not need the model. `node scripts/build-voice-samples.mjs` records them again after a change (needs `uv` and `ffmpeg`)
+- Suggested, at the top of the voice list, is a random pick for now: `suggestVoice` in `src/lib/voice.ts` gets everything the form says about the character, and the same details keep the same voice
 - Append `?reset=1` to reset local demo state stored in `localStorage`
 
 ## Walkthrough demo sources
