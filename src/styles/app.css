@@ -983,6 +983,21 @@ svg.gem {
   grid-column: 1 / -1;
 }
 
+/* Rows of two, then rows of three: 2+3, 2+2+2, 2+2+3 and 2+3+3. */
+.tile-col:is(.n5, .n6, .n7, .n8) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.tile-col:is(.n5, .n6, .n7, .n8) img {
+  grid-column: span 3;
+}
+
+.tile-col:is(.n5, .n8) img:nth-child(n + 3),
+.tile-col.n7 img:nth-child(n + 5) {
+  grid-column: span 2;
+}
+
 .tile-col img {
   width: 100%;
   height: 100%;
@@ -3495,6 +3510,11 @@ svg.gem {
 
 .qs-card.sel {
   opacity: 1;
+}
+
+.qs-card:disabled {
+  opacity: 0.2;
+  cursor: default;
 }
 
 .qs-card img {

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { HomeTile } from '../types';
 import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
+import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 
 interface GridTileProps {
@@ -53,8 +54,8 @@ export function GridTile({
         onClick={() => onOpenChat(tile.chatId)}
       >
         {tile.isGroup ? (
-          <div className={cn('tile-col', `n${Math.min(4, tile.photos.length)}`)}>
-            {tile.photos.slice(0, 4).map((src, i) => {
+          <div className={cn('tile-col', `n${Math.min(MAX_CHAT_CHARACTERS, tile.photos.length)}`)}>
+            {tile.photos.slice(0, MAX_CHAT_CHARACTERS).map((src, i) => {
               const dims = getImageDims(src);
               return (
                 <img
