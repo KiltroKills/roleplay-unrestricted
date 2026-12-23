@@ -1185,6 +1185,7 @@ export function App() {
             theme={theme}
             onSelectTab={handleSelectTab}
             onOpenCreate={handleOpenCreate}
+            onOpenCustomize={handleOpenCustomize}
           />
         )}
       </main>

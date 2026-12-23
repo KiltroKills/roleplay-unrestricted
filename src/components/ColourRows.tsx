@@ -12,7 +12,7 @@ import {
 import { Icon } from './Icons';
 import { cn } from '../lib/cn';
 import { fillCss, firstGradient, levelOf, LOOK_PARTS, lookVars, optionOf, PARTS } from '../lib/looks';
-import { fadedTextOn, resolveColors } from '../lib/theme';
+import { resolveColors } from '../lib/theme';
 import { addUpload, findUpload, MAX_VIDEO_MB, removeUpload, useUploads, type Upload } from '../lib/uploads';
 
 type Kind = 'colour' | Fill['kind'];
@@ -23,12 +23,6 @@ const LABELS: Record<LookPart, string> = {
   cards: 'Cards',
   text: 'Text',
   buttons: 'Buttons',
-};
-
-const PLACE_NAMES: Partial<Record<LookPart, string>> = {
-  background: 'the background',
-  menu: 'the menu',
-  cards: 'cards',
 };
 
 const KINDS: { id: Kind; label: string }[] = [
@@ -86,7 +80,6 @@ export function ColourRows({
   draftRef.current = draft;
 
   const colors = resolveColors(draft);
-  const faded = fadedTextOn(draft);
 
   useEffect(() => {
     setProblem('');
@@ -412,12 +405,6 @@ export function ColourRows({
                       <Icon name="replay" />
                     </button>
                   </div>
-                  {part === 'text' && faded.length > 0 && (
-                    <p className="cz-hint">
-                      Too faint on {faded.map((k) => PLACE_NAMES[k] ?? k).join(' and ')}, so black or white
-                      shows there.
-                    </p>
-                  )}
                 </div>
                 <div className="cz-color">
                   <span className="cz-value">

@@ -119,6 +119,26 @@ svg.gem {
   overflow: hidden;
 }
 
+/* A picture as the background shows in full on every page. Backdrop draws it. */
+.app-shell[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main, .chat-head, .composer-wrap) {
+  background: none;
+}
+
+/* Buttons that sit on the picture itself bring their own surface. */
+.app-shell[data-wallpaper] :is(.ch-act-btn, .cb-photo) {
+  background: var(--surface);
+  color: var(--card-text);
+}
+
+.app-shell[data-wallpaper] .ch-act-btn.red {
+  color: var(--danger);
+}
+
+.app-shell[data-wallpaper] .home-layer .empty-state {
+  background: var(--surface);
+  color: var(--card-muted);
+}
+
 .dim {
   position: absolute;
   inset: 0;
@@ -4152,14 +4172,6 @@ svg.gem {
   padding-bottom: 12px;
 }
 
-.cz-hint {
-  margin-top: 2px;
-  font-size: 14px;
-  line-height: 18px;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-
 .cz-range {
   --at: 0%;
   -webkit-appearance: none;
@@ -4504,13 +4516,6 @@ svg.gem {
 
 .cz-move.up svg.i {
   transform: rotate(-90deg);
-}
-
-.cz-always {
-  width: 58px;
-  text-align: right;
-  font-size: 14px;
-  color: var(--muted);
 }
 
 .cz-switch {

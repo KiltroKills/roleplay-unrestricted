@@ -59,27 +59,8 @@
   object-fit: contain;
 }
 
-.app-shell[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main, .chat-head, .composer-wrap) {
-  background: none;
-}
-
 .app-shell[data-wallpaper] .chat-main {
   isolation: isolate;
-}
-
-.app-shell[data-wallpaper] .home-layer .empty-state {
-  background: var(--surface);
-  color: var(--card-muted);
-}
-
-/* The wordmark at the top of Home on phones. */
-@media (max-width: 839px), (max-height: 519px) {
-  .backdrop.home::after {
-    background: linear-gradient(
-      color-mix(in srgb, var(--bg) max(76%, var(--veil)), transparent) 64px,
-      color-mix(in srgb, var(--bg) var(--veil), transparent) 150px
-    );
-  }
 }
 
 /* ==================== Menu ==================== */
@@ -277,7 +258,7 @@
     linear-gradient(
       115deg,
       transparent 22%,
-      rgb(255 255 255 / calc(var(--card-shine) * 0.75)) 42%,
+      rgb(255 255 255 / calc(var(--card-gleam) * 0.75)) 42%,
       transparent 60%
     ),
     var(--card-paint) center / cover,
@@ -469,7 +450,7 @@
 /* ==================== Buttons ==================== */
 
 [data-btn] {
-  --b-bg: var(--btn-veil), var(--btn-paint) center / cover no-repeat;
+  --b-bg: var(--btn-paint) center / cover no-repeat;
   --b-over: none;
   --b-pad: 0px;
   --b-mask: none;

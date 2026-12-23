@@ -98,8 +98,8 @@ export interface GemPack {
   popular?: boolean;
 }
 
-/** Menu parts a visitor can hide. Home and Settings always stay reachable. */
-export type HideableMenuItem = 'chat' | 'profile' | 'shop' | 'search';
+/** Menu parts a visitor can hide: every one of them. */
+export type HideableMenuItem = TabId | 'search';
 
 /** The parts of the app that have a colour, and a dropdown under Customize. */
 export type LookPart = 'background' | 'menu' | 'cards' | 'text' | 'buttons';
@@ -129,7 +129,7 @@ export interface Theme {
   /** What each part wears on top of its colour, from its dropdown. */
   looks?: Partial<Record<LookPart, Look>>;
   background?: string;
-  /** A picture behind every page, as a data URL. `background` then tints it. */
+  /** A picture behind every page, as a data URL. */
   backgroundImage?: string;
   menu?: string;
   cards?: string;

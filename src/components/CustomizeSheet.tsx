@@ -17,7 +17,6 @@ import {
   cleanTheme,
   countChanges,
   getMenuOrder,
-  HIDEABLE,
   isMenuItemHidden,
   isSameTheme,
   SIZE_RANGE,
@@ -561,7 +560,6 @@ export function CustomizeSheet({
                 <>
                   {order.map((id, i) => {
                     const { label, icon } = MENU_ITEMS[id];
-                    const hideable = HIDEABLE.find((h) => h === id);
                     return (
                       <div className="cz-item" key={id}>
                         <Icon name={icon} />
@@ -584,11 +582,7 @@ export function CustomizeSheet({
                         >
                           <Icon name="chev" />
                         </button>
-                        {hideable ? (
-                          menuSwitch(hideable, label)
-                        ) : (
-                          <span className="cz-always">Always</span>
-                        )}
+                        {menuSwitch(id, label)}
                       </div>
                     );
                   })}

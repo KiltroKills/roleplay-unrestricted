@@ -54,10 +54,8 @@ export function Backdrop({ place }: { place: Place | 'shell' }) {
   const dim = levelOf('background', look, 'dim');
   const blur = levelOf('background', look, 'blur');
   const fit = optionOf('background', look, 'fit');
-  // Pages full of words need more of the plain colour over the picture.
-  const veil = place === 'tab' || place === 'chat' ? Math.max(84, dim) : dim;
   return (
-    <div className={cn('backdrop', place)} style={{ '--veil': `${veil}%` } as CSSProperties} aria-hidden="true">
+    <div className={cn('backdrop', place)} style={{ '--veil': `${dim}%` } as CSSProperties} aria-hidden="true">
       <div className="cover-box" style={blur > 0 ? { inset: blur * -2, filter: `blur(${blur}px)` } : undefined}>
         <div className="cover-art" data-fit={fit} style={{ backgroundImage: cover.css }} />
         {cover.video && front === place && (

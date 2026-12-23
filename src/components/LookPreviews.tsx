@@ -5,7 +5,7 @@ import { Icon, SilhouetteSvg } from './Icons';
 import { MENU_ITEMS } from './Sidebar';
 import { cn } from '../lib/cn';
 import { coverOf, levelOf, menuSurface, optionOf, PARTS } from '../lib/looks';
-import { getMenuOrder, isMenuItemHidden, readable, resolveColors } from '../lib/theme';
+import { getMenuOrder, isMenuItemHidden, resolveColors, textOn } from '../lib/theme';
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -92,9 +92,9 @@ export function BackgroundPreview({
 
 export function MenuPreview({ theme }: { theme: Theme }) {
   const look = theme.looks?.menu;
-  const colors = resolveColors(theme);
-  const ink = readable(colors.text, menuSurface(look, colors.menu) ?? colors.menu);
   const cover = coverOf('menu', look, false);
+  const colors = resolveColors(theme);
+  const ink = textOn((cover && menuSurface(look, colors.menu)) || colors.menu, theme);
   const items = getMenuOrder(theme).filter((id) => !isMenuItemHidden(theme, id));
   return (
     <div
@@ -179,7 +179,7 @@ export function TextPreview({ theme, name }: { theme: Theme; name: string }) {
     <div
       className="lk-sample"
       data-text-fx={optionOf('text', theme.looks?.text, 'effect')}
-      style={{ '--lk-page': colors.background, '--lk-ink': readable(colors.text, colors.background) } as CSSProperties}
+      style={{ '--lk-page': colors.background, '--lk-ink': textOn(colors.background, theme) } as CSSProperties}
       aria-hidden="true"
     >
       <b>{name}</b>

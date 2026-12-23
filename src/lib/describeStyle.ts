@@ -145,6 +145,8 @@ const MENU_WORDS: [HideableMenuItem, RegExp][] = [
   ['shop', /\b(shop|store)\b/],
   ['profile', /\bprofile\b/],
   ['chat', /\bchats?\b(?! bubbles?)/],
+  ['home', /\bhome\b/],
+  ['settings', /\bsettings?\b/],
 ];
 
 /** Every font by its own name, longest first, then the kinds people ask for. */

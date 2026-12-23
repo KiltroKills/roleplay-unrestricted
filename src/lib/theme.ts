@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { HideableMenuItem, TabId, Theme } from '../types';
 import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
 import { contrast, inkOn, mix } from './color';
-import { cleanLooks, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
+import { cleanLooks, fillCss, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
 
 export { contrast, inkOn, luminance, mix } from './color';
 
@@ -27,7 +27,7 @@ export const SIZE_RANGE: Record<SizeKey, { min: number; max: number }> = {
 };
 
 export const DEFAULT_MENU_ORDER: TabId[] = ['home', 'chat', 'profile', 'shop', 'settings'];
-export const HIDEABLE: HideableMenuItem[] = ['chat', 'profile', 'shop', 'search'];
+export const HIDEABLE: HideableMenuItem[] = [...DEFAULT_MENU_ORDER, 'search'];
 
 /** Names the first version saved, before the fonts had a list of their own. */
 const RENAMED_FONTS: Record<string, FontId> = { serif: 'merriweather', mono: 'geist-mono' };
@@ -37,8 +37,10 @@ const HEX = /^#[0-9a-f]{6}$/;
 
 /* ---------- Colours in use ---------- */
 
-/** Keeps a text colour unless it would be too faint to read on `surface`. */
-export function readable(text: string, surface: string): string {
+/** A picked text colour is worn as it is. Without one, words follow the surface they are on. */
+export function textOn(surface: string, theme: Theme): string {
+  if (theme.text) return theme.text;
+  const { text } = resolveColors(theme);
   return contrast(text, surface) >= 3 ? text : inkOn(surface);
 }
 
@@ -55,11 +57,12 @@ export function resolveColors(theme: Theme): Record<ColorKey, string> {
   };
 }
 
-/** The parts where the chosen text colour gave way to black or white. */
-export function fadedTextOn(theme: Theme): ColorKey[] {
-  if (!theme.text) return [];
+/** Whether words would turn another colour somewhere if the picked one were dropped. */
+function isTextNeeded(theme: Theme): boolean {
   const c = resolveColors(theme);
-  return (['background', 'menu', 'cards'] as const).filter((k) => readable(c.text, c[k]) !== c.text);
+  const unpicked = { ...theme, text: undefined };
+  const menu = menuSurface(theme.looks?.menu, c.menu) ?? c.menu;
+  return [c.background, menu, c.cards].some((surface) => textOn(surface, unpicked) !== c.text);
 }
 
 /* ---------- Applying it ---------- */
@@ -69,7 +72,7 @@ export function getMenuOrder(theme: Theme): TabId[] {
 }
 
 export function isMenuItemHidden(theme: Theme, id: TabId | 'search'): boolean {
-  return !!theme.hiddenMenu?.includes(id as HideableMenuItem);
+  return !!theme.hiddenMenu?.includes(id);
 }
 
 /**
@@ -81,9 +84,9 @@ export function themeStyle(theme: Theme, moves = true): CSSProperties {
 
   if (COLOR_KEYS.some((k) => theme[k])) {
     const c = resolveColors(theme);
-    const onPage = readable(c.text, c.background);
-    const onMenu = readable(c.text, c.menu);
-    const onCards = readable(c.text, c.cards);
+    const onPage = textOn(c.background, theme);
+    const onMenu = textOn(c.menu, theme);
+    const onCards = textOn(c.cards, theme);
     vars['--bg'] = c.background;
     vars['--sidebar-bg'] = c.menu;
     vars['--surface'] = c.cards;
@@ -105,8 +108,8 @@ export function themeStyle(theme: Theme, moves = true): CSSProperties {
     Object.assign(vars, lookVars(theme.looks, c, moves));
     // Words on the menu follow what the menu is covered with.
     const surface = menuSurface(theme.looks.menu, c.menu);
-    if (surface) {
-      const onMenu = readable(c.text, surface);
+    if (surface && fillCss(theme.looks.menu?.fill, false)) {
+      const onMenu = textOn(surface, theme);
       vars['--menu-text'] = onMenu;
       vars['--menu-muted'] = mix(surface, onMenu, 0.74);
       vars['--sidebar-bg'] = c.menu;
@@ -214,6 +217,7 @@ export function cleanTheme(input: unknown): Theme {
   // Picking what the app already does is not a change.
   if (out.background === BLACK) delete out.background;
   for (const key of COLOR_KEYS) {
+    if (key === 'text' && isTextNeeded(out)) continue;
     if (key !== 'background' && out[key] === resolveColors({ background: out.background })[key]) {
       delete out[key];
     }

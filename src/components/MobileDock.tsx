@@ -8,6 +8,7 @@ interface MobileDockProps {
   theme: Theme;
   onSelectTab: (tab: TabId) => void;
   onOpenCreate: () => void;
+  onOpenCustomize: () => void;
 }
 
 const ITEMS: { id: Exclude<TabId, 'home'>; label: string; icon: string }[] = [
@@ -17,16 +18,39 @@ const ITEMS: { id: Exclude<TabId, 'home'>; label: string; icon: string }[] = [
   { id: 'settings', label: 'Settings', icon: 'gear' },
 ];
 
-export function MobileDock({ activeTab, theme, onSelectTab, onOpenCreate }: MobileDockProps) {
+export function MobileDock({
+  activeTab,
+  theme,
+  onSelectTab,
+  onOpenCreate,
+  onOpenCustomize,
+}: MobileDockProps) {
   const isTabbed = activeTab !== 'home';
   // The dock keeps its own order until the visitor sets one for the menu.
   const ordered = theme.menuOrder
     ? theme.menuOrder.flatMap((id) => ITEMS.filter((item) => item.id === id))
     : ITEMS;
-  const items = ordered.filter((item) => !isMenuItemHidden(theme, item.id));
+  // The open page keeps its button even when hidden: tapping it is the way back to Home.
+  const isShown = (id: TabId) => !isMenuItemHidden(theme, id) || activeTab === id;
+  // Settings holds the way to Customize, which takes its place when it is hidden.
+  const items = ordered.filter((item) => item.id === 'settings' || isShown(item.id));
   const middle = Math.floor(items.length / 2);
 
   const renderItem = (item: (typeof ITEMS)[number]) => {
+    if (!isShown(item.id)) {
+      return (
+        <button
+          key="customize"
+          type="button"
+          className="dk"
+          aria-haspopup="dialog"
+          onClick={onOpenCustomize}
+        >
+          <Icon name="sliders" />
+          <span>Customize</span>
+        </button>
+      );
+    }
     const isActive = activeTab === item.id;
     return (
       <button

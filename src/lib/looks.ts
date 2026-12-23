@@ -53,7 +53,7 @@ export const PARTS: Record<LookPart, { choices: Choice[]; levels: Level[] }> = {
       { id: 'fit', label: 'Fit', options: options('Fill', 'Fit', 'Tile'), start: 'fill', when: hasPicture },
     ],
     levels: [
-      { id: 'dim', label: 'Dim', min: 0, max: 100, start: 16, when: (l) => !!l.fill },
+      { id: 'dim', label: 'Dim', min: 0, max: 100, start: 0, when: (l) => !!l.fill },
       { id: 'blur', label: 'Blur', min: 0, max: 40, start: 0, when: (l) => !!l.fill },
       SPEED,
     ],
@@ -64,7 +64,7 @@ export const PARTS: Record<LookPart, { choices: Choice[]; levels: Level[] }> = {
       { id: 'mark', label: 'Open page', options: options('Fill', 'Bar', 'Outline', 'Glow'), start: 'fill' },
     ],
     levels: [
-      { id: 'dim', label: 'Dim', min: 0, max: 100, start: 40, when: (l) => !!l.fill },
+      { id: 'dim', label: 'Dim', min: 0, max: 100, start: 0, when: (l) => !!l.fill },
       { id: 'scale', label: 'Scale', min: 100, max: 300, start: 100, when: (l) => l.fill?.kind === 'image' },
       SPEED,
       { id: 'clear', label: 'See-through', min: 0, max: 90, start: 0 },
@@ -89,7 +89,9 @@ export const PARTS: Record<LookPart, { choices: Choice[]; levels: Level[] }> = {
         start: 8,
         when: (l) => ['outline', 'raised', 'frame'].includes(styleOf(l)),
       },
-      { id: 'shine', label: 'Shine', min: 0, max: 100, start: 40, when: (l) => ['glass', 'frame'].includes(styleOf(l)) },
+      { id: 'shine', label: 'Shine', min: 0, max: 100, start: 40, when: (l) => styleOf(l) === 'glass' },
+      // Off at first, so a frame shows its fill just as it was picked.
+      { id: 'gleam', label: 'Shine', min: 0, max: 100, start: 0, when: (l) => styleOf(l) === 'frame' },
       { id: 'grain', label: 'Grain', min: 0, max: 100, start: 0 },
       SPEED,
     ],
@@ -191,7 +193,7 @@ export function fillCss(fill: Fill | undefined, moves: boolean, speed = 100): st
 
 /** The menu's colour with its cover laid over it, for picking a text colour. */
 export function menuSurface(look: Look | undefined, color: string): string | null {
-  if (!look?.fill || !fillCss(look.fill, false)) return null;
+  if (!look?.fill) return null;
   return mix(toneOf(look.fill), color, levelOf('menu', look, 'dim') / 100);
 }
 
@@ -228,6 +230,7 @@ export function lookVars(looks: Looks, colors: Record<LookPart, string>, moves: 
     vars['--card-ink'] = inkOn(paper);
     vars['--card-frame'] = `${levelOf('cards', cards, 'frame')}px`;
     vars['--card-shine'] = String(levelOf('cards', cards, 'shine') / 100);
+    vars['--card-gleam'] = String(levelOf('cards', cards, 'gleam') / 100);
     vars['--card-grain'] = String(levelOf('cards', cards, 'grain') / 100);
   }
   if (text) {
@@ -241,10 +244,7 @@ export function lookVars(looks: Looks, colors: Record<LookPart, string>, moves: 
     const paint = paintOf('buttons');
     const tone = paint && buttons.fill ? toneOf(buttons.fill) : colors.buttons;
     const ink = inkOn(tone);
-    // A little of the opposite shade keeps the label readable on a picture.
-    const veil = ink === '#ffffff' ? 'rgb(0 0 0 / 0.14)' : 'rgb(255 255 255 / 0.2)';
     vars['--btn-paint'] = paint ?? `linear-gradient(${tone}, ${tone})`;
-    vars['--btn-veil'] = paint ? `linear-gradient(${veil}, ${veil})` : 'linear-gradient(transparent, transparent)';
     vars['--btn-ink'] = ink;
     // Glass with no fill of its own shows the page behind it.
     const pane = `color-mix(in srgb, ${tone} 30%, transparent)`;
