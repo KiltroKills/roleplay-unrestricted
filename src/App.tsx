@@ -41,7 +41,7 @@ import { sceneColors } from './lib/describeStyle';
 import type { Reference } from './lib/art';
 import { makeClip } from './lib/clip';
 import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
-import { optionOf, withoutFill } from './lib/looks';
+import { asShown, optionOf, withoutFill } from './lib/looks';
 import {
   arrangePages,
   arrangeTiles,
@@ -316,24 +316,27 @@ export function App() {
   }, [app, isNewBackground, place, placesEdit, theme, uploads]);
   const areas = useMemo(() => {
     const at = (spot: Spot) => {
-      if (pageDraft && (pageDraft.isNew ? spot === homeSpot : spot === pageDraft.id)) return pageDraft.look;
-      return isNewBackground ? theme : wearBackground(theme, ownBackground({ pages, tabBackgrounds }, spot));
+      if (pageDraft && (pageDraft.isNew ? spot === homeSpot : spot === pageDraft.id)) return backgroundOf(pageDraft.look);
+      return isNewBackground ? undefined : ownBackground({ pages, tabBackgrounds }, spot);
     };
-    return { home: at(homeSpot), tab: at(tabSpot(activeTab)), chat: chatTheme };
-  }, [activeTab, chatTheme, homeSpot, isNewBackground, pageDraft, pages, tabBackgrounds, theme]);
+    const wear = (own: Theme | undefined) => asShown(wearBackground(theme, own), theme);
+    return { home: wear(at(homeSpot)), tab: wear(at(tabSpot(activeTab))), chat: asShown(chatTheme, theme) };
+  }, [activeTab, chatTheme, homeSpot, isNewBackground, pageDraft, pages, tabBackgrounds, theme, uploads]);
+  /** The same for the app itself: its menu and its windows. */
+  const shellLook = useMemo(() => asShown(theme), [theme, uploads]);
   const front = activeChatId ? ('chat' as const) : activeTab === 'home' ? ('home' as const) : ('tab' as const);
   const isStill = useMediaQuery('(prefers-reduced-motion: reduce)');
   const moves = !isStill && state.settings.autoplayVideos;
   // The addresses of uploads come from outside the theme, so they count too.
   const shellTheme = useMemo(
-    () => ({ style: themeStyle(theme, moves), ...themeAttributes(theme) }),
-    [theme, moves, uploads],
+    () => ({ style: themeStyle(shellLook, moves), ...themeAttributes(shellLook) }),
+    [shellLook, moves, uploads],
   );
   const partCss = useMemo(
-    () => themeCss(theme, moves, chatTheme) + ownCss(theme, moves, chatTheme),
-    [chatTheme, theme, moves, uploads],
+    () => themeCss(shellLook, moves, areas.chat) + ownCss(shellLook, moves, areas.chat),
+    [areas, shellLook, moves, uploads],
   );
-  const look = useMemo(() => ({ theme, areas, moves, front }), [areas, front, moves, theme, uploads]);
+  const look = useMemo(() => ({ theme: shellLook, areas, moves, front }), [areas, front, moves, shellLook, uploads]);
   useCardTilt(optionOf('cards', theme.looks?.cards, 'hover') === 'tilt' && !isStill);
 
   useEffect(() => {
@@ -1086,10 +1089,10 @@ export function App() {
     const isChanged = placesEdit
       ? arePlacesChanged
       : placeEdit
-        ? !isSameTheme(placeEdit.look, placeEdit.start)
+        ? !isSameTheme(asShown(placeEdit.look), asShown(placeEdit.start))
         : pageDraft
           ? isPageChanged(pageDraft)
-          : themeDraft && !isSameTheme(themeDraft, app);
+          : themeDraft && !isSameTheme(asShown(themeDraft), asShown(app));
     if (isChanged) setIsLeavingTheme(true);
     else handleDiscardTheme();
   }, [app, arePlacesChanged, handleDiscardTheme, pageDraft, placeEdit, placesEdit, themeDraft]);

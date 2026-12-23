@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { ChatBit, HideableMenuItem, LookPart, MenuPart, TabId, Theme } from '../types';
 import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
 import { contrast, inkOn, mix } from './color';
-import { CHAT_PARTS, cleanLooks, fillCss, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
+import { asShown, CHAT_PARTS, cleanLooks, fillCss, isCovered, LOOK_PARTS, lookAttributes, lookVars, menuSurface, pictureTone } from './looks';
 import { chatPageLook, cleanOwn, countOwn } from './own';
 
 export { contrast, inkOn, luminance, mix } from './color';
@@ -208,6 +208,21 @@ export function themeStyle(theme: Theme, moves = true): CSSProperties {
   return vars as CSSProperties;
 }
 
+/** Words right on the picture are read against that, and those on the bar of a phone against the page. */
+function onPicture(theme: Theme): CSSProperties {
+  const { background } = resolveColors(theme);
+  const tone = pictureTone(theme.looks?.background, background);
+  const ink = textOn(tone ?? background, theme);
+  return {
+    '--text': ink,
+    '--muted': mix(tone ?? background, ink, 0.86),
+    // An effect on words without a colour of their own goes along.
+    ...(!theme.looks?.text?.fill && { '--text-tone': ink }),
+    '--halo': inkOn(ink),
+    '--bar-text': textOn(background, theme),
+  } as CSSProperties;
+}
+
 /**
  * What a part of the app with a background of its own takes from its look: every colour
  * that follows from that background, and whether there is a picture behind it.
@@ -215,10 +230,10 @@ export function themeStyle(theme: Theme, moves = true): CSSProperties {
 export function areaProps(theme: Theme, moves: boolean) {
   const chatPage = chatPageLook(theme);
   return {
-    style: themeStyle(theme, moves),
+    style: { ...themeStyle(theme, moves), ...(isCovered(theme) && onPicture(theme)) },
     // The background all chats have, in place of the app's.
     'data-chat-page': chatPage?.fill && chatPage.fill !== 'none' ? 'cover' : chatPage?.color ? 'plain' : undefined,
-    'data-wallpaper': theme.backgroundImage || theme.looks?.background?.fill ? 'set' : undefined,
+    'data-wallpaper': isCovered(theme) ? 'set' : undefined,
   };
 }
 
@@ -334,11 +349,11 @@ export function cleanTheme(input: unknown, isShared = false): Theme {
   }
   // Picking what the app already does is not a change.
   if (out.background === BLACK) delete out.background;
+  // Under a cover the colour is out of sight, so a pick has to match with it and without it.
+  const usual = [out, asShown(out)].map(({ background }) => resolveColors({ background }));
   for (const key of BASE_COLORS) {
-    if (isShared || (key === 'text' && isTextNeeded(out))) continue;
-    if (key !== 'background' && out[key] === resolveColors({ background: out.background })[key]) {
-      delete out[key];
-    }
+    if (isShared || (key === 'text' && [out, asShown(out)].some(isTextNeeded))) continue;
+    if (key !== 'background' && usual.every((colors) => out[key] === colors[key])) delete out[key];
   }
   for (const key of Object.keys(START_SIZE) as (keyof typeof START_SIZE)[]) {
     if (out[key] === START_SIZE[key]) delete out[key];

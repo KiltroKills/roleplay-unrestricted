@@ -1,5 +1,5 @@
 import type { ChatPlace, ChatThread, Theme } from '../types';
-import { fillCss } from './looks';
+import { asShown, fillCss } from './looks';
 import { chatPageLook, withoutOwn } from './own';
 import { wearBackground } from './pages';
 import { cleanTheme, isSameTheme } from './theme';
@@ -169,7 +169,7 @@ export const isSamePlaces = (a: PlaceDraft[], b: PlaceDraft[]): boolean =>
   startOf(a) === startOf(b) &&
   a.every((p, i) => {
     const q = b[i];
-    return p === q || (p.id === q.id && p.name.trim() === q.name.trim() && isSameTheme(wearPlace({}, p), wearPlace({}, q)));
+    return p === q || (p.id === q.id && p.name.trim() === q.name.trim() && isSameTheme(asShown(wearPlace({}, p)), asShown(wearPlace({}, q))));
   });
 
 /** A place was once only a picture. */

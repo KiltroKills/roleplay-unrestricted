@@ -1,5 +1,6 @@
 import type { AppState, ChatThread, HomePage, HomeTile, TabId, Theme } from '../types';
 import { FIRST_PAGE } from '../data/seed';
+import { asShown } from './looks';
 import { withoutPicksFor, type Scope } from './own';
 import { cleanTheme, isSameTheme, resolveColors } from './theme';
 
@@ -35,7 +36,7 @@ export function draftPage(page: Omit<PageDraft, 'start'>): PageDraft {
 }
 
 export function isPageChanged({ name, look, isOwn, start }: PageDraft): boolean {
-  return name.trim() !== start.name || isOwn !== start.isOwn || !isSameTheme(look, start.look);
+  return name.trim() !== start.name || isOwn !== start.isOwn || !isSameTheme(asShown(look), asShown(start.look));
 }
 
 /** The draft with another background, which is its own from then on. */
@@ -69,11 +70,11 @@ export function withOwnBackground(state: AppState, spot: Spot, background: Theme
   return { ...state, pages: state.pages.map((p) => (p.id === spot ? { ...p, background } : p)) };
 }
 
-/** The look of the app with another background, where there is one. */
+/** The look of the app with another background, where there is one. What was picked for the rest stays picked. */
 export function wearBackground(app: Theme, own: Theme | undefined): Theme {
   if (!own) return app;
   const { background, backgroundImage, looks } = own;
-  return cleanTheme({ ...app, background, backgroundImage, looks: { ...app.looks, background: looks?.background } });
+  return cleanTheme({ ...app, background, backgroundImage, looks: { ...app.looks, background: looks?.background } }, true);
 }
 
 /**
@@ -85,8 +86,8 @@ export function saveLook(state: AppState, look: Theme, front?: Spot): AppState {
   const rest: Theme = { ...look };
   // A look leaves out colours that follow from its background, and pages and chats can
   // have another. So what did not change here stays as it was picked.
-  const before = resolveColors(shared);
-  const now = resolveColors(look);
+  const before = resolveColors(asShown(shared));
+  const now = resolveColors(asShown(look));
   for (const key of ['menu', 'cards', 'text', 'buttons'] as const) {
     if (now[key] === before[key]) rest[key] = shared[key];
   }
