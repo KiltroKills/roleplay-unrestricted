@@ -11,6 +11,37 @@ const SEED_VERSION = 4;
 /** Chats started without a scene used to be saved with this one, about two built-in characters. */
 const BUILT_IN_SCENE = 'Summer party at a cliffside villa in Positano.';
 
+/** Marks a place that points into the list of saved photos. */
+const PHOTO_REF = '\u0000photo:';
+
+/** One photo is used by its character, chats and tiles, so each is written once. */
+function pack(state: AppState): string {
+  const photos: string[] = [];
+  const places = new Map<string, number>();
+  const body = JSON.stringify(state, (_key, value: unknown) => {
+    if (typeof value !== 'string' || !value.startsWith('data:')) return value;
+    let at = places.get(value);
+    if (at === undefined) {
+      at = photos.push(value) - 1;
+      places.set(value, at);
+    }
+    return PHOTO_REF + at;
+  });
+  return `{"photos":${JSON.stringify(photos)},"state":${body}}`;
+}
+
+/** Reads what `pack` wrote, and the plain state saved before it. */
+function unpack(raw: string): AppState {
+  const saved = JSON.parse(raw) as AppState | { photos: string[]; state: AppState };
+  if (!('photos' in saved)) return saved;
+  const { photos } = saved;
+  return JSON.parse(JSON.stringify(saved.state), (_key, value: unknown) =>
+    typeof value === 'string' && value.startsWith(PHOTO_REF)
+      ? (photos[Number(value.slice(PHOTO_REF.length))] ?? '')
+      : value,
+  ) as AppState;
+}
+
 /** Uploaded photos are saved as data URLs. Built-in characters pointed at bundled files. */
 function isUpload(src: string | undefined): boolean {
   return Boolean(src?.startsWith('data:'));
@@ -105,7 +136,7 @@ export function loadState(): AppState {
     }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialState();
-    const parsed = JSON.parse(raw) as AppState;
+    const parsed = unpack(raw);
     if (!parsed || !Array.isArray(parsed.tiles) || !Array.isArray(parsed.chats)) {
       return createInitialState();
     }
@@ -116,7 +147,8 @@ export function loadState(): AppState {
   }
 }
 
-export function saveState(state: AppState): void {
+/** False when the browser has no room left for it. */
+export function saveState(state: AppState): boolean {
   try {
     // Strip transient typing/streaming flags before persisting
     const clean: AppState = {
@@ -136,9 +168,10 @@ export function saveState(state: AppState): void {
           })),
       })),
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    localStorage.setItem(STORAGE_KEY, pack(clean));
+    return true;
   } catch {
-    // Ignore storage quota errors (e.g. large user-uploaded data URLs)
+    return false;
   }
 }
 

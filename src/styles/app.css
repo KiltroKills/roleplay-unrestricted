@@ -119,6 +119,36 @@ svg.gem {
   overflow: hidden;
 }
 
+/* A picture as the background. Each page lays a veil of the background colour
+   over it: a thin one on Home, where words sit on tiles and cards, and a thick
+   one where they sit on the page itself, so they stay readable on any picture. */
+.app-shell[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main) {
+  --veil: color-mix(in srgb, var(--bg) 84%, transparent);
+  background: linear-gradient(var(--veil), var(--veil)), var(--bg) var(--wallpaper) center / cover no-repeat;
+}
+
+.app-shell[data-wallpaper] .home-layer {
+  --veil: color-mix(in srgb, var(--bg) 16%, transparent);
+}
+
+.app-shell[data-wallpaper] :is(.chat-head, .composer-wrap) {
+  background: none;
+}
+
+.app-shell[data-wallpaper] .home-layer .empty-state {
+  background: var(--surface);
+  color: var(--card-muted);
+}
+
+/* The wordmark at the top of Home on phones. */
+@media (max-width: 839px), (max-height: 519px) {
+  .app-shell[data-wallpaper] .home-layer {
+    background:
+      linear-gradient(color-mix(in srgb, var(--bg) 76%, transparent) 64px, var(--veil) 150px),
+      var(--bg) var(--wallpaper) center / cover no-repeat;
+  }
+}
+
 .dim {
   position: absolute;
   inset: 0;
@@ -2973,6 +3003,15 @@ svg.gem {
   margin: 0 auto 26px;
 }
 
+/* An icon in the slot, where there is no person to draw. */
+.addf .sil svg.i {
+  inset: 0;
+  width: 44px;
+  height: 44px;
+  margin: 26px auto 0;
+  fill: none;
+}
+
 .addf .sil img {
   width: 100%;
   height: 100%;
@@ -4382,6 +4421,40 @@ svg.gem {
   cursor: pointer;
 }
 
+.cz-wall {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  background: var(--cz-well);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.cz-wall:hover {
+  background: var(--fill-hover);
+}
+
+.cz-wall svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.cz-wall img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Room for the picture button: the thumbnail and swatch already tell the value. */
+@media (max-width: 399px) {
+  .cz-wall + .cz-value {
+    display: none;
+  }
+}
+
 .cz-swatch::-webkit-color-swatch-wrapper {
   padding: 0;
 }
@@ -4810,6 +4883,10 @@ svg.gem {
     height: 32px;
   }
 
+  .cz-wall {
+    height: 32px;
+  }
+
   .cz-item {
     gap: 10px;
     min-height: 40px;
@@ -4849,15 +4926,21 @@ svg.gem {
   .cz-tab,
   .cz-picture,
   .cz-unpick,
+  .cz-wall,
   .cz-seg-btn,
   .cz-btn.btn-primary,
   .cz-reset-btn {
     position: relative;
   }
 
+  .cz-wall {
+    overflow: visible;
+  }
+
   .cz-tab::after,
   .cz-picture::after,
   .cz-unpick::after,
+  .cz-wall::after,
   .cz-seg-btn::after,
   .cz-btn.btn-primary::after,
   .cz-reset-btn::after {
@@ -4867,7 +4950,8 @@ svg.gem {
   }
 
   .cz-picture::after,
-  .cz-unpick::after {
+  .cz-unpick::after,
+  .cz-wall::after {
     inset: -6px -4px;
   }
 }

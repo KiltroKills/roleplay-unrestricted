@@ -129,6 +129,7 @@ export function themeStyle(theme: Theme): CSSProperties {
     if (inkOn(c.cards) === BLACK) vars['--danger'] = '#b3261e';
   }
 
+  if (theme.backgroundImage) vars['--wallpaper'] = `url("${theme.backgroundImage}")`;
   if (theme.tileSize !== undefined) vars['--tile-size'] = `${theme.tileSize}px`;
   if (theme.tileCorners !== undefined) vars['--r-tile'] = `${theme.tileCorners}px`;
   if (theme.tileSpacing !== undefined) vars['--tile-gap'] = `${theme.tileSpacing}px`;
@@ -149,6 +150,7 @@ export function themeStyle(theme: Theme): CSSProperties {
 /** Switches the stylesheet reads where a custom property alone cannot do it. */
 export function themeAttributes(theme: Theme): Record<string, string | undefined> {
   return {
+    'data-wallpaper': theme.backgroundImage ? 'set' : undefined,
     'data-tile-size': theme.tileSize !== undefined ? 'set' : undefined,
     'data-tile-gap': theme.tileSpacing !== undefined ? 'set' : undefined,
     'data-name-size': theme.tileNameSize !== undefined ? 'set' : undefined,
@@ -162,7 +164,7 @@ export function themeAttributes(theme: Theme): Record<string, string | undefined
 export type ThemeSection = 'colours' | 'layout' | 'text' | 'menu';
 
 const SECTION_KEYS: Record<ThemeSection, (keyof Theme)[]> = {
-  colours: ['background', 'menu', 'cards', 'text', 'buttons'],
+  colours: ['background', 'backgroundImage', 'menu', 'cards', 'text', 'buttons'],
   layout: ['tileSize', 'tileCorners', 'tileSpacing', 'menuWidth', 'menuSide'],
   text: ['textSize', 'tileNameSize', 'font', 'boldText', 'hideTileNames'],
   menu: ['menuOrder', 'hiddenMenu'],
@@ -201,6 +203,11 @@ export function cleanTheme(input: unknown): Theme {
   for (const key of COLOR_KEYS) {
     const value = raw[key];
     if (typeof value === 'string' && HEX.test(value.toLowerCase())) out[key] = value.toLowerCase();
+  }
+  const image = raw.backgroundImage;
+  // It goes into a stylesheet, so nothing that could end the url() early.
+  if (typeof image === 'string' && image.startsWith('data:image/jpeg;base64,') && !/["\\\n]/.test(image)) {
+    out.backgroundImage = image;
   }
   for (const key of Object.keys(SIZE_RANGE) as SizeKey[]) {
     const value = raw[key];

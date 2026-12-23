@@ -22,8 +22,10 @@ import {
 } from './data/seed';
 import { formatPreview, formatTileLabel } from './lib/format';
 import { clearSavedState, loadState, saveState } from './lib/storage';
-import { resolveColors, themeAttributes, themeStyle } from './lib/theme';
-import { IconSprite } from './components/Icons';
+import { sceneColors } from './lib/describeStyle';
+import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
+import { cleanTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
+import { Icon, IconSprite } from './components/Icons';
 import { Sidebar } from './components/Sidebar';
 import { MobileDock } from './components/MobileDock';
 import { HomeView } from './components/HomeView';
@@ -31,6 +33,7 @@ import { ChatView } from './components/ChatView';
 import { TabsView } from './components/TabsView';
 import { CreateChatSheet } from './components/CreateChatSheet';
 import { AddCharacterFlow, type AddCharacterMode } from './components/AddCharacterFlow';
+import { PhotoSource, type PhotoStep } from './components/PhotoSource';
 import { QuickChatSheet } from './components/QuickChatSheet';
 import { ShopSheets } from './components/ShopSheets';
 import { TileMenuModal } from './components/TileMenuModal';
@@ -38,6 +41,10 @@ import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
 
 const OWN_LOOK: Theme = {};
+
+/** Bare background: a right click on any of these offers another picture. */
+const BARE_BACKGROUND =
+  '.home-layer, .home-scroll, .home-grid, .home-topbar, .home-search-wrap, .tab-layer, .tab-inner, .tab-head, .pf-pane, .chat-main, .msgs, .msgs-in, .m, .empty-state';
 
 function useIsDesktop(): boolean {
   const query = '(min-width: 840px) and (min-height: 520px)';
@@ -74,6 +81,8 @@ export function App() {
 
   // Customize dialog: holds the unsaved look while it is open
   const [themeDraft, setThemeDraft] = useState<Theme | null>(null);
+  // Background picture sheet (right click on the background, or Customize)
+  const [backgroundStep, setBackgroundStep] = useState<PhotoStep>('closed');
 
   // Quick Chat sheet (launched from Sidebar character or Profile character)
   const [quickChatCharId, setQuickChatCharId] = useState<string | null>(null);
@@ -104,11 +113,6 @@ export function App() {
   const isDesktop = useIsDesktop();
   const stateRef = useRef(state);
   stateRef.current = state;
-
-  // Persist state
-  useEffect(() => {
-    saveState(state);
-  }, [state]);
 
   const theme = themeDraft ?? state.theme ?? OWN_LOOK;
   const shellTheme = useMemo(
@@ -161,6 +165,16 @@ export function App() {
     if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
     bannerTimerRef.current = window.setTimeout(() => setBannerText(''), 2600);
   }, []);
+
+  // Persist state, and say so once when the browser has no room left for it
+  const wasSavedRef = useRef(true);
+  useEffect(() => {
+    const isSaved = saveState(state);
+    if (!isSaved && wasSavedRef.current) {
+      showBanner('This browser is out of room. New changes are lost when you close the page.');
+    }
+    wasSavedRef.current = isSaved;
+  }, [showBanner, state]);
 
   // Build character lookup map
   const charactersById = useMemo(() => {
@@ -657,6 +671,24 @@ export function App() {
     setThemeDraft(next);
   }, []);
 
+  const handleBackground = useCallback(
+    (backgroundImage: string | undefined, isPaid = false) => {
+      setBackgroundStep('closed');
+      // From Customize it joins the unsaved look, unless gems were spent on it.
+      if (themeDraft) setThemeDraft(cleanTheme({ ...themeDraft, backgroundImage }));
+      if (themeDraft && !isPaid) return;
+      setState((prev) => ({ ...prev, theme: cleanTheme({ ...prev.theme, backgroundImage }) }));
+      if (!themeDraft) showBanner(backgroundImage ? 'Background changed.' : 'Background picture removed.');
+    },
+    [showBanner, themeDraft],
+  );
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    if (!(e.target instanceof Element) || !e.target.matches(BARE_BACKGROUND)) return;
+    e.preventDefault();
+    setBackgroundStep('source');
+  };
+
   // Gem purchase completion
   const handleCompletePurchase = useCallback(
     (pack: GemPack) => {
@@ -932,6 +964,8 @@ export function App() {
         setShopOpen(false);
       } else if (menuTileId) {
         setMenuTileId(null);
+      } else if (backgroundStep !== 'closed') {
+        setBackgroundStep('closed');
       } else if (themeDraft) {
         setThemeDraft(null);
       } else if (addCharMode !== 'closed') {
@@ -950,6 +984,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     addCharMode,
+    backgroundStep,
     confirmDelete,
     createOpen,
     drawerOpen,
@@ -1014,7 +1049,7 @@ export function App() {
         onOpenChat={handleOpenChat}
       />
 
-      <main className="main-area">
+      <main className="main-area" onContextMenu={handleContextMenu}>
         <HomeView
           tiles={state.tiles}
           gems={displayGems}
@@ -1170,6 +1205,26 @@ export function App() {
         onSave={handleSaveTheme}
         onApply={handleApplyStyle}
         onNeedGems={() => setShopOpen(true)}
+        isChoosingBackground={backgroundStep !== 'closed'}
+        onChooseBackground={() => setBackgroundStep('source')}
+      />
+
+      <PhotoSource
+        step={backgroundStep}
+        name="background"
+        title="Change background"
+        isDesktop={isDesktop}
+        gems={state.gems}
+        describeLabel="Describe it"
+        placeholder="Rainy city street at night, neon signs, soft blur"
+        slotArt={<Icon name="image" />}
+        maxSide={BACKGROUND_SIDE}
+        draw={(description) => drawBackdrop(sceneColors(description))}
+        onStepChange={setBackgroundStep}
+        onNeedGems={() => setShopOpen(true)}
+        onPay={() => setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))}
+        onPhoto={handleBackground}
+        onRemove={theme.backgroundImage ? () => handleBackground(undefined) : undefined}
       />
 
       <ShopSheets

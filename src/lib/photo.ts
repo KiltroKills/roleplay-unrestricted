@@ -1,16 +1,18 @@
 import type { SilhouetteId } from '../types';
 
-/** Longest side kept from a reference photo, so it fits in saved state. */
+/** Longest side kept from a character's photo, so it fits in saved state. */
 const MAX_SIDE = 1024;
+/** The same for a background, which fills the whole window. */
+export const BACKGROUND_SIDE = 1920;
 
 /** Reads a picture file as a JPEG data URL, scaled down when it is large. */
-export async function readPhoto(file: File): Promise<string> {
+export async function readPhoto(file: File, maxSide = MAX_SIDE): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(img.naturalWidth * scale);
     canvas.height = Math.round(img.naturalHeight * scale);
@@ -19,7 +21,7 @@ export async function readPhoto(file: File): Promise<string> {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.86);
+    return canvas.toDataURL('image/jpeg', maxSide > MAX_SIDE ? 0.78 : 0.86);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -54,5 +56,34 @@ export function drawPortrait(id: SilhouetteId): string | null {
   ctx.setTransform(scale, 0, 0, scale, (600 - 660) / 2, 800 - 660 + 30);
   ctx.fillStyle = '#6a6c72';
   ctx.fill(new Path2D(outline));
+  return canvas.toDataURL('image/jpeg', 0.86);
+}
+
+/** Draws soft light in the given colours, the first two from top to bottom. */
+export function drawBackdrop(colors: string[]): string | null {
+  const [top, bottom = top, ...lights] = colors;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1600;
+  canvas.height = 1000;
+  const ctx = canvas.getContext('2d');
+  if (!top || !ctx) return null;
+  const sky = ctx.createLinearGradient(0, 0, 0, 1000);
+  sky.addColorStop(0, top);
+  sky.addColorStop(1, bottom);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 1600, 1000);
+  const spots = [
+    [1180, 760, 760],
+    [320, 300, 620],
+    [820, 120, 520],
+  ];
+  spots.forEach(([x, y, radius], i) => {
+    const light = lights[i % Math.max(1, lights.length)] ?? bottom;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, `${light}${i === 0 ? 'b3' : '66'}`);
+    glow.addColorStop(1, `${light}00`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 1600, 1000);
+  });
   return canvas.toDataURL('image/jpeg', 0.86);
 }

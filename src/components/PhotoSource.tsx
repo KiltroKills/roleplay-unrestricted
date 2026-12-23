@@ -1,0 +1,357 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { GemIcon, Icon } from './Icons';
+import { getImageDims } from '../data/assets';
+import { COST } from '../data/seed';
+import { cn } from '../lib/cn';
+import { focusWhenShown, trapTab } from '../lib/dialog';
+import { nextId } from '../lib/id';
+import { readPhoto } from '../lib/photo';
+
+const MAX_REFERENCES = 4;
+
+export type PhotoStep = 'closed' | 'source' | 'generate';
+
+interface PhotoSourceProps {
+  step: PhotoStep;
+  /** Tells the character photo's sheets from the background's in the page. */
+  name: 'character' | 'background';
+  title: string;
+  isDesktop: boolean;
+  gems: number;
+  describeLabel: string;
+  placeholder: string;
+  /** Fills the empty reference slot. */
+  slotArt: ReactNode;
+  /** Longest side kept from an uploaded photo. */
+  maxSide?: number;
+  /** Stands in for the result when there is no reference photo. */
+  draw: (description: string) => string | null;
+  onStepChange: (step: PhotoStep) => void;
+  onNeedGems: () => void;
+  /** Called once the photo is there, so leaving early costs nothing. */
+  onPay: () => void;
+  onPhoto: (src: string, isPaid: boolean) => void;
+  /** Takes the current picture away. Left out when there is none. */
+  onRemove?: () => void;
+}
+
+/** Where a photo comes from: the visitor's library, or Generate. */
+export function PhotoSource({
+  step,
+  name,
+  title,
+  isDesktop,
+  gems,
+  describeLabel,
+  placeholder,
+  slotArt,
+  maxSide,
+  draw,
+  onStepChange,
+  onNeedGems,
+  onPay,
+  onPhoto,
+  onRemove,
+}: PhotoSourceProps) {
+  const [fileError, setFileError] = useState('');
+  const [description, setDescription] = useState('');
+  const [references, setReferences] = useState<{ id: string; src: string }[]>([]);
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState('');
+  const generateTimer = useRef<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const referenceInputRef = useRef<HTMLInputElement>(null);
+  const sourceRef = useRef<HTMLElement>(null);
+  const generateRef = useRef<HTMLElement>(null);
+  /** What opened the sheet, to give the focus back to. */
+  const openerRef = useRef<HTMLElement | null>(null);
+  const stepRef = useRef(step);
+
+  useEffect(() => {
+    const from = stepRef.current;
+    stepRef.current = step;
+    if (from === step) return;
+    setFileError('');
+    if (from === 'closed') openerRef.current = document.activeElement as HTMLElement | null;
+    if (step === 'closed') {
+      openerRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    return focusWhenShown(() => (step === 'source' ? sourceRef.current : generateRef.current));
+  }, [step]);
+
+  // Leaving the page stops a photo that is still being made.
+  useEffect(
+    () => () => {
+      if (generateTimer.current) window.clearTimeout(generateTimer.current);
+      generateTimer.current = null;
+      setGenerating(false);
+      setGenError('');
+    },
+    [step],
+  );
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setFileError('');
+    const photo = await readPhoto(file, maxSide).catch(() => null);
+    // Closed while the file was being read.
+    if (stepRef.current === 'closed') return;
+    if (photo) onPhoto(photo, false);
+    else setFileError('That file could not be opened. Try a JPG or PNG.');
+  };
+
+  const handleAddReferences = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])].slice(0, MAX_REFERENCES - references.length);
+    e.target.value = '';
+    setGenError('');
+    const photos = await Promise.all(files.map((file) => readPhoto(file, maxSide).catch(() => null)));
+    const added = photos.flatMap((src) => (src ? [{ id: nextId(), src }] : []));
+    if (added.length < files.length) setGenError('That file could not be opened. Try a JPG or PNG.');
+    setReferences((prev) => [...prev, ...added].slice(0, MAX_REFERENCES));
+  };
+
+  const canGenerate = description.trim().length > 0 && !generating;
+
+  // Runs in the page: a reference photo stands in for the result, or a drawing
+  // when there is none.
+  const handleGenerate = () => {
+    if (!canGenerate) return;
+    if (gems < COST.generate) {
+      setGenError(`You need ${COST.generate - gems} more gems to generate a photo.`);
+      onNeedGems();
+      return;
+    }
+    setGenError('');
+    setGenerating(true);
+    generateTimer.current = window.setTimeout(() => {
+      generateTimer.current = null;
+      setGenerating(false);
+      const photo = references[0]?.src ?? draw(description);
+      if (!photo) {
+        setGenError('Something went wrong. No gems were used. Try again.');
+        return;
+      }
+      onPay();
+      onPhoto(photo, true);
+    }, 1500);
+  };
+
+  return (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        aria-label={`Upload a ${name} photo`}
+        tabIndex={-1}
+        onChange={handleFile}
+      />
+      <div
+        className={cn('scrim', step === 'source' && 'on')}
+        style={{ zIndex: 37 }}
+        aria-hidden="true"
+        onClick={() => onStepChange('closed')}
+      />
+      <section
+        ref={sourceRef}
+        className={cn('sheet', step === 'source' && 'open')}
+        style={{ zIndex: 38 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${name}-source-title`}
+        aria-hidden={step !== 'source'}
+        inert={step !== 'source'}
+        tabIndex={-1}
+        data-slot={`${name}-source-sheet`}
+        onKeyDown={(e) => trapTab(e, sourceRef.current)}
+      >
+        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-pad">
+          <div className="sheet-nav">
+            <span />
+            <h2 id={`${name}-source-title`}>{title}</h2>
+            <span />
+          </div>
+
+          <div className="src-list">
+            <button type="button" className="src-row" onClick={() => fileInputRef.current?.click()}>
+              <span className="src-ic">
+                <Icon name="image" />
+              </span>
+              <span className="src-tx">
+                <b>Photo Library</b>
+                <span>
+                  {isDesktop
+                    ? 'Upload a new photo from your computer'
+                    : 'Upload a new photo from your iPhone'}
+                </span>
+              </span>
+              <Icon name="chev" />
+            </button>
+
+            <button type="button" className="src-row" onClick={() => onStepChange('generate')}>
+              <span className="src-ic">
+                <Icon name="wand" className="wand" />
+              </span>
+              <span className="src-tx">
+                <b>Generate</b>
+                <span>Make a new photo with AI</span>
+              </span>
+              <span className="src-cost" aria-label={`${COST.generate} gems`}>
+                <GemIcon />
+                {COST.generate}
+              </span>
+              <Icon name="chev" />
+            </button>
+
+            {onRemove && (
+              <button type="button" className="src-row" onClick={onRemove}>
+                <span className="src-ic">
+                  <Icon name="trash" />
+                </span>
+                <span className="src-tx">
+                  <b>Remove picture</b>
+                  <span>Go back to a plain background</span>
+                </span>
+              </button>
+            )}
+          </div>
+          <div role="status">{fileError && <p className="gen-error">{fileError}</p>}</div>
+
+          <button type="button" className="src-cancel" onClick={() => onStepChange('closed')}>
+            Cancel
+          </button>
+        </div>
+      </section>
+
+      {/* Generate: reference photos and a description */}
+      <input
+        ref={referenceInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        aria-label={`Upload ${name} reference photos`}
+        tabIndex={-1}
+        onChange={handleAddReferences}
+      />
+      <div
+        className={cn('scrim', step === 'generate' && 'on')}
+        style={{ zIndex: 37 }}
+        aria-hidden="true"
+        onClick={() => onStepChange('closed')}
+      />
+      <section
+        ref={generateRef}
+        className={cn('sheet page', step === 'generate' && 'open')}
+        style={{ zIndex: 38 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Upload Reference Photos"
+        aria-hidden={step !== 'generate'}
+        inert={step !== 'generate'}
+        tabIndex={-1}
+        data-slot={`${name}-generate-sheet`}
+        onKeyDown={(e) => trapTab(e, generateRef.current)}
+      >
+        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-nav">
+          <button type="button" className="nav-btn" onClick={() => onStepChange('source')}>
+            Back
+          </button>
+          <h2>Upload Reference Photos</h2>
+          <span />
+        </div>
+
+        <div className="form-body gen-form">
+          <div className="char-row">
+            {references.map((photo, i) => {
+              const dims = getImageDims(photo.src);
+              return (
+                <div key={photo.id} className="char-card">
+                  <img
+                    src={photo.src}
+                    alt={`Reference photo ${i + 1}`}
+                    width={dims.width}
+                    height={dims.height}
+                    decoding="async"
+                  />
+                  <button
+                    type="button"
+                    className="char-remove"
+                    aria-label={`Remove reference photo ${i + 1}`}
+                    disabled={generating}
+                    onClick={() => setReferences((prev) => prev.filter((p) => p.id !== photo.id))}
+                  >
+                    <Icon name="x" />
+                  </button>
+                </div>
+              );
+            })}
+
+            {references.length < MAX_REFERENCES && (
+              <button
+                type="button"
+                className="char-slot add addf"
+                aria-label="Add reference photos"
+                disabled={generating}
+                onClick={() => referenceInputRef.current?.click()}
+              >
+                <span className="sil">{slotArt}</span>
+                <span className="pen">
+                  <Icon name="square-pen" />
+                </span>
+              </button>
+            )}
+          </div>
+
+          <label className="label" htmlFor={`${name}-generate-description`}>
+            {describeLabel}
+          </label>
+          <textarea
+            id={`${name}-generate-description`}
+            className="field-textarea"
+            placeholder={placeholder}
+            maxLength={1000}
+            value={description}
+            readOnly={generating}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              setGenError('');
+            }}
+          />
+          <div role="status">{genError && <p className="gen-error">{genError}</p>}</div>
+        </div>
+
+        <div className="sheet-foot">
+          <button
+            type="button"
+            className={cn(
+              'btn-primary gen-go',
+              description.trim().length === 0 && 'off',
+              generating && 'loading',
+            )}
+            disabled={!canGenerate}
+            onClick={handleGenerate}
+          >
+            {generating ? (
+              <span className="spin" aria-label="Generating the photo" />
+            ) : (
+              <>
+                Generate
+                <span className="cost">
+                  <GemIcon />
+                  {COST.generate}
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}

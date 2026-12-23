@@ -40,6 +40,9 @@ interface CustomizeSheetProps {
   /** Pays for a described style and keeps it. */
   onApply: (theme: Theme) => void;
   onNeedGems: () => void;
+  /** The background picture sheet is open on top. */
+  isChoosingBackground: boolean;
+  onChooseBackground: () => void;
 }
 
 const TABS: { id: ThemeSection; label: string; icon: string; covers: string }[] = [
@@ -101,6 +104,8 @@ export function CustomizeSheet({
   onSave,
   onApply,
   onNeedGems,
+  isChoosingBackground,
+  onChooseBackground,
 }: CustomizeSheetProps) {
   const [tab, setTab] = useState<ThemeSection>('layout');
   const [text, setText] = useState('');
@@ -364,7 +369,7 @@ export function CustomizeSheet({
         aria-modal="true"
         aria-labelledby="cz-title"
         aria-hidden={!open}
-        inert={!open}
+        inert={!open || isChoosingBackground}
         tabIndex={-1}
         data-slot="customize-sheet"
         onKeyDown={(e) => trapTab(e, sheetRef.current)}
@@ -501,9 +506,15 @@ export function CustomizeSheet({
                             className="cz-undo"
                             aria-label={`Reset ${label.toLowerCase()} colour`}
                             title={`Reset ${label.toLowerCase()} colour`}
-                            disabled={draft[key] === undefined}
+                            disabled={
+                              draft[key] === undefined && !(key === 'background' && draft.backgroundImage)
+                            }
                             onClick={() => {
-                              update({ [key]: undefined });
+                              update(
+                                key === 'background'
+                                  ? { background: undefined, backgroundImage: undefined }
+                                  : { [key]: undefined },
+                              );
                               // This button turns off now, so focus stays in the row.
                               document.getElementById(`cz-${key}`)?.focus();
                             }}
@@ -519,13 +530,44 @@ export function CustomizeSheet({
                         )}
                       </div>
                       <div className="cz-color">
-                        <span className="cz-value">{colors[key].slice(1).toUpperCase()}</span>
+                        {key === 'background' && (
+                          <button
+                            type="button"
+                            className="cz-wall"
+                            aria-label={
+                              draft.backgroundImage
+                                ? 'Change the background picture'
+                                : 'Use a picture as the background'
+                            }
+                            title={draft.backgroundImage ? 'Change picture' : 'Use a picture'}
+                            aria-haspopup="dialog"
+                            onClick={onChooseBackground}
+                          >
+                            {draft.backgroundImage ? (
+                              <img src={draft.backgroundImage} alt="" />
+                            ) : (
+                              <Icon name="image" />
+                            )}
+                          </button>
+                        )}
+                        <span className="cz-value">
+                          {key === 'background' && draft.backgroundImage
+                            ? 'Picture'
+                            : colors[key].slice(1).toUpperCase()}
+                        </span>
                         <input
                           id={`cz-${key}`}
                           type="color"
                           className="cz-swatch"
                           value={colors[key]}
-                          onChange={(e) => update({ [key]: e.target.value })}
+                          onChange={(e) =>
+                            update(
+                              // A colour takes the place of a picture.
+                              key === 'background'
+                                ? { background: e.target.value, backgroundImage: undefined }
+                                : { [key]: e.target.value },
+                            )
+                          }
                         />
                       </div>
                     </div>

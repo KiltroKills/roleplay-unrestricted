@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { CharacterForm, emptyDraft, type CharacterDraft } from './CharacterForm';
-import { GemIcon, Icon, SilhouetteSvg } from './Icons';
+import { Icon, SilhouetteSvg } from './Icons';
+import { PhotoSource } from './PhotoSource';
 import { getImageDims } from '../data/assets';
-import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
+import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 import { focusWhenShown } from '../lib/dialog';
-import { nextId } from '../lib/id';
-import { drawPortrait, readPhoto } from '../lib/photo';
-
-const MAX_REFERENCES = 4;
+import { drawPortrait } from '../lib/photo';
 
 /**
  * `choose` offers a new or an existing character, `existing` lists the ones
@@ -53,44 +51,23 @@ export function AddCharacterFlow({
   const [selectedPhoto, setSelectedPhoto] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [draft, setDraft] = useState<CharacterDraft>(emptyDraft);
-  const [description, setDescription] = useState('');
-  const [references, setReferences] = useState<{ id: string; src: string }[]>([]);
-  const [generating, setGenerating] = useState(false);
-  const [genError, setGenError] = useState('');
   const [pickedIds, setPickedIds] = useState<string[]>([]);
-  const generateTimer = useRef<number | null>(null);
-  const referenceInputRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const chooseRef = useRef<HTMLElement>(null);
   const existingRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLElement>(null);
-  const sourceRef = useRef<HTMLElement>(null);
-  const generateRef = useRef<HTMLElement>(null);
   /** What opened the flow, to give the focus back to. */
   const openerRef = useRef<HTMLElement | null>(null);
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
 
   useEffect(() => {
-    if (mode === 'closed') {
-      setDescription('');
-      setReferences([]);
-      setSelectedPhoto('');
-      setPhotoError('');
-      setDraft(emptyDraft());
-      setPickedIds([]);
-    }
-    // Leaving the page stops a photo that is still being made.
-    return () => {
-      if (generateTimer.current) window.clearTimeout(generateTimer.current);
-      generateTimer.current = null;
-      setGenerating(false);
-      setGenError('');
-    };
+    if (mode !== 'closed') return;
+    setSelectedPhoto('');
+    setPhotoError('');
+    setDraft(emptyDraft());
+    setPickedIds([]);
   }, [mode]);
 
-  // The keyboard starts in whichever sheet is on top. After a photo is chosen it
-  // goes back to the photo button, and at the end to what opened the flow.
+  // The keyboard starts in whichever sheet is on top, and goes back to what
+  // opened the flow at the end. The photo sheets look after their own.
   const previousMode = useRef(mode);
   useEffect(() => {
     const from = previousMode.current;
@@ -101,49 +78,13 @@ export function AddCharacterFlow({
       openerRef.current?.focus({ preventScroll: true });
       return;
     }
-    return focusWhenShown(() => {
-      if (mode === 'choose') return chooseRef.current;
-      if (mode === 'existing') return existingRef.current;
-      if (mode === 'source') return sourceRef.current;
-      if (mode === 'generate') return generateRef.current;
-      const hadPhotoSheet = from === 'source' || from === 'generate';
-      return hadPhotoSheet
-        ? (formRef.current?.querySelector<HTMLElement>('.cf-photo') ?? null)
-        : formRef.current;
-    });
+    if (mode === 'source' || mode === 'generate' || from === 'source' || from === 'generate') return;
+    return focusWhenShown(() =>
+      mode === 'choose' ? chooseRef.current : mode === 'existing' ? existingRef.current : formRef.current,
+    );
   }, [mode]);
 
   const close = () => onModeChange('closed');
-
-  const showPhoto = (photo: string) => {
-    setSelectedPhoto(photo);
-    setPhotoError('');
-    onModeChange('form');
-  };
-
-  const openSource = () => {
-    setPhotoError('');
-    onModeChange('source');
-  };
-
-  const handleOpenFileSelector = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setPhotoError('');
-    const photo = await readPhoto(file).catch(() => null);
-    // Closed while the file was being read.
-    if (modeRef.current === 'closed') return;
-    if (!photo) {
-      setPhotoError('That file could not be opened. Try a JPG or PNG.');
-      return;
-    }
-    showPhoto(photo);
-  };
 
   const handleAddCharacter = () => {
     const name = draft.name.trim();
@@ -170,42 +111,6 @@ export function AddCharacterFlow({
     });
   };
 
-  const handleAddReferences = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])].slice(0, MAX_REFERENCES - references.length);
-    e.target.value = '';
-    setGenError('');
-    const photos = await Promise.all(files.map((file) => readPhoto(file).catch(() => null)));
-    const added = photos.flatMap((src) => (src ? [{ id: nextId(), src }] : []));
-    if (added.length < files.length) setGenError('That file could not be opened. Try a JPG or PNG.');
-    setReferences((prev) => [...prev, ...added].slice(0, MAX_REFERENCES));
-  };
-
-  const canGenerate = description.trim().length > 0 && !generating;
-
-  // Runs in the page: a reference photo stands in for the result, or a drawn
-  // portrait when there is none.
-  const handleGenerate = () => {
-    if (!canGenerate) return;
-    if (gems < COST.generate) {
-      setGenError(`You need ${COST.generate - gems} more gems to generate a photo.`);
-      onNeedGems();
-      return;
-    }
-    setGenError('');
-    setGenerating(true);
-    generateTimer.current = window.setTimeout(() => {
-      generateTimer.current = null;
-      setGenerating(false);
-      const photo = references[0]?.src ?? drawPortrait(silhouette);
-      if (!photo) {
-        setGenError('Something went wrong. No gems were used. Try again.');
-        return;
-      }
-      onPayForPhoto();
-      showPhoto(photo);
-    }, 1500);
-  };
-
   const togglePick = (id: string) => {
     setPickedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < room ? [...prev, id] : prev,
@@ -222,15 +127,6 @@ export function AddCharacterFlow({
 
   return (
     <>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="sr-only"
-        aria-label="Upload a photo"
-        onChange={handleFileUpload}
-      />
-
       {/* New chat: a new character or one there already is */}
       <div
         className={cn('scrim', mode === 'choose' && 'on')}
@@ -374,74 +270,6 @@ export function AddCharacterFlow({
         </div>
       </section>
 
-      {/* New character: where its photo comes from */}
-      <div
-        className={cn('scrim', mode === 'source' && 'on')}
-        style={{ zIndex: 37 }}
-        aria-hidden="true"
-        onClick={() => onModeChange('form')}
-      />
-      <section
-        ref={sourceRef}
-        className={cn('sheet', mode === 'source' && 'open')}
-        style={{ zIndex: 38 }}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Add a character"
-        aria-hidden={mode !== 'source'}
-        inert={mode !== 'source'}
-        tabIndex={-1}
-        data-slot="source-sheet"
-      >
-        <div className="grabber" aria-hidden="true" />
-        <div className="sheet-pad">
-          <div className="sheet-nav">
-            <span />
-            <h2>Add a character</h2>
-            <span />
-          </div>
-
-          <div className="src-list">
-            <button type="button" className="src-row" onClick={handleOpenFileSelector}>
-              <span className="src-ic">
-                <Icon name="image" />
-              </span>
-              <span className="src-tx">
-                <b>Photo Library</b>
-                <span>
-                  {isDesktop
-                    ? 'Upload a new photo from your computer'
-                    : 'Upload a new photo from your iPhone'}
-                </span>
-              </span>
-              <Icon name="chev" />
-            </button>
-
-            <button type="button" className="src-row" onClick={() => onModeChange('generate')}>
-              <span className="src-ic">
-                <Icon name="wand" className="wand" />
-              </span>
-              <span className="src-tx">
-                <b>Generate</b>
-                <span>Make a new photo with AI</span>
-              </span>
-              <span className="src-cost" aria-label={`${COST.generate} gems`}>
-                <GemIcon />
-                {COST.generate}
-              </span>
-              <Icon name="chev" />
-            </button>
-          </div>
-          <div role="status">
-            {mode === 'source' && photoError && <p className="gen-error">{photoError}</p>}
-          </div>
-
-          <button type="button" className="src-cancel" onClick={() => onModeChange('form')}>
-            Cancel
-          </button>
-        </div>
-      </section>
-
       {/* New character form */}
       <div
         className={cn('scrim', isFormOpen && 'on')}
@@ -470,136 +298,35 @@ export function AddCharacterFlow({
           photoError={mode === 'form' ? photoError : ''}
           onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
           onBack={() => onModeChange(offersExisting ? 'choose' : 'closed')}
-          onChangePhoto={openSource}
+          onChangePhoto={() => {
+            setPhotoError('');
+            onModeChange('source');
+          }}
           onSubmit={handleAddCharacter}
         />
       </section>
 
-      {/* Generate: reference photos and a description */}
-      <input
-        ref={referenceInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="sr-only"
-        aria-label="Upload reference photos"
-        tabIndex={-1}
-        onChange={handleAddReferences}
+      {/* Where its photo comes from. Starts afresh for each new character. */}
+      <PhotoSource
+        key={mode === 'closed' ? 'photo-closed' : 'photo-open'}
+        step={mode === 'source' || mode === 'generate' ? mode : 'closed'}
+        name="character"
+        title="Add a character"
+        isDesktop={isDesktop}
+        gems={gems}
+        describeLabel="Describe them"
+        placeholder="Woman in her late 20s, short black bob, leather jacket, rooftop bar at night"
+        slotArt={<SilhouetteSvg id={silhouette} />}
+        draw={() => drawPortrait(silhouette)}
+        onStepChange={(step) => onModeChange(step === 'closed' ? 'form' : step)}
+        onNeedGems={onNeedGems}
+        onPay={onPayForPhoto}
+        onPhoto={(src) => {
+          setSelectedPhoto(src);
+          setPhotoError('');
+          onModeChange('form');
+        }}
       />
-      <div
-        className={cn('scrim', mode === 'generate' && 'on')}
-        style={{ zIndex: 37 }}
-        aria-hidden="true"
-        onClick={() => onModeChange('form')}
-      />
-      <section
-        ref={generateRef}
-        className={cn('sheet page', mode === 'generate' && 'open')}
-        style={{ zIndex: 38 }}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Upload Reference Photos"
-        aria-hidden={mode !== 'generate'}
-        inert={mode !== 'generate'}
-        tabIndex={-1}
-        data-slot="generate-sheet"
-      >
-        <div className="grabber" aria-hidden="true" />
-        <div className="sheet-nav">
-          <button type="button" className="nav-btn" onClick={openSource}>
-            Back
-          </button>
-          <h2>Upload Reference Photos</h2>
-          <span />
-        </div>
-
-        <div className="form-body gen-form">
-          <div className="char-row">
-            {references.map((photo, i) => {
-              const dims = getImageDims(photo.src);
-              return (
-                <div key={photo.id} className="char-card">
-                  <img
-                    src={photo.src}
-                    alt={`Reference photo ${i + 1}`}
-                    width={dims.width}
-                    height={dims.height}
-                    decoding="async"
-                  />
-                  <button
-                    type="button"
-                    className="char-remove"
-                    aria-label={`Remove reference photo ${i + 1}`}
-                    disabled={generating}
-                    onClick={() => setReferences((prev) => prev.filter((p) => p.id !== photo.id))}
-                  >
-                    <Icon name="x" />
-                  </button>
-                </div>
-              );
-            })}
-
-            {references.length < MAX_REFERENCES && (
-              <button
-                type="button"
-                className="char-slot add addf"
-                aria-label="Add reference photos"
-                disabled={generating}
-                onClick={() => referenceInputRef.current?.click()}
-              >
-                <span className="sil">
-                  <SilhouetteSvg id={silhouette} />
-                </span>
-                <span className="pen">
-                  <Icon name="square-pen" />
-                </span>
-              </button>
-            )}
-          </div>
-
-          <label className="label" htmlFor="generate-description">
-            Describe them
-          </label>
-          <textarea
-            id="generate-description"
-            className="field-textarea"
-            placeholder="Woman in her late 20s, short black bob, leather jacket, rooftop bar at night"
-            maxLength={1000}
-            value={description}
-            readOnly={generating}
-            onChange={(e) => {
-              setDescription(e.target.value);
-              setGenError('');
-            }}
-          />
-          <div role="status">{genError && <p className="gen-error">{genError}</p>}</div>
-        </div>
-
-        <div className="sheet-foot">
-          <button
-            type="button"
-            className={cn(
-              'btn-primary gen-go',
-              description.trim().length === 0 && 'off',
-              generating && 'loading',
-            )}
-            disabled={!canGenerate}
-            onClick={handleGenerate}
-          >
-            {generating ? (
-              <span className="spin" aria-label="Generating the photo" />
-            ) : (
-              <>
-                Generate
-                <span className="cost">
-                  <GemIcon />
-                  {COST.generate}
-                </span>
-              </>
-            )}
-          </button>
-        </div>
-      </section>
     </>
   );
 }

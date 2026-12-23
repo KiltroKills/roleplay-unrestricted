@@ -107,6 +107,8 @@ export type HideableMenuItem = 'chat' | 'profile' | 'shop' | 'search';
  */
 export interface Theme {
   background?: string;
+  /** A picture behind every page, as a data URL. `background` then tints it. */
+  backgroundImage?: string;
   menu?: string;
   cards?: string;
   text?: string;

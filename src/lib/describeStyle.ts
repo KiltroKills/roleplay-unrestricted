@@ -219,6 +219,7 @@ function paletteFrom(color: string): Partial<Palette> {
 
 const PART_NAMES: Record<keyof Theme, string> = {
   background: 'background',
+  backgroundImage: 'background',
   menu: 'menu colour',
   cards: 'card colour',
   text: 'text colour',
@@ -265,9 +266,11 @@ export function describeStyle(
 
   if (picture) text = text.replace(PICTURE_WORDS, ' ');
 
-  const next: Theme = { ...current, ...picture };
-  let understood = !!picture;
+  const next: Theme = { ...current };
+  let understood = false;
   const set = (patch: Partial<Theme>) => {
+    // A background colour takes the place of a background picture.
+    if ('background' in patch) next.backgroundImage = undefined;
     Object.assign(next, patch);
     understood = true;
   };
@@ -279,6 +282,8 @@ export function describeStyle(
     else return false;
     return true;
   };
+
+  if (picture) set(picture);
 
   // A mood first, so anything named on top of it wins.
   const withoutColors = text.replace(COLOR_WORD, ' ');
@@ -431,5 +436,22 @@ export function describeStyle(
   const parts = (Object.keys(PART_NAMES) as (keyof Theme)[])
     .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(theme[key]))
     .map((key) => PART_NAMES[key]);
-  return parts.length > 0 ? { kind: 'changed', theme, parts } : { kind: 'same' };
+  return parts.length > 0
+    ? { kind: 'changed', theme, parts: [...new Set(parts)] }
+    : { kind: 'same' };
+}
+
+/** Colours for a drawn background: the colours and moods named, or a night sky. */
+export function sceneColors(input: string): string[] {
+  const text = input.toLowerCase();
+  const named = findColors(text).map((c) => c.value);
+  const mood = MOODS.find(([words, look]) => look.background && words.test(text))?.[1];
+  if (mood?.background && mood.cards && mood.buttons) {
+    return [mood.background, mood.cards, ...named, mood.buttons];
+  }
+  if (named.length > 1) return [...named, named[0]];
+  if (named.length === 1) {
+    return [mix(named[0], '#000000', 0.82), mix(named[0], '#000000', 0.45), named[0]];
+  }
+  return ['#0b1030', '#2a2c63', '#8fa6ff'];
 }
