@@ -1,4 +1,5 @@
 import type { Fill, GradientStop, Look, LookPart, Theme } from '../types';
+import { FONTS } from '../data/fonts';
 import { average, inkOn, luminance, mix } from './color';
 import { findUpload, pictureOf } from './uploads';
 
@@ -7,7 +8,21 @@ import { findUpload, pictureOf } from './uploads';
  * video, and the options in its dropdown. PARTS lists every option once; the
  * dropdown is drawn from it and saved looks are checked against it.
  */
-export const LOOK_PARTS: LookPart[] = ['background', 'menu', 'cards', 'text', 'buttons'];
+export const LOOK_PARTS: LookPart[] = [
+  'background',
+  'menu',
+  'cards',
+  'text',
+  'names',
+  'buttons',
+  'theirs',
+  'yours',
+  'composer',
+  'chatTop',
+];
+
+/** The parts of a chat. Each is a box, and they all take the same options. */
+export const CHAT_PARTS: LookPart[] = ['theirs', 'yours', 'composer', 'chatTop'];
 
 export interface Choice {
   id: string;
@@ -46,6 +61,54 @@ const SPEED: Level = {
 const styleOf = (look: Look) => look.options?.style ?? 'flat';
 const typeOf = (look: Look) => look.options?.type ?? 'flat';
 const effectOf = (look: Look) => look.options?.effect ?? 'none';
+const edgeOf = (look: Look) => look.options?.edge ?? 'none';
+
+const EFFECT: Choice = {
+  id: 'effect',
+  label: 'Effect',
+  options: options('None', 'Shadow', 'Outline', 'Glow', 'Raised', 'Pressed'),
+  start: 'none',
+};
+
+const STRENGTH: Level = {
+  id: 'strength',
+  label: (l) => EFFECT.options.find((o) => o.id === effectOf(l))?.label ?? 'Effect',
+  min: 5,
+  max: 100,
+  start: 50,
+  when: (l) => effectOf(l) !== 'none',
+};
+
+const EDGE: Choice = { id: 'edge', label: 'Edge', options: options('None', 'Line', 'Shadow', 'Glow'), start: 'none' };
+
+/** One corner of a message stays sharp, pointing at who said it. */
+const TAIL: Choice = {
+  id: 'tail',
+  label: 'Pointed corner',
+  options: options('Off', 'On'),
+  start: 'off',
+  when: (l) => !!l.levels?.corners,
+};
+
+/** A box in a chat. */
+const box = (...more: Choice[]): { choices: Choice[]; levels: Level[] } => ({
+  choices: [EDGE, ...more],
+  levels: [
+    { id: 'corners', label: 'Corners', min: 0, max: 40, start: 0 },
+    {
+      id: 'weight',
+      label: (l) => (edgeOf(l) === 'line' ? 'Edge width' : 'Edge size'),
+      min: 1,
+      max: 12,
+      start: 2,
+      when: (l) => edgeOf(l) !== 'none',
+    },
+    { id: 'clear', label: 'See-through', min: 0, max: 100, start: 0, when: (l) => !hasPicture(l) },
+    { id: 'blur', label: 'Blur behind', min: 0, max: 30, start: 0, when: (l) => !hasPicture(l) && !!l.levels?.clear },
+    { id: 'dim', label: 'Dim', min: 0, max: 100, start: 0, when: hasPicture },
+    SPEED,
+  ],
+});
 
 export const PARTS: Record<LookPart, { choices: Choice[]; levels: Level[] }> = {
   background: {
@@ -98,35 +161,27 @@ export const PARTS: Record<LookPart, { choices: Choice[]; levels: Level[] }> = {
   },
   text: {
     choices: [
-      {
-        id: 'effect',
-        label: 'Effect',
-        options: options('None', 'Shadow', 'Outline', 'Glow', 'Raised', 'Pressed'),
-        start: 'none',
-      },
+      EFFECT,
       {
         id: 'on',
         label: 'Use on',
         options: [
-          { id: 'names', label: 'Names' },
-          { id: 'titles', label: 'Titles' },
           { id: 'all', label: 'All text' },
+          { id: 'titles', label: 'Titles' },
         ],
-        start: 'names',
+        start: 'all',
         when: (l) => !!l.fill || effectOf(l) !== 'none',
       },
     ],
-    levels: [
-      {
-        id: 'strength',
-        label: (l) => PARTS.text.choices[0].options.find((o) => o.id === effectOf(l))?.label ?? 'Effect',
-        min: 5,
-        max: 100,
-        start: 50,
-        when: (l) => effectOf(l) !== 'none',
-      },
-      SPEED,
+    levels: [STRENGTH, SPEED],
+  },
+  names: {
+    choices: [
+      EFFECT,
+      { id: 'weight', label: 'Weight', options: options('Auto', 'Light', 'Medium', 'Bold'), start: 'auto' },
+      { id: 'form', label: 'Style', options: options('Normal', 'Italic', 'Capitals'), start: 'normal' },
     ],
+    levels: [STRENGTH, { id: 'spacing', label: 'Letter spacing', min: -5, max: 30, start: 0 }, SPEED],
   },
   buttons: {
     choices: [
@@ -158,6 +213,10 @@ export const PARTS: Record<LookPart, { choices: Choice[]; levels: Level[] }> = {
       SPEED,
     ],
   },
+  theirs: box(TAIL),
+  yours: box(TAIL),
+  composer: box(),
+  chatTop: box(),
 };
 
 /* ---------- Reading a look ---------- */
@@ -170,7 +229,7 @@ export function levelOf(part: LookPart, look: Look | undefined, id: string): num
   return look?.levels?.[id] ?? PARTS[part].levels.find((l) => l.id === id)?.start ?? 0;
 }
 
-const toneOf = (fill: Fill) => (fill.kind === 'gradient' ? average(fill.stops.map(([c]) => c)) : fill.tone);
+export const toneOf = (fill: Fill) => (fill.kind === 'gradient' ? average(fill.stops.map(([c]) => c)) : fill.tone);
 
 export function gradientCss({ stops, angle }: { stops: GradientStop[]; angle: number }): string {
   const sorted = [...stops].sort((a, b) => a[1] - b[1]);
@@ -317,6 +376,10 @@ export function cleanLooks(raw: unknown): Theme['looks'] {
     const look: Look = {};
     const fill = cleanFill(from.fill);
     if (fill) look.fill = fill;
+    if (HEX.test(String(from.ink))) look.ink = String(from.ink);
+    if (HEX.test(String(from.rim))) look.rim = String(from.rim);
+    const font = FONTS.find((f) => f.id === from.font);
+    if (font) look.font = font.id;
     const picked = isRecord(from.options) ? from.options : {};
     const values = isRecord(from.levels) ? from.levels : {};
     for (const choice of PARTS[part].choices) {
@@ -332,6 +395,19 @@ export function cleanLooks(raw: unknown): Theme['looks'] {
     if (Object.keys(look).length > 0) looks[part] = look;
   }
   return Object.keys(looks).length > 0 ? looks : undefined;
+}
+
+/**
+ * Names used to be where the text's gradient and effect went first. They have a
+ * row of their own now, so a look saved before that moves over to it.
+ */
+export function withNamesApart(raw: unknown): unknown {
+  if (!isRecord(raw) || !isRecord(raw.looks) || !isRecord(raw.looks.text) || raw.looks.names) return raw;
+  const { text, ...looks } = raw.looks;
+  const { fill, options: picked, levels } = text as Look;
+  const isWorn = !!fill || (picked?.effect ?? 'none') !== 'none';
+  if (!isWorn || (picked?.on ?? 'names') !== 'names') return raw;
+  return { ...raw, looks: { ...looks, names: { fill, options: { effect: picked?.effect ?? 'none' }, levels } } };
 }
 
 /** The theme with one part's fill taken off. Its options stay. */

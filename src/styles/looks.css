@@ -377,7 +377,7 @@
   --text-stroke: calc(0.015em + 0.05em * var(--text-strength, 0.5));
 }
 
-.app-shell:is([data-text-on="names"], [data-text-on="all"])
+.app-shell[data-text-on="all"]
   :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
     .default-look *
   ),
@@ -394,7 +394,7 @@
   filter: var(--text-fx, none);
 }
 
-.app-shell[data-text-fill]:is([data-text-on="names"], [data-text-on="all"])
+.app-shell[data-text-fill][data-text-on="all"]
   :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
     .default-look *
   ),
@@ -412,7 +412,7 @@
 }
 
 /* These names bring a shade of their own to sit on. */
-.app-shell[data-text-fill]:is([data-text-on="names"], [data-text-on="all"]) .pf-cell .nm {
+.app-shell[data-text-fill][data-text-on="all"] .pf-cell .nm {
   background-image: var(--text-paint), linear-gradient(rgb(0 0 0 / 0), var(--name-shade, rgb(0 0 0 / 0.7)));
   background-position: center;
   background-size: cover;
@@ -425,7 +425,7 @@
   -webkit-text-fill-color: inherit;
 }
 
-.app-shell[data-text-fx="outline"]:is([data-text-on="names"], [data-text-on="all"])
+.app-shell[data-text-fx="outline"][data-text-on="all"]
   :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who):not(.default-look *),
 .app-shell[data-text-fx="outline"]:is([data-text-on="titles"], [data-text-on="all"])
   :is(.wordmark, .tab-head h2, .sheet-nav h2):not(.default-look *),
@@ -1270,6 +1270,182 @@
   font-weight: 600;
 }
 
+/* ---------- Second colours ---------- */
+
+.lk-ink .cz-swatch {
+  width: 90px;
+  height: 36px;
+}
+
+/* Nothing picked: half light, half dark, for whichever reads better. */
+.cz-swatch.auto {
+  background: linear-gradient(to bottom right, #fff 50%, #000 50%);
+}
+
+.cz-swatch.auto::-webkit-color-swatch {
+  opacity: 0;
+}
+
+.cz-swatch.auto::-moz-color-swatch {
+  opacity: 0;
+}
+
+.lk-body .cz-font-btn {
+  flex-basis: 330px;
+}
+
+.lk-part > .cz-row :is(.cz-name, .cz-value) {
+  white-space: nowrap;
+}
+
+/* ---------- Pick on page ---------- */
+
+.cz-head .cz-pickbtn {
+  justify-self: end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.cz-pickbtn i {
+  font-style: normal;
+}
+
+.cz-pickbtn svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.pick {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.pick:focus-visible {
+  outline: none;
+}
+
+.pick-catch {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* White inside black, so it shows on any look. */
+.pick-box {
+  position: fixed;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #000;
+  background: rgb(255 255 255 / 0.12);
+}
+
+.pick-box span {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  padding: 0 9px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 0 0 1px #000;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+.pick-box.end span {
+  left: auto;
+  right: 0;
+}
+
+.pick-box.low span {
+  top: 4px;
+  bottom: auto;
+  left: 4px;
+}
+
+.pick-box.low.end span {
+  left: auto;
+  right: 4px;
+}
+
+.pick-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line);
+  --cz-well: color-mix(in srgb, var(--text) 9%, transparent);
+  --cz-on: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+/* Clear of the message box, which can be picked too. */
+.pick-bar.high {
+  bottom: 104px;
+}
+
+/* Names on cards let clicks through to the card, but can be picked themselves. */
+.app-shell[data-picking] .tile-foot {
+  pointer-events: auto;
+}
+
+.pick-back {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pick-pages {
+  display: flex;
+  gap: 1px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pick-pages .cz-seg-btn {
+  flex: 1 0 auto;
+  width: auto;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+/* ---------- Undo and Reset ---------- */
+
+.cz-back {
+  flex: 2 1 0;
+  display: flex;
+  gap: 1px;
+}
+
+@media (min-width: 840px) and (min-height: 520px) {
+  .cz-back {
+    flex: none;
+  }
+
+  .cz-back .cz-reset-btn {
+    flex: 1 1 0;
+  }
+}
+
+/* The rows of sizes under rows with a dropdown line up with them. */
+.cz-rows:has(.lk-part) > .cz-row {
+  padding-inline: 12px 8px;
+}
+
 /* ---------- The dialog around them ---------- */
 
 /* The background's options on their own, from a right click. */
@@ -1306,6 +1482,44 @@
 }
 
 @media (max-width: 839px), (max-height: 519px) {
+  .cz-pickbtn i {
+    display: none;
+  }
+
+  /* Clear of the bottom bar and of the message box. */
+  .pick-bar,
+  .pick-bar.high {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cz-tab {
+    font-size: 14px;
+  }
+
+  .lk-part > .cz-row .cz-line {
+    gap: 8px;
+  }
+
+  .lk-part > .cz-row .cz-color {
+    gap: 9px;
+  }
+
+  .lk-part > .cz-row .cz-value {
+    font-size: 13px;
+  }
+
+  .lk-part > .cz-row .cz-undo {
+    width: 34px;
+  }
+
+  .lk-split .cz-swatch {
+    width: 46px;
+  }
+
+  .cz-rows:has(.lk-part) > .cz-row {
+    padding-inline: 8px 6px;
+  }
+
   .lk-part {
     padding: 0 6px 0 8px;
   }

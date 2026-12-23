@@ -39,6 +39,7 @@ import {
   type PageDraft,
 } from './lib/pages';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
+import { themeCss } from './lib/partStyles';
 import { addClip, clearUploads, loadUploads, useUploads, type Upload } from './lib/uploads';
 import { Icon, IconSprite } from './components/Icons';
 import { Sidebar } from './components/Sidebar';
@@ -58,6 +59,7 @@ import { EditChatSheet } from './components/EditChatSheet';
 import { PageSheet } from './components/PageSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
+import type { PickPage } from './components/PickLayer';
 
 const OWN_LOOK: Theme = {};
 
@@ -132,6 +134,10 @@ export function App() {
   const [isLeavingTheme, setIsLeavingTheme] = useState(false);
   /** The draft is for the background's own dialog, not for all of Customize. */
   const [isBackgroundOnly, setIsBackgroundOnly] = useState(false);
+  /** Something on the page is being picked for Customize. */
+  const [isPicking, setIsPicking] = useState(false);
+  /** The page the draft was opened on. Picking can turn to a chat on another page, and its background must not go with it. */
+  const [draftPageId, setDraftPageId] = useState<string | undefined>();
   // Background picture sheet (right click on the background, or Customize)
   const [backgroundStep, setBackgroundStep] = useState<PhotoStep>('closed');
   const [generates, setGenerates] = useState<'image' | 'video'>('image');
@@ -177,8 +183,10 @@ export function App() {
   );
 
   // The open page's background is behind everything: its tiles, its chats and the other tabs.
+  // While a look is changed, that is the page it was opened on.
   const { pages } = state;
-  const openPage = pages.find((p) => p.id === state.openPageId) ?? pages[0];
+  const wornPageId = themeDraft ? draftPageId : state.openPageId;
+  const openPage = pages.find((p) => p.id === wornPageId) ?? pages[0];
   const setOpenPageId = useCallback((openPageId: string) => setState((prev) => ({ ...prev, openPageId })), []);
   const worn = useMemo(() => wearPage(state.theme ?? OWN_LOOK, openPage), [openPage, state.theme]);
   const keptLooks = useMemo(
@@ -195,6 +203,7 @@ export function App() {
     () => ({ style: themeStyle(theme, moves), ...themeAttributes(theme) }),
     [theme, moves, uploads],
   );
+  const partCss = useMemo(() => themeCss(theme, moves), [theme, moves, uploads]);
   const look = useMemo(
     () => ({
       theme,
@@ -748,10 +757,27 @@ export function App() {
   // Customize dialog
   const handleOpenCustomize = useCallback(() => {
     setIsBackgroundOnly(false);
+    setDraftPageId(openPage.id);
     setThemeDraft(worn);
-  }, [worn]);
+  }, [openPage.id, worn]);
+
+  /** While something is picked for Customize, its bar turns the pages. */
+  const handlePickPage = (page: PickPage) => {
+    setDrawerOpen(page === 'menu');
+    if (page === 'menu') return;
+    const chat = page === 'conversation' ? (activeChat ?? state.chats[0]) : undefined;
+    setActiveChatId(chat?.id ?? null);
+    // A chat takes its page along, for when Customize is closed on it.
+    setOpenPageId(state.tiles.find((t) => t.chatId === chat?.id)?.pageId ?? openPage.id);
+    if (page !== 'conversation') setActiveTab(page);
+  };
+  const handlePicking = (next: boolean) => {
+    setIsPicking(next);
+    setDrawerOpen(false);
+  };
 
   const handleDiscardTheme = useCallback(() => {
+    setIsPicking(false);
     setIsLeavingTheme(false);
     setThemeDraft(null);
     setPageDraft(null);
@@ -829,6 +855,7 @@ export function App() {
     if (!(e.target instanceof Element) || !e.target.matches(BARE_BACKGROUND)) return;
     e.preventDefault();
     setIsBackgroundOnly(true);
+    setDraftPageId(openPage.id);
     setThemeDraft(worn);
   };
 
@@ -1121,7 +1148,8 @@ export function App() {
 
   return (
     <LookContext value={look}>
-    <div className="app-shell" {...shellTheme}>
+    <div className="app-shell" {...shellTheme} data-picking={isPicking ? 'on' : undefined}>
+      {partCss && <style>{partCss}</style>}
       <IconSprite />
       <div role="status" aria-live="polite" className="sr-only">
         {liveStatus}
@@ -1155,7 +1183,7 @@ export function App() {
           pageId={openPage.id}
           gems={displayGems}
           gemPulseKey={gemPulseKey}
-          behind={createOpen || !!themeDraft || !!pageDraft}
+          behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
           layoutKey={`${theme.tileSize}/${theme.tileSpacing}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
@@ -1344,6 +1372,11 @@ export function App() {
         onNeedGems={() => setShopOpen(true)}
         isGenerating={backgroundStep !== 'closed'}
         onGenerateBackground={handleGenerateBackground}
+        isPicking={isPicking}
+        onPicking={handlePicking}
+        page={drawerOpen ? 'menu' : activeChatId ? 'conversation' : activeTab}
+        missingPages={[...(isDesktop ? ['menu' as const] : []), ...(state.chats.length === 0 ? ['conversation' as const] : [])]}
+        onGo={handlePickPage}
       />
 
       <BackgroundSheet

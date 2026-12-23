@@ -8,12 +8,15 @@ interface FontSheetProps {
   isDesktop: boolean;
   font: FontId;
   bold: boolean;
+  title?: string;
   onPick: (font: FontId) => void;
+  /** Goes back to the app's font. Only for lettering that has one of its own. */
+  onClear?: () => void;
   onClose: () => void;
 }
 
 /** Every font at once, each written in itself. A pick shows straight away. */
-export function FontSheet({ open, isDesktop, font, bold, onPick, onClose }: FontSheetProps) {
+export function FontSheet({ open, isDesktop, font, bold, title = 'Font', onPick, onClear, onClose }: FontSheetProps) {
   const [group, setGroup] = useState<FontGroup | 'all'>('all');
   const [opened, setOpened] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
@@ -59,8 +62,14 @@ export function FontSheet({ open, isDesktop, font, bold, onPick, onClose }: Font
       >
         <div className="grabber" aria-hidden="true" />
         <div className="cz-head">
-          <span />
-          <h2 id="cz-fonts-title">Font</h2>
+          {onClear ? (
+            <button type="button" className="nav-btn" onClick={onClear}>
+              Same as the app
+            </button>
+          ) : (
+            <span />
+          )}
+          <h2 id="cz-fonts-title">{title}</h2>
           <button type="button" className="nav-btn cz-done" onClick={onClose}>
             Done
           </button>

@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { Character, Fill, Look, LookPart, SilhouetteId, Theme } from '../types';
-import { ColourField, GradientEditor, Segments, Slider, UploadStrip } from './LookControls';
+import { ColourField, GradientEditor, InkRow, Segments, Slider, UploadStrip } from './LookControls';
 import {
   BackgroundPreview,
   ButtonTypes,
   CardStyles,
+  NamesPreview,
   TextEffects,
   TextPreview,
 } from './LookPreviews';
 import { Icon } from './Icons';
+import { fontStack, getFont } from '../data/fonts';
 import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
-import { fillCss, firstGradient, levelOf, LOOK_PARTS, lookVars, optionOf, PARTS } from '../lib/looks';
+import { CHAT_PARTS, fillCss, firstGradient, levelOf, LOOK_PARTS, lookVars, optionOf, PARTS } from '../lib/looks';
 import { resolveColors } from '../lib/theme';
 import { addUpload, findUpload, MAX_VIDEO_MB, removeUpload, useUploads, type Upload } from '../lib/uploads';
 
@@ -22,7 +24,21 @@ const LABELS: Record<LookPart, string> = {
   menu: 'Menu',
   cards: 'Cards',
   text: 'Text',
+  names: 'Names',
   buttons: 'Buttons',
+  theirs: 'Their messages',
+  yours: 'Your messages',
+  composer: 'Message box',
+  chatTop: 'Top bar',
+};
+
+/** What an untouched row says in place of a colour code, since its colour is not its own. */
+const LINKED: Partial<Record<LookPart, string>> = {
+  names: 'Auto',
+  theirs: 'Same as cards',
+  yours: 'Same as buttons',
+  composer: 'Same as cards',
+  chatTop: 'Same as background',
 };
 
 const KINDS: { id: Kind; label: string }[] = [
@@ -38,6 +54,8 @@ const LEADS: LookPart[] = ['cards', 'buttons'];
 const SHAPE_CORNERS: Record<string, number> = { square: 0, soft: 4, pill: 9 };
 
 interface ColourRowsProps {
+  /** The rows to show, in order. */
+  parts?: LookPart[];
   draft: Theme;
   /** Every look that is saved, the app's and its pages', so nothing they need is deleted. */
   kept: Theme[];
@@ -55,10 +73,12 @@ interface ColourRowsProps {
   /** What changes, given the look at that moment: a file can still be loading while other things are picked. */
   onUpdate: (change: (now: Theme) => Partial<Theme>) => void;
   onGenerateBackground: (kind: 'image' | 'video') => void;
+  onChooseNamesFont?: () => void;
 }
 
-/** The Colours tab: a row for each part, and a dropdown under the open one. */
+/** A row for each part, and a dropdown under the open one. */
 export function ColourRows({
+  parts = [],
   draft,
   kept,
   character,
@@ -70,6 +90,7 @@ export function ColourRows({
   ids = 'cz',
   onUpdate,
   onGenerateBackground,
+  onChooseNamesFont,
 }: ColourRowsProps) {
   const uploads = useUploads();
   /** The kind on show, which runs ahead of the look until a file is added. */
@@ -233,6 +254,8 @@ export function ColourRows({
     const look: Look = picture ? { ...saved, fill: { kind: 'image', id: 'picture', tone: '#000000' } } : { ...saved, fill };
     const choices = PARTS[part].choices.filter((c) => !['style', 'type', 'effect'].includes(c.id) && (c.when?.(look) ?? true));
     const levels = PARTS[part].levels.filter((l) => l.when?.(look) ?? true);
+    const isBox = CHAT_PARTS.includes(part);
+    const hasRim = isBox && ['line', 'glow'].includes(optionOf(part, look, 'edge'));
     const isFile = kind === 'image' || kind === 'video';
     const files = uploads.filter((u) => u.kind === kind);
 
@@ -254,7 +277,7 @@ export function ColourRows({
     );
     const kindPicker = (
       <Segments
-        label={`Fill the ${LABELS[part].toLowerCase()} with`}
+        label={`Fill ${LABELS[part].toLowerCase()} with`}
         options={KINDS}
         value={kind}
         onPick={(id) => handleKind(part, id as Kind)}
@@ -280,6 +303,7 @@ export function ColourRows({
           />
         )}
         {part === 'text' && <TextPreview theme={draft} name={character?.name ?? 'Your character'} />}
+        {part === 'names' && <NamesPreview theme={draft} name={character?.name ?? 'Your character'} />}
         {part === 'buttons' && (
           <ButtonTypes
             theme={draft}
@@ -304,7 +328,21 @@ export function ColourRows({
           </p>
         )}
 
-        {part === 'text' && <TextEffects theme={draft} onPick={(effect) => setOption(part, 'effect', effect)} />}
+        {isBox && <InkRow label="Text colour" value={look.ink} onChange={(ink) => setLook(part, { ink })} />}
+        {(part === 'text' || part === 'names') && (
+          <TextEffects theme={draft} part={part} onPick={(effect) => setOption(part, 'effect', effect)} />
+        )}
+        {part === 'names' && (
+          <div className="lk-line">
+            <span className="cz-name">Font</span>
+            <button type="button" className="cz-font-btn" aria-haspopup="dialog" onClick={onChooseNamesFont}>
+              <span style={look.font ? { fontFamily: fontStack(look.font) } : undefined}>
+                {look.font ? getFont(look.font).label : 'Same as the app'}
+              </span>
+              <Icon name="chev" />
+            </button>
+          </div>
+        )}
         {choices.map((choice) => (
           <div className="lk-line" key={choice.id}>
             <span className="cz-name">{choice.label}</span>
@@ -329,6 +367,7 @@ export function ColourRows({
             />
           </div>
         ))}
+        {hasRim && <InkRow label="Edge colour" value={look.rim} onChange={(rim) => setLook(part, { rim })} />}
         {(levels.length > 0 || fill?.kind === 'gradient') && (
           <div className="lk-levels">
             {fill?.kind === 'gradient' && (
@@ -383,7 +422,7 @@ export function ColourRows({
         tabIndex={-1}
         onChange={(e) => handleFile(e, 'video')}
       />
-      {(only ? [only] : LOOK_PARTS).map((part) => {
+      {(only ? [only] : parts).map((part) => {
         const label = LABELS[part];
         const isOpen = openPart === part;
         const kind = kindOf(part);
@@ -419,7 +458,9 @@ export function ColourRows({
                 </div>
                 <div className="cz-color">
                   <span className="cz-value">
-                    {kind === 'colour' ? colors[part].slice(1).toUpperCase() : KINDS.find((k) => k.id === kind)?.label}
+                    {kind !== 'colour'
+                      ? KINDS.find((k) => k.id === kind)?.label
+                      : ((draft[part] ? undefined : LINKED[part]) ?? colors[part].slice(1).toUpperCase())}
                   </span>
                   <div className="lk-split">
                     {cover ? (

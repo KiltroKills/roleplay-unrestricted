@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Character, SilhouetteId, Theme } from '../types';
+import type { Character, SilhouetteId, TextPart, Theme } from '../types';
 import { backgroundCover } from './Covers';
 import { Icon, SilhouetteSvg } from './Icons';
 import { cn } from '../lib/cn';
 import { optionOf, PARTS } from '../lib/looks';
+import { namesStyle } from '../lib/partStyles';
 import { resolveColors, textOn } from '../lib/theme';
 
 const clock = (seconds: number) =>
@@ -139,6 +140,23 @@ export function CardStyles({
   );
 }
 
+/** CSS as React wants it: `-webkit-text-stroke` is `WebkitTextStroke`. */
+const toProps = (style: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(style).map(([name, value]) => [name.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()), value]),
+  ) as CSSProperties;
+
+export function NamesPreview({ theme, name }: { theme: Theme; name: string }) {
+  const colors = resolveColors(theme);
+  return (
+    <div className="lk-sample" style={{ background: colors.background, color: colors.names }} aria-hidden="true">
+      <b className="name-font" style={toProps(namesStyle(theme, true))}>
+        {name}
+      </b>
+    </div>
+  );
+}
+
 export function TextPreview({ theme, name }: { theme: Theme; name: string }) {
   const colors = resolveColors(theme);
   return (
@@ -154,10 +172,18 @@ export function TextPreview({ theme, name }: { theme: Theme; name: string }) {
   );
 }
 
-export function TextEffects({ theme, onPick }: { theme: Theme; onPick: (effect: string) => void }) {
-  const picked = optionOf('text', theme.looks?.text, 'effect');
+export function TextEffects({
+  theme,
+  part,
+  onPick,
+}: {
+  theme: Theme;
+  part: TextPart;
+  onPick: (effect: string) => void;
+}) {
+  const picked = optionOf(part, theme.looks?.[part], 'effect');
   return (
-    <div className="lk-effects" role="group" aria-label="Text effect">
+    <div className="lk-effects" role="group" aria-label={part === 'names' ? 'Effect on names' : 'Text effect'}>
       {PARTS.text.choices[0].options.map((option) => (
         <button
           key={option.id}

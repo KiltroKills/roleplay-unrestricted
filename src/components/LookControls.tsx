@@ -124,6 +124,45 @@ export function ColourField({
   );
 }
 
+/** A second colour of a part. Left alone it is worked out from the first. */
+export function InkRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value?: string;
+  onChange: (hex: string | undefined) => void;
+}) {
+  return (
+    <div className="lk-line lk-ink">
+      <div className="cz-label">
+        <span className="cz-name">{label}</span>
+        <button
+          type="button"
+          className="cz-undo"
+          aria-label={`Reset ${label.toLowerCase()}`}
+          title={`Reset ${label.toLowerCase()}`}
+          disabled={!value}
+          onClick={() => onChange(undefined)}
+        >
+          <Icon name="replay" />
+        </button>
+      </div>
+      <div className="cz-color">
+        <span className="cz-value">{value ? value.slice(1).toUpperCase() : 'Auto'}</span>
+        <input
+          type="color"
+          className={cn('cz-swatch', !value && 'auto')}
+          aria-label={label}
+          value={value ?? '#ffffff'}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+    </div>
+  );
+}
+
 /**
  * The colours along a gradient. A handle slides with a drag or the arrow keys,
  * and a click on one, or on its swatch, changes the colour.

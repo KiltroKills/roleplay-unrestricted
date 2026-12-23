@@ -1655,7 +1655,7 @@ svg.gem {
   bottom: 0;
   left: 0;
   width: min(var(--drawer-w), 84vw);
-  background: var(--bg);
+  background: var(--drawer-bg, var(--bg));
   z-index: 20;
   transform: translateX(-102%);
   visibility: hidden;
@@ -4379,7 +4379,7 @@ svg.gem {
 .cz-tabs {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1px;
 }
 
