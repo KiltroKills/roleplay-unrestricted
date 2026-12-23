@@ -212,7 +212,7 @@ function wordsStyle(look: OwnLook, part: Part, piece: Piece, moves: boolean): St
     style['font-style'] = look.form === 'italic' ? 'italic' : 'normal';
     style['text-transform'] = look.form === 'capitals' ? 'uppercase' : 'none';
   }
-  if (look.effect) Object.assign(style, effectStyle(look.effect, (look.strength ?? 50) / 100, tone));
+  if (look.effect) Object.assign(style, effectStyle(look.effect, (look.strength ?? 50) / 100, tone, !!paint || !!look.color));
   return style;
 }
 
