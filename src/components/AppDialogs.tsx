@@ -1,4 +1,4 @@
-import type { AuthProvider, ChatThread, HomePage, MediaItem } from '../types';
+import type { AuthProvider, Character, ChatThread, HomePage, MediaItem } from '../types';
 import { Icon } from './Icons';
 import { LANGUAGES } from '../data/seed';
 import { AUTH_PROVIDER_NAMES } from '../lib/format';
@@ -10,6 +10,9 @@ interface AppDialogsProps {
   duplicateChat: ChatThread | null;
   /** What a chat is called. */
   nameOf: (chat: ChatThread) => string;
+  removeCharacter: Character | null;
+  /** How many chats they are in. */
+  removeCharacterChats: number;
   removePage: HomePage | null;
   /** The page its characters go to. Missing when it is the last one. */
   removePageTo?: string;
@@ -23,6 +26,8 @@ interface AppDialogsProps {
   onConfirmRestartChat: (chatId: string) => void;
   onCloseDuplicateChat: () => void;
   onConfirmDuplicateChat: (chatId: string) => void;
+  onCloseRemoveCharacter: () => void;
+  onConfirmRemoveCharacter: (characterId: string) => void;
   onCloseRemovePage: () => void;
   onConfirmRemovePage: (pageId: string) => void;
   onCloseSettingsModal: () => void;
@@ -38,6 +43,8 @@ export function AppDialogs({
   restartChat,
   duplicateChat,
   nameOf,
+  removeCharacter,
+  removeCharacterChats,
   removePage,
   removePageTo,
   settingsModal,
@@ -50,6 +57,8 @@ export function AppDialogs({
   onConfirmRestartChat,
   onCloseDuplicateChat,
   onConfirmDuplicateChat,
+  onCloseRemoveCharacter,
+  onConfirmRemoveCharacter,
   onCloseRemovePage,
   onConfirmRemovePage,
   onCloseSettingsModal,
@@ -89,6 +98,46 @@ export function AppDialogs({
             type="button"
             className="red"
             onClick={() => removeChat && onConfirmRemoveChat(removeChat.id)}
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+
+      {/* Remove Character Confirmation Alert */}
+      <div
+        className={cn('scrim', !!removeCharacter && 'on')}
+        style={{ zIndex: 50 }}
+        aria-hidden="true"
+        onClick={onCloseRemoveCharacter}
+      />
+      <div
+        className={cn('alert-dialog', !!removeCharacter && 'on')}
+        style={{ zIndex: 51 }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="rm-character-alert-title"
+        aria-describedby="rm-character-alert-text"
+        aria-hidden={!removeCharacter}
+        inert={!removeCharacter}
+        data-slot="remove-character-alert"
+      >
+        <h3 id="rm-character-alert-title">
+          {removeCharacter ? `Remove ${removeCharacter.name}?` : 'Remove character?'}
+        </h3>
+        <p id="rm-character-alert-text">
+          {removeCharacterChats > 0 &&
+            `${removeCharacterChats === 1 ? 'Your chat with them stays' : `Your ${removeCharacterChats} chats with them stay`}, and can be removed on Home. `}
+          This can&apos;t be undone.
+        </p>
+        <div className="al-btns">
+          <button type="button" onClick={onCloseRemoveCharacter}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="red"
+            onClick={() => removeCharacter && onConfirmRemoveCharacter(removeCharacter.id)}
           >
             Remove
           </button>

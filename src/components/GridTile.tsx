@@ -1,5 +1,6 @@
 import { useContext, type CSSProperties } from 'react';
 import type { HomeTile } from '../types';
+import { CornerActions } from './CornerActions';
 import { LookContext } from './Covers';
 import { Icon } from './Icons';
 import { Portrait } from './Portrait';
@@ -101,47 +102,15 @@ export function GridTile({
         </div>
       </button>
 
-      <div className="tile-act">
-        <button
-          type="button"
-          className="tile-act-btn ed"
-          tabIndex={tabIndex}
-          aria-label={`Edit ${tile.label}`}
-          title="Edit chat"
-          onClick={(e) => {
-            e.stopPropagation();
-            onEditChat(tile.chatId);
-          }}
-        >
-          <Icon name="pencil" />
-        </button>
-        <button
-          type="button"
-          className="tile-act-btn pn"
-          tabIndex={tabIndex}
-          aria-label={tile.pinned ? `Unpin ${tile.label}` : `Pin ${tile.label}`}
-          aria-pressed={!!tile.pinned}
-          onClick={(e) => {
-            e.stopPropagation();
-            onTogglePin(tile.id);
-          }}
-        >
-          <Icon name="pin" />
-        </button>
-        <button
-          type="button"
-          className="tile-act-btn rm"
-          tabIndex={tabIndex}
-          aria-label={`Remove ${tile.label}`}
-          title="Remove chat"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemoveChat(tile.chatId);
-          }}
-        >
-          <Icon name="trash" />
-        </button>
-      </div>
+      <CornerActions
+        label={tile.label}
+        what="chat"
+        isPinned={!!tile.pinned}
+        tabIndex={tabIndex}
+        onEdit={() => onEditChat(tile.chatId)}
+        onTogglePin={() => onTogglePin(tile.id)}
+        onRemove={() => onRemoveChat(tile.chatId)}
+      />
     </div>
   );
 }

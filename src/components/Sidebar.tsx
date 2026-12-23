@@ -55,7 +55,7 @@ export function Sidebar({
   const filteredChars = q ? characters.filter((c) => characterMatches(c, q)) : characters;
 
   const now = useNow();
-  const foundChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
+  const foundChats = q ? chats.filter((c) => chatMatches(c, Object.values(charactersById), q)) : chats;
   const todayChats = foundChats.filter((c) => isSameDay(c.updatedAt, now));
   const earlierChats = foundChats.filter((c) => !isSameDay(c.updatedAt, now));
 

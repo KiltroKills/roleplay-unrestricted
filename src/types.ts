@@ -32,6 +32,8 @@ export interface Character {
   voiceId?: string;
   tags?: string[];
   isUserCreated?: boolean;
+  /** Stands in front wherever the characters are listed. */
+  pinned?: boolean;
 }
 
 export interface ChatMessage {
