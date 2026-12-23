@@ -3,7 +3,7 @@ import type { SizeKey, ThemeSection } from './theme';
 
 /** The elements a part paints and nothing else does, for the parts with a stylesheet of their own. */
 export const WHERE = {
-  names: '.tile-name, .pf-cell .nm, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm',
+  names: '.tile-name, .ch-name, .pf-cell .nm, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm',
   theirs: '.m:not(.me) .bubble, .m:not(.me) .media',
   yours: '.m.me .bubble',
   composer: '.cbox',
@@ -33,7 +33,7 @@ const chat = (row: LookPart, label: string, where: string): Pickable => ({ where
 
 const WORDS = [
   '.dr-row > span:not(.new, .nm)', '.dr-label', '.dr-chat .pv', '.dr-chat .ts', '.wordmark', '.tab-head h2', '.tab-label', '.pg-name',
-  '.set-row > span:not(.tg)', '.cl-pv', '.cl-ts', '.ch-desc', '.pf-account', '.pf-stat', '.pk b', '.pk > span:not(.tag)', '.price',
+  '.set-row > span:not(.tg)', '.cl-pv', '.cl-ts', '.pf-account', '.pf-stat', '.pk b', '.pk > span:not(.tag)', '.price',
   '.empty-state p', '.sb-customize', '.ch-act-btn', '.cb-photo',
 ].join(', ');
 

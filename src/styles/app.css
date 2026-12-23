@@ -763,8 +763,7 @@ svg.gem {
   color: var(--card-text);
 }
 
-.pg.drop,
-.app-shell[data-wallpaper] .pg.new.drop {
+.pg.drop {
   background: color-mix(in srgb, var(--surface), var(--card-text) 26%);
   box-shadow: inset 0 0 0 2px var(--card-text);
 }
@@ -810,13 +809,6 @@ svg.gem {
   width: 16px;
   height: 16px;
   stroke-width: 2;
-}
-
-.pg-row {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* Home Tile Grid */
@@ -1989,17 +1981,16 @@ svg.gem {
   margin-left: -14px;
 }
 
-.ch-desc {
+.ch-name {
   display: none;
   min-width: 0;
   padding-right: 4px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: var(--font);
-  font-size: calc(14px * var(--text-scale));
-  font-style: italic;
-  font-weight: 400;
+  font-family: var(--name-font);
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 500;
   line-height: 1.3;
   color: var(--text);
 }
@@ -3793,35 +3784,12 @@ svg.gem {
 
 /* New page and Edit page */
 
-.page-body .label {
-  margin: 14px 0 6px;
+.page-body > .label {
+  margin: 2px 0 6px;
 }
 
-.page-body > .label:first-child {
-  margin-top: 2px;
-}
-
-.page-cast {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-}
-
-.page-cast .pick-tile {
-  flex: none;
-  width: 92px;
-}
-
-.page-cast .pick-tile.fixed {
-  cursor: default;
-}
-
-.page-hint {
-  margin: 8px 0 10px;
-  font-size: calc(13px * var(--text-scale));
-  line-height: calc(18px * var(--text-scale));
-  color: var(--muted);
+.page-body > .field-input {
+  margin-bottom: 14px;
 }
 
 /* Edit chat */
@@ -5918,9 +5886,8 @@ svg.gem {
     gap: 12px;
   }
 
-  .ch-desc {
+  .ch-name {
     display: block;
-    font-size: calc(15px * var(--text-scale));
   }
 
   .ch-actions {

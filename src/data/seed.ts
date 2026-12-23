@@ -1,4 +1,4 @@
-import type { AppState, Character, ChatThread, GemPack, SilhouetteId } from '../types';
+import type { AppState, Character, ChatThread, GemPack, HomePage, SilhouetteId } from '../types';
 import { formatPreview } from '../lib/format';
 
 export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25 } as const;
@@ -35,12 +35,16 @@ export const GEM_PACKS: GemPack[] = [
 
 export const LANGUAGES = ['English', 'Español', 'Français', 'Italiano', 'Deutsch', '日本語'] as const;
 
+/** The page a visitor starts with. It can be renamed and removed like any other. */
+export const FIRST_PAGE: HomePage = { id: 'home', name: 'Home', background: {} };
+
 export function createInitialState(): AppState {
   return {
     gems: 84,
     characters: [],
     previousUploads: [],
     tiles: [],
+    pages: [FIRST_PAGE],
     chats: [],
     media: [],
     settings: { notifications: true, autoplayVideos: true, language: 'English' },

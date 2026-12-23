@@ -7,8 +7,8 @@ export interface ChatEdit {
   characters: Character[];
   /** What was typed under "Describe what you want different". */
   wish: string;
-  /** The page its tile is on. Missing for Home. */
-  pageId?: string;
+  /** The page its tile is on. */
+  pageId: string;
 }
 
 const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/)[0].trim();

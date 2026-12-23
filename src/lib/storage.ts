@@ -1,18 +1,19 @@
 import type { AppState, Character } from '../types';
 import { createInitialState } from '../data/seed';
 import { formatTileLabel } from './format';
-import { cleanPages } from './pages';
 import { withNamesApart } from './looks';
-import { cleanTheme } from './theme';
+import { cleanPages } from './pages';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
 /** Raise this whenever saved state from an older version needs cleaning up on load. */
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
 /** From this one on, the built-in characters are gone. */
 const NO_BUILT_INS = 4;
 /** From this one on, names have a look of their own. */
 const NAMES_APART = 5;
+/** From this one on, Home is one of the pages. */
+const HOME_IS_A_PAGE = 6;
 
 /** Chats started without a scene used to be saved with this one, about two built-in characters. */
 const BUILT_IN_SCENE = 'Summer party at a cliffside villa in Positano.';
@@ -146,10 +147,11 @@ export function loadState(): AppState {
     if (!parsed || !Array.isArray(parsed.tiles) || !Array.isArray(parsed.chats)) {
       return createInitialState();
     }
-    const state = cleanPages(removeBuiltInCharacters(parsed));
-    if (!state.theme) return state;
-    const theme = (parsed.seedVersion ?? 1) < NAMES_APART ? withNamesApart(state.theme) : state.theme;
-    return { ...state, theme: cleanTheme(theme) };
+    const version = parsed.seedVersion ?? 1;
+    const state = removeBuiltInCharacters(parsed);
+    // Cleaned with the pages, which take the background out of it.
+    const theme = version < NAMES_APART ? (withNamesApart(state.theme) as AppState['theme']) : state.theme;
+    return cleanPages({ ...state, theme }, version < HOME_IS_A_PAGE);
   } catch {
     return createInitialState();
   }

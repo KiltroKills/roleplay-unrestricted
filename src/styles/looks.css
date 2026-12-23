@@ -378,13 +378,13 @@
 }
 
 .app-shell[data-text-on="all"]
-  :is(.tile-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
+  :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
     .default-look *
   ),
 .app-shell:is([data-text-on="titles"], [data-text-on="all"])
   :is(.wordmark, .tab-head h2, .sheet-nav h2, .dr-label, .empty-state p):not(.default-look *),
 .app-shell[data-text-on="all"]
-  :is(.dr-row > span:not(.new), .dr-chat .pv, .cl-pv, .tile-tag, .set-row > span, .ch-desc, .pf-account, .pf-stat b):not(
+  :is(.dr-row > span:not(.new), .dr-chat .pv, .cl-pv, .tile-tag, .set-row > span, .pf-account, .pf-stat b):not(
     .default-look *
   ),
 .lk-sample b {
@@ -395,13 +395,13 @@
 }
 
 .app-shell[data-text-fill][data-text-on="all"]
-  :is(.tile-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
+  :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
     .default-look *
   ),
 .app-shell[data-text-fill]:is([data-text-on="titles"], [data-text-on="all"])
   :is(.wordmark, .tab-head h2, .sheet-nav h2, .dr-label, .empty-state p):not(.default-look *),
 .app-shell[data-text-fill][data-text-on="all"]
-  :is(.dr-row > span:not(.new), .dr-chat .pv, .cl-pv, .tile-tag, .set-row > span, .ch-desc, .pf-account, .pf-stat b):not(
+  :is(.dr-row > span:not(.new), .dr-chat .pv, .cl-pv, .tile-tag, .set-row > span, .pf-account, .pf-stat b):not(
     .default-look *
   ),
 .app-shell[data-text-fill] .lk-sample b {
@@ -426,7 +426,7 @@
 }
 
 .app-shell[data-text-fx="outline"][data-text-on="all"]
-  :is(.tile-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who):not(.default-look *),
+  :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who):not(.default-look *),
 .app-shell[data-text-fx="outline"]:is([data-text-on="titles"], [data-text-on="all"])
   :is(.wordmark, .tab-head h2, .sheet-nav h2):not(.default-look *),
 .app-shell[data-text-fx="outline"] .lk-sample b,

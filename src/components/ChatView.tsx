@@ -11,7 +11,8 @@ import { CAN_SPEAK, findVoice, useVoice } from '../lib/voice';
 
 interface ChatViewProps {
   chat: ChatThread | null;
-  description?: string;
+  /** What the chat is called on its tile. */
+  name?: string;
   charactersById: Record<string, Character>;
   gems: number;
   gemPulseKey: number;
@@ -226,7 +227,7 @@ function MediaCard({
 
 export function ChatView({
   chat,
-  description,
+  name,
   charactersById,
   gems,
   gemPulseKey,
@@ -295,7 +296,7 @@ export function ChatView({
   return (
     <section
       className={cn('chat-layer', !!chat && 'show', drawerOpen && 'drawer-open')}
-      aria-label={chat ? `Chat: ${chat.title}` : 'Chat'}
+      aria-label={name ? `Chat: ${name}` : 'Chat'}
       aria-hidden={!chat}
       inert={!chat}
       data-slot="chat-view"
@@ -329,9 +330,9 @@ export function ChatView({
                 );
               })}
             </div>
-            {description && (
-              <span className="ch-desc" title={description}>
-                {description}
+            {name && (
+              <span className="ch-name" title={name}>
+                {name}
               </span>
             )}
           </div>

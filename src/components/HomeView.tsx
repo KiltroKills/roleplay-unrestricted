@@ -94,10 +94,9 @@ function keepKeys(before: Placed[], cells: { cell: number; id: string }[]): Plac
 interface HomeViewProps {
   /** Every tile, on whichever page. */
   tiles: HomeTile[];
-  homeName: string;
   pages: HomePage[];
-  /** The page that is open. Missing for Home. */
-  pageId?: string;
+  /** The page that is open. */
+  pageId: string;
   gems: number;
   gemPulseKey: number;
   behind: boolean;
@@ -111,18 +110,16 @@ interface HomeViewProps {
   onOpenTileChat: (chatId: string) => void;
   onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
-  onSelectPage: (pageId: string | undefined) => void;
-  onEditPage: (pageId: string | undefined) => void;
-  /** With the tiles that were dropped on New page, if any. */
-  onNewPage: (tileIds?: string[]) => void;
+  onSelectPage: (pageId: string) => void;
+  onEditPage: (pageId: string) => void;
+  onNewPage: () => void;
   /** The open page's tiles in their new order, and the one that was moved. */
   onReorder: (order: string[], movedId: string) => void;
-  onMoveTile: (tileId: string, pageId: string | undefined) => void;
+  onMoveTile: (tileId: string, pageId: string) => void;
 }
 
 export function HomeView({
   tiles,
-  homeName,
   pages,
   pageId,
   gems,
@@ -342,14 +339,14 @@ export function HomeView({
     tiles: visible,
     // Search shows only some of the tiles, so there is no order to change.
     isOn: !q,
-    page: pageId ?? '',
+    page: pageId,
     indexAt,
     onReorder: (order, movedId) => {
       // Known here already, so the view stays where it is.
       setListed({ pageId, q, ids: order });
       onReorder(order, movedId);
     },
-    onDropOnTab: (tileId, tab) => (tab === 'new' ? onNewPage([tileId]) : onMoveTile(tileId, tab || undefined)),
+    onDropOnTab: onMoveTile,
   });
 
   const mounted: { tile: HomeTile; cell: number }[] = [];
@@ -375,7 +372,7 @@ export function HomeView({
   return (
     <section
       className={cn('home-layer', behind && 'behind', pushed && 'pushed')}
-      aria-label={pages.find((p) => p.id === pageId)?.name ?? homeName}
+      aria-label={pages.find((p) => p.id === pageId)?.name}
       data-slot="home-view"
       inert={behind}
     >
@@ -419,13 +416,12 @@ export function HomeView({
         </div>
 
         <PageTabs
-          homeName={homeName}
           pages={pages}
           pageId={pageId}
           dropTab={drag?.tab ?? null}
           onSelect={onSelectPage}
           onEdit={onEditPage}
-          onNew={() => onNewPage()}
+          onNew={onNewPage}
         />
 
         {/* Portrait Grid */}

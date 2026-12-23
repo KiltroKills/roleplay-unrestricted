@@ -77,8 +77,8 @@ export interface HomeTile {
   searchNames: string;
   tagline?: string;
   pinned?: boolean;
-  /** The page it is on. Missing on Home. */
-  pageId?: string;
+  /** The page it is on. */
+  pageId: string;
 }
 
 export interface MediaItem {
@@ -175,11 +175,11 @@ export interface Theme extends Partial<Record<LookPart, string>> {
   hiddenChat?: ChatBit[];
 }
 
-/** A page of tiles the visitor made, beside Home. */
+/** A page of tiles. There is always at least one, and none is more than the others. */
 export interface HomePage {
   id: string;
   name: string;
-  /** The background part of a theme. It is the page's own, so changing Home's leaves it alone. */
+  /** The background part of a theme. It is the page's own, so changing one leaves the others alone. */
   background: Theme;
 }
 
@@ -194,14 +194,17 @@ export interface AppState {
   characters: Character[];
   previousUploads: Character[];
   tiles: HomeTile[];
-  /** What Home itself is called, once renamed. Its background is the app's. */
-  home?: { name?: string };
-  /** The pages beside Home, in the order they were made. */
-  pages?: HomePage[];
+  /** In the order they were made. */
+  pages: HomePage[];
+  /** The page that was open last, which Home opens on. Missing for the first one. */
+  openPageId?: string;
   chats: ChatThread[];
   media: MediaItem[];
   settings: AppSettings;
-  /** Saved from the Customize dialog. Missing while the app wears its own look. */
+  /**
+   * Saved from the Customize dialog, without a background: that is up to each page.
+   * Missing while the app wears its own look.
+   */
   theme?: Theme;
   silIndex: number;
   /** Missing while signed out: the app then opens on the login screen. */

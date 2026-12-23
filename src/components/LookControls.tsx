@@ -318,6 +318,7 @@ export function UploadStrip({
   onRemove: (upload: Upload) => void;
 }) {
   const stripRef = useRef<HTMLDivElement>(null);
+  const cost = kind === 'video' ? COST.video : COST.generate;
   const newest = uploads[0]?.id;
   useEffect(() => {
     stripRef.current?.scrollTo({ left: 0 });
@@ -339,9 +340,9 @@ export function UploadStrip({
         <button type="button" className="lk-tile lk-up" onClick={onGenerate}>
           <Icon name="wand" />
           Generate
-          <span className="lk-cost" aria-label={`${COST.generate} gems`}>
+          <span className="lk-cost" aria-label={`${cost} gems`}>
             <GemIcon />
-            {COST.generate}
+            {cost}
           </span>
         </button>
       )}
