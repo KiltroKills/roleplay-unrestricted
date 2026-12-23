@@ -98,8 +98,8 @@ export interface GemPack {
   popular?: boolean;
 }
 
-/** Menu parts a visitor can hide. Home and Settings always stay reachable. */
-export type HideableMenuItem = 'chat' | 'profile' | 'shop' | 'search';
+/** Menu parts a visitor can hide: every one of them. */
+export type HideableMenuItem = TabId | 'search';
 
 /**
  * What the visitor changed under Customize. A missing key means the app's own
@@ -107,7 +107,7 @@ export type HideableMenuItem = 'chat' | 'profile' | 'shop' | 'search';
  */
 export interface Theme {
   background?: string;
-  /** A picture behind every page, as a data URL. `background` then tints it. */
+  /** A picture behind every page, as a data URL. */
   backgroundImage?: string;
   menu?: string;
   cards?: string;

@@ -1,5 +1,5 @@
 import type { Theme } from '../types';
-import { contrast, inkOn, luminance, mix } from './theme';
+import { luminance } from './theme';
 
 interface Shade {
   hex: string;
@@ -32,19 +32,9 @@ function findShades(data: Uint8ClampedArray): Shade[] {
   });
 }
 
-/** Moves `hex` toward `end` in small steps until `done` says it is far enough. */
-function shiftUntil(hex: string, end: string, done: (color: string) => boolean): string {
-  for (let amount = 0; amount < 1; amount += 0.05) {
-    const color = mix(hex, end, amount);
-    if (done(color)) return color;
-  }
-  return end;
-}
-
 /**
  * The look of a picture, or of several read as one: its main shade goes behind
- * everything and its strongest colour on the buttons. Both shift until words
- * stay readable.
+ * everything and its strongest colour on the buttons, both just as they are.
  * Menu, cards and text follow the background.
  */
 export function colorsFromPixels(data: Uint8ClampedArray): Partial<Theme> {
@@ -53,16 +43,17 @@ export function colorsFromPixels(data: Uint8ClampedArray): Partial<Theme> {
   const main = shades
     .filter((s) => s.light >= 0.4 === isLight)
     .reduce((a, b) => (b.share > a.share ? b : a));
-  const background = isLight
-    ? shiftUntil(main.hex, '#ffffff', (c) => luminance(c) >= 0.7)
-    : shiftUntil(main.hex, '#000000', (c) => luminance(c) <= 0.03);
 
   const weight = (s: Shade) => s.strength * Math.sqrt(s.share);
   const vivid = shades
     .filter((s) => s.strength >= 0.2 && s.share >= 0.002)
     .sort((a, b) => weight(b) - weight(a))[0];
-  const buttons =
-    vivid && shiftUntil(vivid.hex, inkOn(background), (c) => contrast(c, background) >= 3);
 
-  return { background, menu: undefined, cards: undefined, text: undefined, buttons };
+  return {
+    background: main.hex,
+    menu: undefined,
+    cards: undefined,
+    text: undefined,
+    buttons: vivid?.hex,
+  };
 }

@@ -119,34 +119,28 @@ svg.gem {
   overflow: hidden;
 }
 
-/* A picture as the background. Each page lays a veil of the background colour
-   over it: a thin one on Home, where words sit on tiles and cards, and a thick
-   one where they sit on the page itself, so they stay readable on any picture. */
+/* A picture as the background shows in full on every page. */
 .app-shell[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main) {
-  --veil: color-mix(in srgb, var(--bg) 84%, transparent);
-  background: linear-gradient(var(--veil), var(--veil)), var(--bg) var(--wallpaper) center / cover no-repeat;
-}
-
-.app-shell[data-wallpaper] .home-layer {
-  --veil: color-mix(in srgb, var(--bg) 16%, transparent);
+  background: var(--bg) var(--wallpaper) center / cover no-repeat;
 }
 
 .app-shell[data-wallpaper] :is(.chat-head, .composer-wrap) {
   background: none;
 }
 
+/* Buttons that sit on the picture itself bring their own surface. */
+.app-shell[data-wallpaper] :is(.ch-act-btn, .cb-photo) {
+  background: var(--surface);
+  color: var(--card-text);
+}
+
+.app-shell[data-wallpaper] .ch-act-btn.red {
+  color: var(--danger);
+}
+
 .app-shell[data-wallpaper] .home-layer .empty-state {
   background: var(--surface);
   color: var(--card-muted);
-}
-
-/* The wordmark at the top of Home on phones. */
-@media (max-width: 839px), (max-height: 519px) {
-  .app-shell[data-wallpaper] .home-layer {
-    background:
-      linear-gradient(color-mix(in srgb, var(--bg) 76%, transparent) 64px, var(--veil) 150px),
-      var(--bg) var(--wallpaper) center / cover no-repeat;
-  }
 }
 
 .dim {
@@ -4182,14 +4176,6 @@ svg.gem {
   padding-bottom: 12px;
 }
 
-.cz-hint {
-  margin-top: 2px;
-  font-size: 14px;
-  line-height: 18px;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-
 .cz-range {
   --at: 0%;
   -webkit-appearance: none;
@@ -4534,13 +4520,6 @@ svg.gem {
 
 .cz-move.up svg.i {
   transform: rotate(-90deg);
-}
-
-.cz-always {
-  width: 58px;
-  text-align: right;
-  font-size: 14px;
-  color: var(--muted);
 }
 
 .cz-switch {

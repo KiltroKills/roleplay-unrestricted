@@ -15,9 +15,7 @@ import { colorsFromPixels } from '../lib/pictureColors';
 import {
   cleanTheme,
   countChanges,
-  fadedTextOn,
   getMenuOrder,
-  HIDEABLE,
   isMenuItemHidden,
   isSameTheme,
   resolveColors,
@@ -61,12 +59,6 @@ const COLOR_ROWS: { key: ColorKey; label: string }[] = [
   { key: 'text', label: 'Text' },
   { key: 'buttons', label: 'Buttons' },
 ];
-
-const PLACE_NAMES: Partial<Record<ColorKey, string>> = {
-  background: 'the background',
-  menu: 'the menu',
-  cards: 'cards',
-};
 
 /** Sizes the app is using on this screen, for the sliders nobody has moved yet. */
 function readSizes(previous: CurrentSizes): CurrentSizes {
@@ -179,7 +171,6 @@ export function CustomizeSheet({
   ) as CurrentSizes;
   const font = draft.font ?? DEFAULT_FONT;
   const colors = resolveColors(draft);
-  const faded = fadedTextOn(draft);
 
   /** Says what went back, and mentions Save only when there is something to save. */
   const noteReset = (what: string, next: Theme) =>
@@ -494,38 +485,30 @@ export function CustomizeSheet({
                 COLOR_ROWS.map(({ key, label }) => (
                   <div className="cz-row beside" key={key}>
                     <div className="cz-line">
-                      <div>
-                        <div className="cz-label">
-                          <label className="cz-name" htmlFor={`cz-${key}`}>
-                            {label}
-                          </label>
-                          <button
-                            type="button"
-                            className="cz-undo"
-                            aria-label={`Reset ${label.toLowerCase()} colour`}
-                            title={`Reset ${label.toLowerCase()} colour`}
-                            disabled={
-                              draft[key] === undefined && !(key === 'background' && draft.backgroundImage)
-                            }
-                            onClick={() => {
-                              update(
-                                key === 'background'
-                                  ? { background: undefined, backgroundImage: undefined }
-                                  : { [key]: undefined },
-                              );
-                              // This button turns off now, so focus stays in the row.
-                              document.getElementById(`cz-${key}`)?.focus();
-                            }}
-                          >
-                            <Icon name="replay" />
-                          </button>
-                        </div>
-                        {key === 'text' && faded.length > 0 && (
-                          <p className="cz-hint">
-                            Too faint on {listParts(faded.map((k) => PLACE_NAMES[k] ?? k))}, so black
-                            or white shows there.
-                          </p>
-                        )}
+                      <div className="cz-label">
+                        <label className="cz-name" htmlFor={`cz-${key}`}>
+                          {label}
+                        </label>
+                        <button
+                          type="button"
+                          className="cz-undo"
+                          aria-label={`Reset ${label.toLowerCase()} colour`}
+                          title={`Reset ${label.toLowerCase()} colour`}
+                          disabled={
+                            draft[key] === undefined && !(key === 'background' && draft.backgroundImage)
+                          }
+                          onClick={() => {
+                            update(
+                              key === 'background'
+                                ? { background: undefined, backgroundImage: undefined }
+                                : { [key]: undefined },
+                            );
+                            // This button turns off now, so focus stays in the row.
+                            document.getElementById(`cz-${key}`)?.focus();
+                          }}
+                        >
+                          <Icon name="replay" />
+                        </button>
                       </div>
                       <div className="cz-color">
                         {key === 'background' && (
@@ -635,7 +618,6 @@ export function CustomizeSheet({
                 <>
                   {order.map((id, i) => {
                     const { label, icon } = MENU_ITEMS[id];
-                    const hideable = HIDEABLE.find((h) => h === id);
                     return (
                       <div className="cz-item" key={id}>
                         <Icon name={icon} />
@@ -658,11 +640,7 @@ export function CustomizeSheet({
                         >
                           <Icon name="chev" />
                         </button>
-                        {hideable ? (
-                          menuSwitch(hideable, label)
-                        ) : (
-                          <span className="cz-always">Always</span>
-                        )}
+                        {menuSwitch(id, label)}
                       </div>
                     );
                   })}
