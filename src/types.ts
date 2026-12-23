@@ -77,6 +77,8 @@ export interface ChatThread {
   characterIds: string[];
   avatars: string[];
   scene: string;
+  /** The scene it started with, once Edit chat gave it another one. */
+  intro?: string;
   /** Its own backgrounds. Without any it has the one of its page. */
   places?: ChatPlace[];
   /** Which of them it is at. Missing for the one it starts with. */
@@ -139,8 +141,7 @@ export type LookPart =
   | 'buttons'
   | 'theirs'
   | 'yours'
-  | 'composer'
-  | 'chatTop';
+  | 'composer';
 
 /** Lettering that takes a fill, an effect and a font. */
 export type TextPart = 'text' | 'names';

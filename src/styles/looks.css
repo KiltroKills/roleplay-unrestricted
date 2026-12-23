@@ -64,7 +64,7 @@
 }
 
 /* A chat with a background of its own, whatever the page has. */
-.app-shell[data-chat-page="cover"] :is(.chat-main, .chat-head, .composer-wrap) {
+.app-shell[data-chat-page="cover"] :is(.chat-main, .composer-wrap) {
   background: none;
 }
 
@@ -72,7 +72,7 @@
   isolation: isolate;
 }
 
-.app-shell[data-chat-page="plain"] :is(.chat-main, .chat-head, .composer-wrap) {
+.app-shell[data-chat-page="plain"] :is(.chat-main, .composer-wrap) {
   background: var(--bg);
 }
 

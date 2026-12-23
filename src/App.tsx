@@ -29,6 +29,7 @@ import {
   copyName,
   editCharacter,
   editChat,
+  introOf,
   removeCharacter,
   typedName,
   type ChatEdit,
@@ -138,7 +139,7 @@ const NOT_KEPT = 'This browser has no room to keep it. It lasts until you close 
 
 /** Bare background: a right click on any of these opens its options. */
 const BARE_BACKGROUND =
-  '.home-layer, .home-scroll, .home-grid, .home-pages, .home-topbar, .home-search-wrap, .tab-layer, .tab-inner, .tab-head, .pf-pane, .chat-main, .msgs, .msgs-in, .m, .empty-state';
+  '.home-layer, .home-scroll, .home-grid, .home-pages, .home-topbar, .home-search-wrap, .tab-layer, .tab-inner, .tab-head, .pf-pane, .chat-main, .msgs, .msgs-in, .chat-cast, .m, .empty-state';
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
@@ -1539,7 +1540,7 @@ export function App() {
           ? 'edit-chat'
           : null;
   const joinable = listedCharacters.filter((c) => !joining.some((p) => p.id === c.id));
-  const currentSceneSummary = activeChat?.scene ?? '';
+  const currentSceneSummary = activeChat ? introOf(activeChat) : '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
   /** The cards of the open page can have a height of their own. */
   const cardHeight =

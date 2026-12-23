@@ -3,10 +3,11 @@ import type { Character, ChatMessage, ChatThread, MediaItem } from '../types';
 import { Backdrop } from './Covers';
 import { GemIcon, Icon, SendPlaneIcon } from './Icons';
 import { GemPill } from './GemPill';
-import { ChatFaces, Face } from './Portrait';
+import { Face } from './Portrait';
 import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
+import { introOf, plainName } from '../lib/cast';
 import { formatComposerPlaceholder, formatSeconds, moreGems, parseNarration } from '../lib/format';
 import { cn } from '../lib/cn';
 import { CAN_SPEAK, findVoice, useVoice } from '../lib/voice';
@@ -243,24 +244,37 @@ export function ChatView({
 }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [mediaMenuOpen, setMediaMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const { heard, isLoading, download, say, stop } = useVoice();
   const msgsRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const menuWrapRef = useRef<HTMLDivElement>(null);
 
-  const isGroup = (chat?.characterIds.length ?? 0) > 1;
+  const cast = (chat?.characterIds ?? []).flatMap((id) => charactersById[id] ?? []);
   const memberNames = (chat?.characterIds ?? []).map(
     (id) => charactersById[id]?.name ?? 'Character',
   );
   const placeholder = formatComposerPlaceholder(memberNames);
   const hint = useSays('composer', placeholder);
 
-  // Auto-scroll when messages change
+  const messages = chat?.messages ?? [];
+  const intro = chat ? introOf(chat) : '';
+  // The first line carries the scene, unless nobody was there to say one.
+  const openerId = messages[0]?.role === 'character' && !messages[0].media ? messages[0].id : undefined;
+  const talkStart = messages.findIndex((m) => m.role === 'user' || m.media);
+  const isOpening = talkStart < 0;
+
+  // A chat that is all intro is read from its top, however long that is
+  useEffect(() => {
+    if (isOpening && msgsRef.current) msgsRef.current.scrollTop = 0;
+  }, [chat?.id, isOpening, openerId]);
+
+  // From the first message on it follows the last one
   useEffect(() => {
     const el = msgsRef.current;
-    if (!el) return;
+    if (!el || isOpening) return;
     el.scrollTop = el.scrollHeight;
-  }, [chat?.id, chat?.messages.length, chat?.messages[chat?.messages.length - 1]?.text]);
+  }, [chat?.id, isOpening, messages.length, messages[messages.length - 1]?.text]);
 
   // Leaving a chat stops the line being read out
   useEffect(() => stop, [chat?.id, stop]);
@@ -304,7 +318,7 @@ export function ChatView({
     >
       <div className="chat-main">
         <Backdrop place="chat" />
-        <header className="chat-head">
+        <div className={cn('chat-tools', isScrolled && 'stuck')}>
           <button
             type="button"
             className="icon-btn mobile-menu-btn"
@@ -315,34 +329,47 @@ export function ChatView({
             <Icon name="menu" part="menu-button" />
           </button>
 
-          <div className="ch-title">
-            <div className="avs">
-              {chat && <ChatFaces chat={chat} charactersById={charactersById} />}
-            </div>
-            {name && (
-              <span className="ch-name" title={name}>
-                {name}
-              </span>
-            )}
-          </div>
-
           {chat && (
-            <div className="ch-actions">
-              <button type="button" className="ch-act-btn" onClick={() => onEditChat(chat.id)}>
-                <Icon name="pencil" part="edit-chat" />
-                <span>
-                  <Says part="edit-chat">Edit Chat</Says>
-                </span>
-              </button>
-            </div>
+            <button type="button" className="ch-act-btn" onClick={() => onEditChat(chat.id)}>
+              <Icon name="pencil" part="edit-chat" />
+              <span>
+                <Says part="edit-chat">Edit Chat</Says>
+              </span>
+            </button>
           )}
 
           <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShop} />
-        </header>
+        </div>
 
-        <div className="msgs" ref={msgsRef}>
+        <div className="msgs" ref={msgsRef} onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 8)}>
           <div className="msgs-in">
-            {chat?.messages.map((msg) => {
+            {chat && (
+              <header className="chat-cast">
+                <div className="ch-faces" role="img" aria-label={memberNames.join(', ') || 'Nobody is in this chat'}>
+                  {cast.map((c) => (
+                    <Face key={c.id} src={c.face} videoId={c.videoId} />
+                  ))}
+                  {cast.length === 0 && (
+                    <span className="no-face">
+                      <Icon name="user" />
+                    </span>
+                  )}
+                </div>
+                {name && <h2 className="ch-name">{plainName(name)}</h2>}
+                {/* Made from the scene, it would only say the first line of the intro twice. */}
+                {chat.tagline && !intro.startsWith(chat.tagline) && <p className="ch-tag">{chat.tagline}</p>}
+              </header>
+            )}
+            {intro && !openerId && (
+              <div className="m intro">
+                <div className="col">
+                  <div className="bubble">
+                    <FormattedText text={intro} />
+                  </div>
+                </div>
+              </div>
+            )}
+            {chat?.messages.map((msg, i) => {
               if (msg.role === 'user') {
                 return (
                   <div key={msg.id} className="m me">
@@ -354,13 +381,39 @@ export function ChatView({
               }
               const ch = msg.characterId ? charactersById[msg.characterId] : undefined;
               const voice = CAN_SPEAK ? findVoice(ch?.voiceId) : undefined;
-              const spoken = msg.streaming || msg.typing || msg.media ? '' : msg.text;
+              const lead = msg.id === openerId ? intro : '';
+              const spoken =
+                msg.streaming || msg.typing || msg.media ? '' : [lead, msg.text].filter(Boolean).join('\n\n');
+              // The scene is there from the start, so the dots are only for a line without one.
+              const isTyping = msg.typing && !lead;
               return (
-                <div key={msg.id} className={cn('m', msg.typing && 'typing')}>
+                <div
+                  key={msg.id}
+                  className={cn('m', isTyping && 'typing', (isOpening || i < talkStart) && 'intro')}
+                >
                   <Face src={ch?.face || chat.avatars[0]} videoId={ch?.videoId} className="av" />
                   <div className="col">
-                    {isGroup && ch && <span className="who">{ch.name}</span>}
-                    {msg.typing ? (
+                    {ch && (
+                      <div className="m-top">
+                        <span className="who">{ch.name}</span>
+                        {voice && spoken && (
+                          <button
+                            type="button"
+                            className="m-say"
+                            aria-label={heard === msg.id ? 'Stop reading' : `Hear this in ${ch.name}'s voice`}
+                            aria-busy={heard === msg.id && isLoading}
+                            onClick={() => (heard === msg.id ? stop() : say(msg.id, voice, spoken))}
+                          >
+                            {heard === msg.id && isLoading ? (
+                              <span className="spin lt" />
+                            ) : (
+                              <Icon name={heard === msg.id ? 'stop' : 'vol'} />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {isTyping ? (
                       <div className="bubble" aria-label={`${ch?.name || 'Character'} is typing`}>
                         <i />
                         <i />
@@ -377,6 +430,8 @@ export function ChatView({
                       />
                     ) : (
                       <div className="bubble" data-own={msg.id}>
+                        {lead && <FormattedText text={lead} />}
+                        {lead && msg.text && '\n\n'}
                         <FormattedText text={msg.text || ''} />
                       </div>
                     )}
@@ -386,23 +441,6 @@ export function ChatView({
                       </p>
                     )}
                   </div>
-                  {voice && spoken && (
-                    <button
-                      type="button"
-                      className="m-say"
-                      aria-label={
-                        heard === msg.id ? 'Stop reading' : `Hear this in ${ch?.name}'s voice`
-                      }
-                      aria-busy={heard === msg.id && isLoading}
-                      onClick={() => (heard === msg.id ? stop() : say(msg.id, voice, spoken))}
-                    >
-                      {heard === msg.id && isLoading ? (
-                        <span className="spin lt" />
-                      ) : (
-                        <Icon name={heard === msg.id ? 'stop' : 'vol'} />
-                      )}
-                    </button>
-                  )}
                 </div>
               );
             })}

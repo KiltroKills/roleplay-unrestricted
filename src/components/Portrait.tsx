@@ -132,7 +132,7 @@ function FaceVideo({ src, still, className }: { src: string; still: string; clas
   );
 }
 
-/** The first two characters of a chat, for its row in a list and its top bar. Nobody can be in it, too. */
+/** The first two characters of a chat, for its row in a list. Nobody can be in it, too. */
 export function ChatFaces({ chat, charactersById }: { chat: ChatThread; charactersById: Record<string, Character> }) {
   if (chat.avatars.length === 0) {
     return (

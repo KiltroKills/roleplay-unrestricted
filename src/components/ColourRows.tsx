@@ -32,7 +32,6 @@ const LABELS: Record<LookPart, string> = {
   theirs: 'Their messages',
   yours: 'Your messages',
   composer: 'Message box',
-  chatTop: 'Top bar',
 };
 
 /** What an untouched row says in place of a colour code, since its colour is not its own. */
@@ -41,7 +40,6 @@ const LINKED: Partial<Record<LookPart, string>> = {
   theirs: 'Same as cards',
   yours: 'Same as buttons',
   composer: 'Same as cards',
-  chatTop: 'Same as background',
 };
 
 const KINDS: { id: Kind; label: string }[] = [

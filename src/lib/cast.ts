@@ -23,6 +23,9 @@ export function chatTagline(characters: Character[], scene: string): string | un
   return own || firstSentence(scene.trim() || first?.tagline || first?.persona || '') || undefined;
 }
 
+/** The scene as it was typed for the start of the chat. It opens the chat, in full. */
+export const introOf = ({ intro, scene }: ChatThread): string => (intro ?? scene).trim();
+
 /** What a chat is called where it is open or edited: the name on its tile. */
 export function chatName(chat: ChatThread, tiles: HomeTile[]): string {
   return tiles.find((t) => t.id === chat.homeTileId)?.label ?? chat.title;
@@ -121,6 +124,8 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
     characterIds: ids,
     avatars: characters.slice(0, 2).map((c) => c.face),
     scene,
+    // What is wished for changes the story from there on, not how it began.
+    intro: edit.wish.trim() ? (chat.intro ?? chat.scene) : chat.intro,
     tagline: line(chat.tagline),
     ...placesFor(chat, edit.places),
   };

@@ -87,7 +87,7 @@ const TABS: { id: ThemeSection; label: string; icon: string; covers: string }[] 
   { id: 'layout', label: 'Layout', icon: 'layout', covers: 'Tile size, corners, spacing, menu' },
   { id: 'text', label: 'Text', icon: 'type', covers: 'Sizes, font, weight, tile names' },
   { id: 'menu', label: 'Menu', icon: 'menu', covers: 'Order and hidden items' },
-  { id: 'chat', label: 'Chat', icon: 'msg', covers: 'Messages, message box, top bar, faces' },
+  { id: 'chat', label: 'Chat', icon: 'msg', covers: 'Messages, message box, faces' },
 ];
 
 /** Changes closer together than this are one step back: a slider moves many times in one drag. */

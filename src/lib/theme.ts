@@ -88,7 +88,6 @@ export function resolveColors(theme: Theme): Record<LookPart, string> {
     theirs: theme.theirs ?? cards,
     yours: theme.yours ?? buttons,
     composer: theme.composer ?? cards,
-    chatTop: theme.chatTop ?? background,
   };
 }
 

@@ -18,11 +18,10 @@ export const LOOK_PARTS: LookPart[] = [
   'theirs',
   'yours',
   'composer',
-  'chatTop',
 ];
 
 /** The parts of a chat. Each is a box, and they all take the same options. */
-export const CHAT_PARTS: LookPart[] = ['theirs', 'yours', 'composer', 'chatTop'];
+export const CHAT_PARTS: LookPart[] = ['theirs', 'yours', 'composer'];
 
 export interface Choice {
   id: string;
@@ -216,7 +215,6 @@ export const PARTS: Record<LookPart, { choices: Choice[]; levels: Level[] }> = {
   theirs: box(TAIL),
   yours: box(TAIL),
   composer: box(),
-  chatTop: box(),
 };
 
 /* ---------- Reading a look ---------- */

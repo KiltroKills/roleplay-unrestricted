@@ -107,7 +107,6 @@ const FOLLOW: Partial<Theme> = {
   theirs: undefined,
   yours: undefined,
   composer: undefined,
-  chatTop: undefined,
 };
 
 const MOODS: [RegExp, Palette | Record<BaseColor, undefined>][] = [
@@ -141,7 +140,6 @@ const TARGETS: [LookPart, RegExp][] = [
   ['composer', /\b(message box|text box|typing box|composer)\b/g],
   ['yours', /\b((?:my|your|own|sent) (?:own )?(?:chat )?(?:messages?|bubbles?|texts))\b/g],
   ['theirs', /\b((?:(?:their|incoming|received|character|chat) )?(?:messages?|bubbles?))\b/g],
-  ['chatTop', /\b((?:chat )?(?:top bar|header))\b/g],
   ['names', /\b(names?)\b/g],
   ['background', /\b(backgrounds?|backdrop|bg|canvas|page|wallpaper)\b/g],
   ['menu', /\b(menus?|side ?bar|nav(igation)?|drawer)\b/g],
@@ -371,7 +369,6 @@ const PART_NAMES: Partial<Record<keyof Theme, string>> = {
   theirs: 'their messages',
   yours: 'your messages',
   composer: 'message box',
-  chatTop: 'top bar',
   tileSize: 'tile size',
   tileCorners: 'tile corners',
   tileSpacing: 'tile spacing',

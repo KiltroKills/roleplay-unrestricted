@@ -279,7 +279,6 @@ const SAME: [change: (theme: Theme) => unknown, places: string[], options: reado
       ['theirs', 'their'],
       ['yours', 'your'],
       ['composer', 'composer'],
-      ['chatTop', 'chat-top'],
     ] as const
   ).flatMap(([row, part]): (typeof SAME)[number][] => {
     const places = [`${part}|all|box|normal`];

@@ -18,7 +18,6 @@ const WHERE = {
   theirs: '.m:not(.me) .bubble, .m:not(.me) .media',
   yours: '.m.me .bubble',
   composer: '.cbox',
-  chatTop: '.chat-head',
 } as const satisfies Partial<Record<LookPart, string>>;
 
 /** `#_` is on no element. It lifts the rule above the app's own styles for the same box. */
@@ -93,7 +92,7 @@ function boxStyle(theme: Theme, part: LookPart, moves: boolean): Style {
   if (look?.levels?.corners !== undefined) {
     style['border-radius'] = `${level('corners')}px`;
     if (optionOf(part, look, 'tail') === 'on') {
-      style[part === 'yours' ? 'border-bottom-right-radius' : 'border-bottom-left-radius'] = '2px';
+      style[part === 'yours' ? 'border-bottom-right-radius' : 'border-top-left-radius'] = '2px';
     }
   }
   return style;

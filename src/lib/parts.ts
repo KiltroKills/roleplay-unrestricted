@@ -185,7 +185,7 @@ export const PARTS: Part[] = [
   }),
 
   chat('chat-page', 'Chat background', '.chat-main', [box('Page')], { sizes: 'none', stays: true }),
-  chat('chat-top', 'Top bar', '.chat-head', [box('Bar'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Name', '.ch-name', DIRECT)], { sizes: 'block', stays: true }),
+  chat('chat-top', 'Top of the chat', '.chat-cast', [picture('Faces', '.ch-faces :is(img, canvas)', DIRECT), words('Name', '.ch-name', DIRECT), words('Tagline', '.ch-tag', { id: 'tagline', ...DIRECT })]),
   chat('edit-chat', 'Edit Chat button', '.ch-act-btn', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
     likes: [LIKES.buttons],
     isPressed: true,

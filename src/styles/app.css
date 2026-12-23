@@ -120,7 +120,7 @@ svg.gem {
 }
 
 /* A picture as the background shows in full on every page. Backdrop draws it. */
-.app-shell[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main, .chat-head, .composer-wrap) {
+.app-shell[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main, .composer-wrap) {
   background: none;
 }
 
@@ -2093,20 +2093,37 @@ svg.gem {
   transform: translateX(min(var(--drawer-w), 84vw));
 }
 
-.chat-head {
-  flex: none;
-  min-height: 54px;
-  padding-top: max(6px, env(safe-area-inset-top, 0px));
-  padding-bottom: 6px;
-  padding-left: max(4px, env(safe-area-inset-left, 0px));
-  padding-right: max(10px, env(safe-area-inset-right, 0px));
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
+/* Lies over the messages, which scroll under it. */
+.chat-tools {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  left: max(10px, env(safe-area-inset-left, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
   z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.chat-tools > * {
+  pointer-events: auto;
+}
+
+/* Set off from the messages under them, which can be the same colour. */
+.chat-tools.stuck :is(.gems, .ch-act-btn, .mobile-menu-btn) {
+  box-shadow: inset 0 0 0 1px var(--line), 0 2px 8px rgb(0 0 0 / 0.24);
+}
+
+.chat-tools .mobile-menu-btn {
+  margin-right: auto;
+  border-radius: 50%;
+}
+
+/* With no bar behind them, these cover what scrolls under them. */
+.chat-tools :is(.ch-act-btn, .mobile-menu-btn) {
+  background: color-mix(in srgb, var(--bg), var(--text) 8%);
 }
 
 .icon-btn {
@@ -2122,14 +2139,6 @@ svg.gem {
 
 .icon-btn:active {
   opacity: 0.6;
-}
-
-.ch-title {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
 }
 
 .avs {
@@ -2179,27 +2188,68 @@ svg.gem {
   margin-left: -14px;
 }
 
+/* Who is in the chat, above its first message */
+
+.chat-cast {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(52px + env(safe-area-inset-top, 0px)) 0 10px;
+  text-align: center;
+}
+
+.ch-faces {
+  --face: 72px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 440px;
+}
+
+.ch-faces:has(> :nth-child(2)) {
+  --face: 56px;
+}
+
+.ch-faces:has(> :nth-child(7)) {
+  --face: 44px;
+}
+
+.ch-faces > * {
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  flex: none;
+}
+
 .ch-name {
-  display: none;
-  min-width: 0;
-  padding-right: 4px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  max-width: min(440px, 100%);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   font-family: var(--name-font);
-  font-size: calc(16px * var(--text-scale));
+  font-size: calc(19px * var(--text-scale));
   font-weight: 500;
   line-height: 1.3;
   color: var(--text);
 }
 
-.ch-actions {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(5px, 2vw, 10px);
+.ch-tag {
+  max-width: min(440px, 100%);
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* On a picture these words have nothing behind them but the picture. */
+.app-shell:is([data-wallpaper], [data-chat-page="cover"]) :is(.chat-cast, .m-top) {
+  --muted: var(--text);
+  text-shadow: 0 0 10px var(--bg), 0 1px 3px var(--bg);
 }
 
 .ch-act-btn {
@@ -2235,8 +2285,8 @@ svg.gem {
   flex: none;
 }
 
-.ch-act-btn:hover {
-  background: var(--fill-hover);
+.chat-tools .ch-act-btn:hover {
+  background: color-mix(in srgb, var(--bg), var(--text) 13%);
 }
 
 .ch-act-btn:active {
@@ -2244,6 +2294,7 @@ svg.gem {
 }
 
 .msgs {
+  container: chat / inline-size;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -2260,12 +2311,8 @@ svg.gem {
 .m {
   display: flex;
   gap: 8px;
-  align-items: flex-end;
+  align-items: flex-start;
   margin-top: 12px;
-}
-
-.m:first-child {
-  margin-top: 0;
 }
 
 .m .av {
@@ -2285,12 +2332,23 @@ svg.gem {
   min-width: 0;
 }
 
+/* What the chat opens with has the whole width, since it is the most there is to read. */
+.m.intro .col {
+  max-width: calc(100% - 36px);
+}
+
+.m-top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+}
+
 .m .who {
   font-family: var(--name-font);
   font-size: calc(13px * var(--text-scale));
   font-weight: 500;
-  color: var(--muted);
-  margin-left: 4px;
+  color: var(--text);
 }
 
 .bubble {
@@ -2319,9 +2377,11 @@ svg.gem {
   max-width: min(272px, 82%);
 }
 
+/* Taller than the line of the name, so a finger still finds it. */
 .m-say {
   width: var(--target);
   height: var(--target);
+  margin-block: calc((28px - var(--target)) / 2);
   flex: none;
   display: flex;
   align-items: center;
@@ -2346,12 +2406,6 @@ svg.gem {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-/* The face and the button stay beside the bubble while the line is under it. */
-.m:has(.m-wait) > .av,
-.m:has(.m-wait) > .m-say {
-  margin-bottom: calc(6px + 18px * var(--text-scale));
 }
 
 .typing .bubble {
@@ -4648,8 +4702,14 @@ svg.gem {
   transform: translateX(calc(-1 * min(var(--drawer-w), 84vw)));
 }
 
-[data-menu-side="right"] .chat-head .mobile-menu-btn {
+[data-menu-side="right"] .chat-tools {
+  justify-content: flex-start;
+}
+
+[data-menu-side="right"] .chat-tools .mobile-menu-btn {
   order: 1;
+  margin-right: 0;
+  margin-left: auto;
 }
 
 @media (min-width: 840px) and (min-height: 520px) {
@@ -6374,30 +6434,14 @@ svg.gem {
     transform: none;
   }
 
-  .chat-head {
-    min-height: 58px;
-    flex-wrap: wrap;
-    padding: 8px clamp(20px, 2.5vw, 36px);
-    gap: 8px 10px;
+  .chat-tools {
+    top: 12px;
+    right: clamp(20px, 2.5vw, 36px);
+    left: clamp(20px, 2.5vw, 36px);
   }
 
-  .ch-title {
-    flex: 1;
-    gap: 12px;
-  }
-
-  .ch-name {
-    display: block;
-  }
-
-  .ch-actions {
-    order: 3;
-    flex: 1 0 100%;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding-left: 0;
-    gap: 8px;
+  .chat-cast {
+    padding: 44px 0 14px;
   }
 
   .ch-act-btn {
@@ -6425,6 +6469,10 @@ svg.gem {
   .m .col,
   .m.me .bubble {
     max-width: min(640px, 76%);
+  }
+
+  .m.intro .col {
+    max-width: min(640px, calc(100% - 36px));
   }
 
   .media {
@@ -6511,6 +6559,11 @@ svg.gem {
   .status-banner {
     bottom: 24px;
   }
+
+  /* Above the message box, not on it. */
+  .main-area:has(> .chat-layer.show) ~ .status-banner {
+    bottom: 96px;
+  }
 }
 
 @media (min-width: 1000px) and (min-height: 520px) {
@@ -6534,17 +6587,10 @@ svg.gem {
   }
 }
 
-@media (min-width: 1220px) and (min-height: 520px) {
-  .chat-head {
-    height: 58px;
-    flex-wrap: nowrap;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-
-  .ch-actions {
-    order: 0;
-    flex: none;
+/* Wide enough for the faces to stand clear of the buttons beside them. */
+@container chat (min-width: 960px) {
+  .chat-cast {
+    padding-top: 8px;
   }
 }
 
