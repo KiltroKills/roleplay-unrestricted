@@ -4,6 +4,7 @@ import { Icon } from './Icons';
 import { getImageDims } from '../data/assets';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
+import { HOME_NAME } from '../lib/pages';
 import { characterMatches, chatMatches } from '../lib/search';
 import { getMenuPages, isMenuItemHidden } from '../lib/theme';
 
@@ -13,6 +14,7 @@ interface SidebarProps {
   activeChatId: string | null;
   characters: Character[];
   chats: ChatThread[];
+  homeName: string;
   /** The visitor's own pages, listed under Home. */
   ownPages: HomePage[];
   /** The one that is open. Missing for Home. */
@@ -29,7 +31,7 @@ interface SidebarProps {
 }
 
 export const MENU_ITEMS: Record<TabId, { label: string; icon: string }> = {
-  home: { label: 'Home', icon: 'house' },
+  home: { label: HOME_NAME, icon: 'house' },
   chat: { label: 'Chat', icon: 'msg' },
   profile: { label: 'Profile', icon: 'user' },
   shop: { label: 'Shop', icon: 'bag' },
@@ -42,6 +44,7 @@ export function Sidebar({
   activeChatId,
   characters,
   chats,
+  homeName,
   ownPages,
   ownPageId,
   theme,
@@ -101,7 +104,7 @@ export function Sidebar({
           onClick={() => (id === 'home' ? onSelectOwnPage(undefined) : onSelectTab(id))}
         >
           <Icon name={item.icon} />
-          <span>{item.label}</span>
+          <span className="pg-row">{id === 'home' ? homeName : item.label}</span>
         </button>
         {id === 'home' && renderOwnPages()}
       </Fragment>
@@ -229,7 +232,7 @@ export function Sidebar({
           }}
         >
           <Icon name="house" />
-          <span>Home</span>
+          <span className="pg-row">{homeName}</span>
         </button>
         {renderOwnPages('sb-mobile-only')}
         <button

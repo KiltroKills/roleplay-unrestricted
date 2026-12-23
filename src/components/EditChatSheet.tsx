@@ -11,7 +11,8 @@ interface EditChatSheetProps {
   /** Null while closed. */
   chat: ChatThread | null;
   behind: boolean;
-  /** The pages beside Home, and the one this chat's tile is on. */
+  /** Home's name, the pages beside it, and the one this chat's tile is on. */
+  homeName: string;
   pages: HomePage[];
   pageId?: string;
   /** Who will be in the chat once it is saved. */
@@ -30,6 +31,7 @@ interface EditChatSheetProps {
 export function EditChatSheet({
   chat,
   behind,
+  homeName,
   pages,
   pageId,
   characters,
@@ -119,7 +121,7 @@ export function EditChatSheet({
                 Page
               </span>
               <div className="ec-pages">
-                {[{ id: undefined, name: 'Home' }, ...pages].map((p) => (
+                {[{ id: undefined, name: homeName }, ...pages].map((p) => (
                   <button
                     key={p.id ?? ''}
                     type="button"
