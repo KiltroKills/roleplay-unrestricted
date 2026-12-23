@@ -35,6 +35,7 @@ import {
   arrangePages,
   arrangeTiles,
   draftPage,
+  forgetChatPicks,
   isPageChanged,
   isSameBackground,
   otherPage,
@@ -1214,6 +1215,7 @@ export function App() {
         const edited = withUnsavedEdit(prev, chatId);
         return {
           ...edited,
+          ...forgetChatPicks(prev, prev.chats.find((c) => c.id === chatId) ?? targetChat, false),
           chats: edited.chats.map((c) =>
             c.id === chatId
               ? {
@@ -1286,6 +1288,7 @@ export function App() {
       const targetChat = stateRef.current.chats.find((c) => c.id === chatId);
       setState((prev) => ({
         ...prev,
+        ...(targetChat && forgetChatPicks(prev, targetChat, true)),
         chats: prev.chats.filter((c) => c.id !== chatId),
         tiles: targetChat?.homeTileId
           ? prev.tiles.filter((t) => t.id !== targetChat.homeTileId)
@@ -1381,6 +1384,9 @@ export function App() {
   const joinable = state.characters.filter((c) => !joining.some((p) => p.id === c.id));
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
+  /** The cards of the open page can have a height of their own. */
+  const cardHeight =
+    theme.own?.[`card|page:${openPage.id}|box|normal`]?.tall ?? theme.own?.['card|all|box|normal']?.tall;
 
   if (!state.account) {
     return (
@@ -1431,7 +1437,7 @@ export function App() {
           gems={displayGems}
           gemPulseKey={gemPulseKey}
           behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
-          layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${theme.own?.['card|all|box|normal']?.tall}`}
+          layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${cardHeight}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
           onOpenCreate={() => handleNewChat()}

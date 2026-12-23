@@ -8,6 +8,7 @@ import { OwnControls, Section } from './OwnControls';
 import { cn } from '../lib/cn';
 import { NOT_LIVE, readLive, type Live } from '../lib/live';
 import {
+  canBeTall,
   canHide,
   countOwn,
   lookOfScope,
@@ -29,6 +30,8 @@ export interface Picked {
   part: Part;
   element: Element | null;
   own?: string;
+  /** The page of Home it is on. */
+  page?: string;
   piece?: Piece;
   state: PartState;
   scope: Scope;
@@ -206,7 +209,7 @@ let copied: Record<string, OwnLook> | null = null;
 
 function PartOptions(props: PickPanelProps & { picked: Picked }) {
   const { picked, draft, visit, dropPlace, onChange, onPicked, onPointScope } = props;
-  const { part, element, own, state, scope } = picked;
+  const { part, element, own, page, state, scope } = picked;
   const piece = picked.piece ?? part.pieces[0];
   const bodyRef = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<Live>(NOT_LIVE);
@@ -238,6 +241,7 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
 
   const scopes: { id: Scope; label: string }[] = [
     ...(one ? [{ id: one, label: 'Only this one' }] : []),
+    ...(part.isOnPages && page ? [{ id: `page:${page}` as Scope, label: `All ${part.name.toLowerCase()} in page` }] : []),
     { id: 'all', label: part.one ? `All ${part.name.toLowerCase()}` : 'Only this' },
     ...(part.likes ?? []).map(({ label }, i) => ({ id: `like${i}` as Scope, label })),
   ];
@@ -333,6 +337,7 @@ function PartOptions(props: PickPanelProps & { picked: Picked }) {
               shown={state === 'normal' ? look : { ...plain, ...look }}
               live={live}
               isNormal={state === 'normal'}
+              canBeTall={canBeTall(part, scope)}
               words={piece.says && (one || !part.one) ? words : undefined}
               says={singleLook.says}
               iconName={piece.swaps && (one || !part.one) ? iconName : undefined}

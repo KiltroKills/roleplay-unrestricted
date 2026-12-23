@@ -24,6 +24,8 @@ export interface OwnControlsProps {
   shown: OwnLook;
   live: Live;
   isNormal: boolean;
+  /** Off for a single card, which keeps the height of its row. */
+  canBeTall: boolean;
   /** Its words now, when they can be written anew, and what was picked for them. */
   words?: string;
   says?: string;
@@ -351,9 +353,9 @@ const SIDES = [
 ];
 
 function BoxControls(props: OwnControlsProps) {
-  const { part, piece, look, shown, live, isNormal, onChange } = props;
+  const { part, piece, look, shown, live, isNormal, canBeTall, onChange } = props;
   const isMain = piece === part.pieces[0];
-  const sizes = isMain ? (part.sizes ?? 'button') : 'none';
+  const sizes = isMain && canBeTall ? (part.sizes ?? 'button') : 'none';
   const edge = shown.edge ?? live.edge;
   const { corners = Math.min(MAX_CORNER, live.corner) } = shown;
   const isPage = part.id === 'chat-page';

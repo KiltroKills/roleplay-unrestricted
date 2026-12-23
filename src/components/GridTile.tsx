@@ -53,6 +53,7 @@ export function GridTile({
       style={style}
       data-tile={tile.id}
       data-own={tile.id}
+      data-page={tile.pageId}
       data-cell={cell}
     >
       <button
