@@ -3,6 +3,7 @@ import type { SilhouetteId } from '../types';
 import { ColourRows } from './ColourRows';
 import { Icon } from './Icons';
 import { LookSheet } from './LookSheet';
+import { onEnter } from '../lib/dialog';
 import { isPageChanged, PAGE_NAME_LIMIT, type PageDraft } from '../lib/pages';
 import { cleanTheme } from '../lib/theme';
 
@@ -84,7 +85,7 @@ export function PageSheet({
                 const name = e.target.value;
                 onChange((now) => ({ ...now, name }));
               }}
-              onKeyDown={(e) => e.key === 'Enter' && canSave && onSave()}
+              onKeyDown={onEnter(() => canSave && onSave())}
             />
 
             <ColourRows

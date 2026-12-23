@@ -32,7 +32,7 @@ export function keptTagline(chat: ChatThread, characters: Character[]): string |
 }
 
 /** What a character said first, unless the visitor did. */
-const openerOf = ({ messages: [first] }: ChatThread) => (first?.role === 'character' && !first.media ? first : undefined);
+export const openerOf = ({ messages: [first] }: ChatThread) => (first?.role === 'character' && !first.media ? first : undefined);
 
 /** What a chat opens with. */
 export function greetingOf(chat: ChatThread): string {
@@ -41,7 +41,7 @@ export function greetingOf(chat: ChatThread): string {
 }
 
 /** A chat that opens with another greeting, or with none. The rest of what was said stays. */
-function withGreeting(chat: ChatThread, typed: string, characters: Character[]): ChatThread {
+export function withGreeting(chat: ChatThread, typed: string, characters: Character[]): ChatThread {
   const text = typed.trim();
   // In a chat that has none, whoever comes first there was not greeting.
   const opener = chat.greeting === '' ? undefined : openerOf(chat);
@@ -91,7 +91,7 @@ const portraits = (characters: Character[]) => ({
   groupCount: characters.length > 1 ? characters.length : undefined,
 });
 
-const castOf = (ids: string[], known: Character[]) =>
+export const castOf = (ids: string[], known: Character[]) =>
   ids.flatMap((id) => known.find((c) => c.id === id) ?? []);
 
 /** Everyone there is, the removed ones that a chat still has too. */
@@ -164,8 +164,11 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
       pageId: edit.pageId,
     };
   };
+  // An emptied greeting takes the first message along, and what was picked for that one alone.
+  const gone = chat.messages.filter((m) => !editedChat.messages.some((left) => left.id === m.id));
   return {
     ...state,
+    ...forgetPicks(state, gone.map((m) => `one:${m.id}` as const)),
     chats: state.chats.map((c) => (c.id === chatId ? editedChat : c)),
     tiles: state.tiles.map((t) => (t.chatId === chatId ? editTile(t) : t)),
   };

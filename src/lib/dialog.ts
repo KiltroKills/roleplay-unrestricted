@@ -11,6 +11,16 @@ export function focusWhenShown(get: () => HTMLElement | null): () => void {
   return () => cancelAnimationFrame(frame);
 }
 
+/**
+ * Saves a form on Enter in one of its boxes. The rest of that key press would otherwise go
+ * to the button that opened the form, which gets the focus back, and open it again.
+ */
+export const onEnter = (save: () => void) => (e: ReactKeyboardEvent) => {
+  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+  e.preventDefault();
+  save();
+};
+
 /** Keeps Tab inside a dialog. */
 export function trapTab(e: ReactKeyboardEvent, dialog: HTMLElement | null) {
   if (e.key !== 'Tab' || !dialog) return;

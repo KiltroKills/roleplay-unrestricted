@@ -45,7 +45,7 @@ export const START_SIZE = {
   faceSize: 28,
 } satisfies Partial<Record<SizeKey, number>>;
 
-const CHAT_BITS: ChatBit[] = ['faces', 'edit', 'behavior'];
+const CHAT_BITS: ChatBit[] = ['faces', 'edit', 'behavior', 'memories', 'reset'];
 
 export const DEFAULT_MENU_ORDER: HideableMenuItem[] = ['home', 'chat', 'profile', 'shop', 'settings', 'search'];
 /** What stands above and below those. */

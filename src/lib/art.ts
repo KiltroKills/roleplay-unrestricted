@@ -26,10 +26,10 @@ export interface Reference {
   video?: File;
 }
 
-async function fromVideo(video: File | Clip): Promise<ReadArt> {
+async function fromVideo(video: File | Clip, maxSide?: number): Promise<ReadArt> {
   const { upload, isKept } = await (video instanceof File ? addUpload(video, 'character') : addClip(video, 'character'));
   const still = await (await fetch(upload.still)).blob();
-  return { art: { photo: await readPhoto(still), videoId: upload.id }, isKept };
+  return { art: { photo: await readPhoto(still, maxSide), videoId: upload.id }, isKept };
 }
 
 /** What is wrong with a file before it is opened. */
@@ -58,11 +58,13 @@ export async function takeUpload(file: File, owner?: Owner): Promise<{ upload?: 
 }
 
 /** Reads a photo or a video from the visitor's device, or says what is wrong with it. */
-export async function readArt(file: File): Promise<ReadArt | { problem: string }> {
+export async function readArt(file: File, maxSide?: number): Promise<ReadArt | { problem: string }> {
   const problem = tooBig(file);
   if (problem) return { problem };
   try {
-    return isVideo(file) ? await fromVideo(file) : { art: { photo: await readPhoto(file) }, isKept: true };
+    return isVideo(file)
+      ? await fromVideo(file, maxSide)
+      : { art: { photo: await readPhoto(file, maxSide) }, isKept: true };
   } catch {
     return { problem: cannotOpen(file) };
   }
@@ -72,5 +74,9 @@ export async function readArt(file: File): Promise<ReadArt | { problem: string }
  * Makes a video: the reference when that is one, else one of the photo, else light in
  * the given colours. Rejects when it cannot, or once `signal` says to stop.
  */
-export const makeArt = async (reference: Reference | undefined, colors: string[], signal: AbortSignal) =>
-  fromVideo(reference?.video ?? (await makeClip(reference?.src, colors, signal, false)));
+export const makeArt = async (
+  reference: Reference | undefined,
+  colors: string[],
+  signal: AbortSignal,
+  maxSide?: number,
+) => fromVideo(reference?.video ?? (await makeClip(reference?.src, colors, signal, false)), maxSide);

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Character, ChatMessage, ChatThread, MediaItem } from '../types';
+import type { Character, ChatMessage, ChatThread, MediaItem, Persona } from '../types';
 import { Backdrop } from './Covers';
 import { GemIcon, Icon, SendPlaneIcon } from './Icons';
 import { GemPill } from './GemPill';
+import { MessageEditor } from './MessageEditor';
+import { MessageMenu, type MessageMenuItem } from './MessageMenu';
 import { Face } from './Portrait';
 import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
@@ -10,10 +12,16 @@ import { COST } from '../data/seed';
 import { plainName } from '../lib/cast';
 import { formatComposerPlaceholder, formatSeconds, moreGems, parseNarration } from '../lib/format';
 import { cn } from '../lib/cn';
+import { isPinned } from '../lib/memories';
 import { CAN_SPEAK, findVoice, useVoice } from '../lib/voice';
+
+/** What the menu beside a message does with it. Editing happens right there. */
+export type MessageAction = 'remove' | 'new-chat' | 'rewind' | 'pin' | 'report';
 
 interface ChatViewProps {
   chat: ChatThread | null;
+  /** Who the visitor plays as here. Missing for themselves. */
+  persona?: Persona;
   /** What the chat is called on its tile. */
   name?: string;
   charactersById: Record<string, Character>;
@@ -29,6 +37,26 @@ interface ChatViewProps {
   onOpenLightbox: (item: MediaItem) => void;
   onEditChat: (chatId: string) => void;
   onChangeBehavior: (chatId: string) => void;
+  onEditMemories: (chatId: string) => void;
+  /** Asks first. */
+  onResetChat: (chatId: string) => void;
+  onChoosePersona: (chatId: string) => void;
+  onCopy: (text: string) => void;
+  /** Lets a character say something else instead. */
+  onRefresh: (chatId: string, messageId: string) => void;
+  onMessageAction: (action: MessageAction, chatId: string, messageId: string) => void;
+  /** The scene comes along for the first message, which stands under it. */
+  onEditMessage: (chatId: string, messageId: string, text: string, scene?: string) => void;
+}
+
+/** The visitor's own face: their persona's, or an outline. */
+function OwnFace({ persona }: { persona?: Persona }) {
+  if (persona) return <Face src={persona.photo} videoId={persona.videoId} className="av" />;
+  return (
+    <span className="av no-face">
+      <Icon name="user" />
+    </span>
+  );
 }
 
 function FormattedText({ text }: { text: string }) {
@@ -229,6 +257,7 @@ function MediaCard({
 
 export function ChatView({
   chat,
+  persona,
   name,
   charactersById,
   gems,
@@ -243,10 +272,20 @@ export function ChatView({
   onOpenLightbox,
   onEditChat,
   onChangeBehavior,
+  onEditMemories,
+  onResetChat,
+  onChoosePersona,
+  onCopy,
+  onRefresh,
+  onMessageAction,
+  onEditMessage,
 }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [mediaMenuOpen, setMediaMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  /** The message whose menu is open, and the button it hangs from. */
+  const [menu, setMenu] = useState<{ messageId: string; anchor: HTMLElement } | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const { heard, isLoading, download, say, stop } = useVoice();
   const msgsRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -271,15 +310,22 @@ export function ChatView({
     if (isOpening && msgsRef.current) msgsRef.current.scrollTop = 0;
   }, [chat?.id, isOpening, openerId]);
 
-  // From the first message on it follows the last one
+  // From the first message on it follows the last one, and stays where it is when one is taken out
+  const seen = useRef<{ id?: string; count: number }>({ count: 0 });
   useEffect(() => {
     const el = msgsRef.current;
-    if (!el || isOpening) return;
+    const isShorter = seen.current.id === chat?.id && messages.length < seen.current.count;
+    seen.current = { id: chat?.id, count: messages.length };
+    if (!el || isOpening || isShorter) return;
     el.scrollTop = el.scrollHeight;
   }, [chat?.id, isOpening, messages.length, messages[messages.length - 1]?.text]);
 
   // Leaving a chat stops the line being read out
   useEffect(() => stop, [chat?.id, stop]);
+  useEffect(() => {
+    setMenu(null);
+    setEditingId(null);
+  }, [chat?.id]);
 
   // Close media popover on outside click
   useEffect(() => {
@@ -309,6 +355,74 @@ export function ChatView({
     setDraft('');
     setMediaMenuOpen(false);
   };
+
+  /** What stands in a message's bubble. The first one has the scene above what is said. */
+  const leadOf = (msg: ChatMessage) => (msg.id === openerId ? intro : '');
+  const textOf = (msg: ChatMessage) => [leadOf(msg), msg.text].filter(Boolean).join('\n\n');
+
+  // A line that is read out ends when it says something else, or is taken out of the chat
+  const heardMessage = messages.find((m) => m.id === heard);
+  const heardText = heardMessage && textOf(heardMessage);
+  const reading = useRef<{ id: string | null; text?: string }>({ id: null });
+  useEffect(() => {
+    const was = reading.current;
+    reading.current = { id: heard, text: heardText };
+    if (heard && was.id === heard && was.text !== heardText) stop();
+  }, [heard, heardText, stop]);
+
+  const menuFor = (chatId: string, msg: ChatMessage): MessageMenuItem[] => {
+    const act = (action: MessageAction) => () => onMessageAction(action, chatId, msg.id);
+    const isMine = msg.role === 'user';
+    const copy = { label: 'Copy', icon: 'copy', onPick: () => onCopy(textOf(msg)) };
+    const branch = { label: 'New chat from here', icon: 'square-pen', onPick: act('new-chat') };
+    const edit = { label: 'Edit message', icon: 'pen-line', onPick: () => setEditingId(msg.id) };
+    const report = {
+      label: msg.report ? 'Reported' : 'Report',
+      icon: 'flag',
+      isOff: !!msg.report,
+      onPick: act('report'),
+    };
+    if (!isMine) return msg.media ? [branch, report] : [copy, branch, edit, report];
+    const isLast = messages[messages.length - 1]?.id === msg.id;
+    const pinned = !!chat && isPinned(chat, msg.id);
+    return [
+      copy,
+      { label: 'Remove message', icon: 'circle-minus', onPick: act('remove') },
+      branch,
+      { label: 'Rewind to here', icon: 'rewind', isOff: isLast, onPick: act('rewind') },
+      edit,
+      { label: pinned ? 'Unpin message' : 'Pin message', icon: pinned ? 'pin' : 'pin-fill', onPick: act('pin') },
+    ];
+  };
+  const menuMessage = menu && messages.find((m) => m.id === menu.messageId);
+
+  const moreButton = (msg: ChatMessage, whose: string) => (
+    <button
+      type="button"
+      className="m-more"
+      aria-label={`More for ${whose} message`}
+      aria-haspopup="menu"
+      aria-expanded={menu?.messageId === msg.id}
+      onClick={(e) => {
+        const anchor = e.currentTarget;
+        setMenu((open) => (open?.messageId === msg.id ? null : { messageId: msg.id, anchor }));
+      }}
+    >
+      <Icon name="dots" part="more" />
+    </button>
+  );
+
+  const editor = (chatId: string, msg: ChatMessage) => (
+    <MessageEditor
+      text={msg.text ?? ''}
+      scene={leadOf(msg) || undefined}
+      onCancel={() => setEditingId(null)}
+      onSave={(text, scene) => {
+        setEditingId(null);
+        onEditMessage(chatId, msg.id, text, scene);
+      }}
+    />
+  );
 
   return (
     <section
@@ -342,6 +456,15 @@ export function ChatView({
                   <Says part="change-behavior">Behavior</Says>
                 </span>
               </button>
+              <button type="button" className="ch-act-btn ch-memories" onClick={() => onEditMemories(chat.id)}>
+                <Icon name="brain" part="edit-memories" />
+                <span className="long">
+                  <Says part="edit-memories">Edit Memories</Says>
+                </span>
+                <span className="short">
+                  <Says part="edit-memories">Memories</Says>
+                </span>
+              </button>
               <button type="button" className="ch-act-btn" onClick={() => onEditChat(chat.id)}>
                 <Icon name="pencil" part="edit-chat" />
                 <span className="long">
@@ -349,6 +472,15 @@ export function ChatView({
                 </span>
                 <span className="short">
                   <Says part="edit-chat">Edit</Says>
+                </span>
+              </button>
+              <button type="button" className="ch-act-btn ch-reset" onClick={() => onResetChat(chat.id)}>
+                <Icon name="replay" part="reset-chat" />
+                <span className="long">
+                  <Says part="reset-chat">Reset Chat</Says>
+                </span>
+                <span className="short">
+                  <Says part="reset-chat">Reset</Says>
                 </span>
               </button>
             </>
@@ -376,6 +508,11 @@ export function ChatView({
                 {chat.tagline && (chat.isTaglineSet || !intro.startsWith(chat.tagline)) && (
                   <p className="ch-tag">{chat.tagline}</p>
                 )}
+                <button type="button" className="ch-you" onClick={() => onChoosePersona(chat.id)}>
+                  <OwnFace persona={persona} />
+                  <span>Playing as {persona?.name ?? 'yourself'}</span>
+                  <Icon name="chev" />
+                </button>
               </header>
             )}
             {intro && !openerId && (
@@ -390,24 +527,56 @@ export function ChatView({
             {chat?.messages.map((msg, i) => {
               if (msg.role === 'user') {
                 return (
-                  <div key={msg.id} className="m me">
-                    <div className="bubble" data-own={msg.id}>
-                      <span>{msg.text}</span>
+                  <div key={msg.id} className={cn('m me', editingId === msg.id && 'editing')}>
+                    <div className="col">
+                      <div className="m-top">
+                        {isPinned(chat, msg.id) && (
+                          <span className="m-pin" role="img" aria-label="Pinned" title="Pinned">
+                            <Icon name="pin-fill" />
+                          </span>
+                        )}
+                        <span className="who">{persona?.name ?? 'You'}</span>
+                      </div>
+                      {editingId === msg.id ? (
+                        editor(chat.id, msg)
+                      ) : (
+                        <div className="bubble" data-own={msg.id}>
+                          <span>{msg.text}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="m-side">
+                      <button
+                        type="button"
+                        className="m-you"
+                        aria-label="Change who you play as"
+                        title="Change who you play as"
+                        onClick={() => onChoosePersona(chat.id)}
+                      >
+                        <OwnFace persona={persona} />
+                      </button>
+                      {editingId !== msg.id && moreButton(msg, 'your')}
                     </div>
                   </div>
                 );
               }
               const ch = msg.characterId ? charactersById[msg.characterId] : undefined;
               const voice = CAN_SPEAK ? findVoice(ch?.voiceId) : undefined;
-              const lead = msg.id === openerId ? intro : '';
-              const spoken =
-                msg.streaming || msg.typing || msg.media ? '' : [lead, msg.text].filter(Boolean).join('\n\n');
+              const lead = leadOf(msg);
+              const isReady = !msg.streaming && !msg.typing && msg.media?.status !== 'generating';
+              const isEditing = isReady && editingId === msg.id;
+              const spoken = isReady && !msg.media ? textOf(msg) : '';
               // The scene is there from the start, so the dots are only for a line without one.
               const isTyping = msg.typing && !lead;
               return (
                 <div
                   key={msg.id}
-                  className={cn('m', isTyping && 'typing', (isOpening || i < talkStart) && 'intro')}
+                  className={cn(
+                    'm',
+                    isTyping && 'typing',
+                    (isOpening || i < talkStart) && 'intro',
+                    isEditing && 'editing',
+                  )}
                 >
                   <Face src={ch?.face || chat.avatars[0]} videoId={ch?.videoId} className="av" />
                   <div className="col">
@@ -446,6 +615,8 @@ export function ChatView({
                         onUnlock={() => onUnlockMedia(chat.id, msg.id)}
                         onOpenLightbox={onOpenLightbox}
                       />
+                    ) : isEditing ? (
+                      editor(chat.id, msg)
                     ) : (
                       <div className="bubble" data-own={msg.id}>
                         {lead && <FormattedText text={lead} />}
@@ -453,6 +624,20 @@ export function ChatView({
                         <FormattedText text={msg.text || ''} />
                       </div>
                     )}
+                    {!msg.media && !isEditing && (
+                      // It keeps its place while a line is on its way, so nothing jumps.
+                      <button
+                        type="button"
+                        className="m-redo"
+                        aria-label={`Another reply from ${ch?.name ?? 'them'}`}
+                        title="Another reply"
+                        disabled={!isReady}
+                        onClick={() => onRefresh(chat.id, msg.id)}
+                      >
+                        <Icon name="refresh" part="refresh" />
+                      </button>
+                    )}
+                    {isReady && !isEditing && moreButton(msg, `${ch?.name ?? 'this'}'s`)}
                     {heard === msg.id && download && (
                       <p className="m-wait">
                         One-time voice download: {download.percent}% of {download.megabytes} MB
@@ -464,6 +649,15 @@ export function ChatView({
             })}
           </div>
         </div>
+
+        {chat && menu && menuMessage && (
+          <MessageMenu
+            key={menu.messageId}
+            anchor={menu.anchor}
+            items={menuFor(chat.id, menuMessage)}
+            onClose={() => setMenu(null)}
+          />
+        )}
 
         <footer className="composer-wrap">
           <div className="composer">

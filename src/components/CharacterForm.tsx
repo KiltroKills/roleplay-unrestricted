@@ -71,7 +71,8 @@ interface CharacterFormProps {
   onSubmit: () => void;
 }
 
-function Count({ value, max }: { value: string; max: number }) {
+/** How much of a box is used. */
+export function Count({ value, max }: { value: string; max: number }) {
   return (
     <span className="cf-count">
       {value.length}/{max}

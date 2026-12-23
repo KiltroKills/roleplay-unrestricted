@@ -15,7 +15,7 @@ export function settleChat(chat: ChatThread, characters: Character[]): ChatThrea
     const text = m.pending ?? m.text;
     if (!text) return [];
     const name = characters.find((c) => c.id === m.characterId)?.name ?? 'Character';
-    preview = formatPreview(name, text);
+    if (m === chat.messages.at(-1)) preview = formatPreview(name, text);
     return [{ id: m.id, role: m.role, characterId: m.characterId, text }];
   });
   return { ...chat, messages, preview };

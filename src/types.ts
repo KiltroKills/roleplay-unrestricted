@@ -36,11 +36,34 @@ export interface Character {
   pinned?: boolean;
 }
 
+/** Someone the visitor plays as in their chats. */
+export interface Persona {
+  id: string;
+  name: string;
+  /** With a video, a still from it. */
+  photo: string;
+  /** Their video, by the id it has among the uploads. */
+  videoId?: string;
+  description?: string;
+}
+
+/** Something a chat keeps in mind. */
+export interface Memory {
+  id: string;
+  text: string;
+  /** The message it is from, which it is forgotten with. Missing when it was typed. */
+  messageId?: string;
+  /** That message was pinned. Without this it was picked up from what the message says. */
+  isPinned?: true;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'character';
   characterId?: string;
   text?: string;
+  /** What the visitor said is wrong with it, under Report. */
+  report?: string;
   streaming?: boolean;
   typing?: boolean;
   /** The whole line, while it is still being typed out. */
@@ -82,6 +105,10 @@ export interface ChatThread {
   greeting?: string;
   /** How the characters should act, as it was typed under Change Behavior. */
   behavior?: string;
+  /** What it keeps in mind, the newest first. */
+  memories?: Memory[];
+  /** Who the visitor plays as here. Empty for themselves, missing for the one picked for all chats. */
+  personaId?: string;
   /** Its own backgrounds. Without any it has the one of its page. */
   places?: ChatPlace[];
   /** Which of them it is at. Missing for the one it starts with. */
@@ -152,7 +179,7 @@ export type LookPart =
 export type TextPart = 'text' | 'names';
 
 /** Parts of a chat that can be left out. */
-export type ChatBit = 'faces' | 'edit' | 'behavior';
+export type ChatBit = 'faces' | 'edit' | 'behavior' | 'memories' | 'reset';
 
 /** A colour and where it sits along a gradient, 0 to 100. */
 export type GradientStop = [color: string, at: number];
@@ -291,6 +318,10 @@ export interface AppState {
   gems: number;
   characters: Character[];
   previousUploads: Character[];
+  /** Who the visitor can play as, the newest first. */
+  personas: Persona[];
+  /** The one for all chats. While there is one, each new chat asks who the visitor plays as. */
+  defaultPersonaId?: string;
   tiles: HomeTile[];
   /** In the order of their tabs. Without any, Home is blank and the tiles wait for the next page. */
   pages: HomePage[];

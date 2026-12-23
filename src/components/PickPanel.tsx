@@ -47,7 +47,7 @@ const STATES: { id: PartState; label: string }[] = [
 ];
 
 /** Parts of a chat that already have a switch of their own under Customize. */
-const CHAT_BITS: Record<string, ChatBit | undefined> = { face: 'faces', 'edit-chat': 'edit', 'change-behavior': 'behavior' };
+const CHAT_BITS: Record<string, ChatBit | undefined> = { face: 'faces', 'edit-chat': 'edit', 'change-behavior': 'behavior', 'edit-memories': 'memories', 'reset-chat': 'reset' };
 
 const changes = (n: number) => (n === 1 ? '1 change' : `${n} changes`);
 
