@@ -126,38 +126,33 @@ export function CreateChatSheet({
             )}
           </div>
 
-          <div className="field-pair">
-            <div>
-              <label className="label" htmlFor="create-name-input">
-                Scene name
-              </label>
-              <input
-                id="create-name-input"
-                type="text"
-                className="field-input"
-                placeholder="New scene"
-                autoComplete="off"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="create-tagline-input">
-                Tagline
-              </label>
-              <input
-                id="create-tagline-input"
-                type="text"
-                className="field-input"
-                // What it will say when nothing is typed.
-                placeholder={chatTagline(selectedCharacters, scene) ?? 'Shown under the name'}
-                autoComplete="off"
-                maxLength={MAX_CHAT_TAGLINE}
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-              />
-            </div>
-          </div>
+          <label className="label" htmlFor="create-name-input">
+            Scene name
+          </label>
+          <input
+            id="create-name-input"
+            type="text"
+            className="field-input"
+            placeholder="New scene"
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+
+          <label className="label" htmlFor="create-tagline-input">
+            Tagline
+          </label>
+          <input
+            id="create-tagline-input"
+            type="text"
+            className="field-input"
+            // What it will say when nothing is typed.
+            placeholder={chatTagline(selectedCharacters, scene) ?? 'Shown under the name'}
+            autoComplete="off"
+            maxLength={MAX_CHAT_TAGLINE}
+            value={tagline}
+            onChange={(e) => setTagline(e.target.value)}
+          />
 
           <label className="label" htmlFor="create-scene-input">
             Scene

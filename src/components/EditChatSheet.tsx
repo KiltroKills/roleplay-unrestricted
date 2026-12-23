@@ -128,39 +128,34 @@ export function EditChatSheet({
         </div>
 
         <div className="ec-body">
-          <div className="field-pair">
-            <div>
-              <label className="label" htmlFor="edit-chat-name">
-                Chat name
-              </label>
-              <input
-                id="edit-chat-name"
-                type="text"
-                className="field-input"
-                placeholder={characters.map((c) => c.name).join(', ') || UNNAMED}
-                autoComplete="off"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && submit()}
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="edit-chat-tagline">
-                Tagline
-              </label>
-              <input
-                id="edit-chat-tagline"
-                type="text"
-                className="field-input"
-                placeholder="No tagline"
-                autoComplete="off"
-                maxLength={MAX_CHAT_TAGLINE}
-                value={tagline ?? (chat && keptTagline(chat, characters)) ?? ''}
-                onChange={(e) => setTagline(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && submit()}
-              />
-            </div>
-          </div>
+          <label className="label" htmlFor="edit-chat-name">
+            Chat name
+          </label>
+          <input
+            id="edit-chat-name"
+            type="text"
+            className="field-input"
+            placeholder={characters.map((c) => c.name).join(', ') || UNNAMED}
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && submit()}
+          />
+
+          <label className="label" htmlFor="edit-chat-tagline">
+            Tagline
+          </label>
+          <input
+            id="edit-chat-tagline"
+            type="text"
+            className="field-input"
+            placeholder="No tagline"
+            autoComplete="off"
+            maxLength={MAX_CHAT_TAGLINE}
+            value={tagline ?? (chat && keptTagline(chat, characters)) ?? ''}
+            onChange={(e) => setTagline(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && submit()}
+          />
 
           {pages.length > 1 && chat?.homeTileId && (
             <div role="group" aria-labelledby="edit-chat-page">

@@ -3120,30 +3120,6 @@ svg.gem {
   height: 92px;
 }
 
-/* A name and its tagline, side by side where there is room. */
-.field-pair {
-  display: grid;
-  column-gap: 8px;
-}
-
-.ec-body .field-pair {
-  row-gap: 8px;
-}
-
-.field-pair > * {
-  min-width: 0;
-}
-
-.field-pair .field-input {
-  text-overflow: ellipsis;
-}
-
-@media (min-width: 600px) {
-  .field-pair {
-    grid-template-columns: 2fr 3fr;
-  }
-}
-
 /* New chat: a lower box, so the backgrounds fit above the button. */
 .field-textarea.nc-scene {
   height: 68px;
@@ -4309,6 +4285,10 @@ svg.gem {
   margin: 2px 0 6px;
 }
 
+.ec-body .field-input + .label {
+  margin-top: 10px;
+}
+
 .ec-cast {
   display: flex;
   flex-wrap: wrap;
@@ -4507,7 +4487,7 @@ svg.gem {
 }
 
 /* Side by side where the window is too low for three rows. */
-@media (max-height: 789px) {
+@media (max-height: 899px) {
   .ec-cast {
     margin: 10px 0 8px;
   }
@@ -6561,6 +6541,11 @@ svg.gem {
     top: 50%;
     bottom: auto;
     height: min(680px, calc(100dvh - 56px));
+  }
+
+  /* Tall enough for all of its boxes, down to the backgrounds. */
+  .sheet.page[data-slot="create-chat-sheet"] {
+    height: min(744px, calc(100dvh - 48px));
   }
 
   .sheet.behind {
