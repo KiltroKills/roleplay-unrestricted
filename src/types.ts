@@ -84,6 +84,8 @@ export interface ChatThread {
   /** Which of them it is at. Missing for the one it starts with. */
   placeAt?: number;
   tagline?: string;
+  /** The tagline was typed, or emptied, by the visitor. Nothing writes over it. */
+  isTaglineSet?: true;
   messages: ChatMessage[];
   preview: string;
   /** When something last happened in it, in ms. */

@@ -819,7 +819,11 @@ export function App() {
 
   // Create a brand new chat (from CreateChatSheet or QuickChatSheet)
   const createNewChatWith = useCallback(
-    (chars: Character[], sceneText: string, { name = '', places = [] }: { name?: string; places?: ChatPlace[] } = {}) => {
+    (
+      chars: Character[],
+      sceneText: string,
+      { name = '', tagline: typed = '', places = [] }: { name?: string; tagline?: string; places?: ChatPlace[] } = {},
+    ) => {
       if (chars.length === 0) return;
       if (stateRef.current.gems < COST.create) {
         showBanner(`You need ${moreGems(COST.create - stateRef.current.gems)} to start a chat.`);
@@ -834,7 +838,7 @@ export function App() {
       const title = fromScene || label;
       const isNameTitle = !fromScene;
 
-      const tagline = chatTagline(chars, sceneText);
+      const tagline = typed || chatTagline(chars, sceneText);
 
       const newChat: ChatThread = {
         id,
@@ -845,6 +849,7 @@ export function App() {
         scene: sceneText,
         places: places.length > 0 ? places : undefined,
         tagline,
+        isTaglineSet: typed ? true : undefined,
         preview: `${chars[0].name}: Starting scene...`,
         updatedAt: Date.now(),
         homeTileId: tileId,
@@ -1699,8 +1704,8 @@ export function App() {
         }
         onOpenPlace={(id, file) => openPlace('create', id, file)}
         onChangePlaces={setCreatePlaces}
-        onCreateChat={(name, scene) =>
-          createNewChatWith(createChars, scene, { name, places: placesOf(createPlaces).places })
+        onCreateChat={({ name, tagline, scene }) =>
+          createNewChatWith(createChars, scene, { name, tagline, places: placesOf(createPlaces).places })
         }
       />
 

@@ -7,6 +7,8 @@ import { placesFor, type PlaceDraft } from './places';
 export interface ChatEdit {
   name: string;
   characters: Character[];
+  /** Missing while its box was left alone. Empty for a chat without one. */
+  tagline?: string;
   /** What was typed under "Describe what you want different". */
   wish: string;
   /** The page its tile is on. */
@@ -25,6 +27,12 @@ export function chatTagline(characters: Character[], scene: string): string | un
 
 /** The scene as it was typed for the start of the chat. It opens the chat, in full. */
 export const introOf = ({ intro, scene }: ChatThread): string => (intro ?? scene).trim();
+
+/** The line a chat has with these characters when none is typed: one that was set stays, another is made again for a new cast. */
+export function keptTagline(chat: ChatThread, characters: Character[]): string | undefined {
+  const isSameCast = characters.map((c) => c.id).join() === chat.characterIds.join();
+  return chat.isTaglineSet || isSameCast ? chat.tagline : chatTagline(characters, introOf(chat));
+}
 
 /** What a chat is called where it is open or edited: the name on its tile. */
 export function chatName(chat: ChatThread, tiles: HomeTile[]): string {
@@ -88,7 +96,7 @@ export function removeCharacter(state: AppState, id: string): AppState {
   });
 }
 
-/** Saves the name, the cast, the wish and the backgrounds of a chat, on its tile too. */
+/** Saves the name, the tagline, the cast, the wish and the backgrounds of a chat, on its tile too. */
 export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppState {
   const chat = state.chats.find((c) => c.id === chatId);
   const { characters } = edit;
@@ -97,7 +105,6 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
   const before = castOf(chat.characterIds, allCharacters(state)).map((c) => c.name);
   const after = characters.map((c) => c.name);
   const ids = characters.map((c) => c.id);
-  const isNewCast = ids.join() !== chat.characterIds.join();
   const typed = edit.name.trim();
   const isRenamed = plainName(typed) !== plainName(chatName(chat, state.tiles));
   const scene = edit.wish.trim() || chat.scene;
@@ -112,10 +119,8 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
     return typedName(typed);
   };
 
-  const line = (now: string | undefined) => {
-    if (edit.wish.trim()) return firstSentence(scene);
-    return isNewCast ? chatTagline(characters, scene) : now;
-  };
+  const isTaglineSet = edit.tagline !== undefined ? true : chat.isTaglineSet;
+  const tagline = edit.tagline === undefined ? keptTagline(chat, characters) : edit.tagline.trim() || undefined;
 
   const editedChat: ChatThread = {
     ...chat,
@@ -126,7 +131,8 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
     scene,
     // What is wished for changes the story from there on, not how it began.
     intro: edit.wish.trim() ? (chat.intro ?? chat.scene) : chat.intro,
-    tagline: line(chat.tagline),
+    tagline,
+    isTaglineSet,
     ...placesFor(chat, edit.places),
   };
   const editTile = (tile: HomeTile): HomeTile => {
@@ -136,7 +142,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
       label,
       characterIds: ids,
       ...portraits(characters),
-      tagline: line(tile.tagline),
+      tagline,
       pageId: edit.pageId,
     };
   };
@@ -166,12 +172,12 @@ export function editCharacter(state: AppState, next: Character): AppState {
   };
   const inCaption = (alt: string) =>
     alt.endsWith(` from ${old.name}`) ? alt.slice(0, -old.name.length) + next.name : alt;
-  /** A chat's line made from its cast is made again; one from the scene stays. */
+  /** A chat's line made from its cast is made again; one from the scene stays, and so does one that was typed. */
   const taglines = new Map(
     state.chats.map((chat) => {
-      const was = chatTagline(castOf(chat.characterIds, known), chat.scene);
-      const isMade = chat.tagline === was;
-      return [chat.id, isMade ? chatTagline(castOf(chat.characterIds, knownNow), chat.scene) : chat.tagline];
+      const was = chatTagline(castOf(chat.characterIds, known), introOf(chat));
+      const isMade = !chat.isTaglineSet && chat.tagline === was;
+      return [chat.id, isMade ? chatTagline(castOf(chat.characterIds, knownNow), introOf(chat)) : chat.tagline];
     }),
   );
 

@@ -3,8 +3,8 @@ import type { Character, ChatThread, HomePage } from '../types';
 import { Icon } from './Icons';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
-import { MAX_CHAT_CHARACTERS } from '../data/seed';
-import { plainName, type ChatEdit } from '../lib/cast';
+import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
+import { keptTagline, plainName, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
 import { UNNAMED } from '../lib/format';
@@ -58,6 +58,8 @@ export function EditChatSheet({
   onSave,
 }: EditChatSheetProps) {
   const [name, setName] = useState('');
+  /** Until it is typed in, the box shows the line the chat would be saved with. */
+  const [tagline, setTagline] = useState<string>();
   const [wish, setWish] = useState('');
   const [page, setPage] = useState(pageId);
   const sheetRef = useRef<HTMLElement>(null);
@@ -68,6 +70,7 @@ export function EditChatSheet({
   useEffect(() => {
     if (!chatId) return;
     setName(plainName(shownName));
+    setTagline(undefined);
     setWish('');
     setPage(pageId);
     openerRef.current = document.activeElement as HTMLElement | null;
@@ -89,7 +92,7 @@ export function EditChatSheet({
     setName((now) => (now === given ? title : now));
   }, [chatId, title]);
 
-  const edit = { name, characters, wish, pageId: page, places };
+  const edit = { name, tagline, characters, wish, pageId: page, places };
   const submit = () => {
     if (chatId) onSave(chatId, edit);
   };
@@ -125,19 +128,39 @@ export function EditChatSheet({
         </div>
 
         <div className="ec-body">
-          <label className="label" htmlFor="edit-chat-name">
-            Chat name
-          </label>
-          <input
-            id="edit-chat-name"
-            type="text"
-            className="field-input"
-            placeholder={characters.map((c) => c.name).join(', ') || UNNAMED}
-            autoComplete="off"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
-          />
+          <div className="field-pair">
+            <div>
+              <label className="label" htmlFor="edit-chat-name">
+                Chat name
+              </label>
+              <input
+                id="edit-chat-name"
+                type="text"
+                className="field-input"
+                placeholder={characters.map((c) => c.name).join(', ') || UNNAMED}
+                autoComplete="off"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submit()}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="edit-chat-tagline">
+                Tagline
+              </label>
+              <input
+                id="edit-chat-tagline"
+                type="text"
+                className="field-input"
+                placeholder="No tagline"
+                autoComplete="off"
+                maxLength={MAX_CHAT_TAGLINE}
+                value={tagline ?? (chat && keptTagline(chat, characters)) ?? ''}
+                onChange={(e) => setTagline(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submit()}
+              />
+            </div>
+          </div>
 
           {pages.length > 1 && chat?.homeTileId && (
             <div role="group" aria-labelledby="edit-chat-page">

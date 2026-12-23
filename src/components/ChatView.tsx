@@ -357,7 +357,9 @@ export function ChatView({
                 </div>
                 {name && <h2 className="ch-name">{plainName(name)}</h2>}
                 {/* Made from the scene, it would only say the first line of the intro twice. */}
-                {chat.tagline && !intro.startsWith(chat.tagline) && <p className="ch-tag">{chat.tagline}</p>}
+                {chat.tagline && (chat.isTaglineSet || !intro.startsWith(chat.tagline)) && (
+                  <p className="ch-tag">{chat.tagline}</p>
+                )}
               </header>
             )}
             {intro && !openerId && (

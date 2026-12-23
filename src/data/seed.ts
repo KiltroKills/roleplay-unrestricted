@@ -6,6 +6,9 @@ export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25
 /** Most characters one chat can have. Home tiles need a `.tile-col` layout in app.css for each number up to it. */
 export const MAX_CHAT_CHARACTERS = 16;
 
+/** Longest tagline that can be typed for a chat. */
+export const MAX_CHAT_TAGLINE = 100;
+
 /** Longest text, and most items, the New character form takes. */
 export const CHARACTER_LIMITS = {
   name: 20,

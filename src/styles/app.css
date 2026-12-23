@@ -3120,6 +3120,30 @@ svg.gem {
   height: 92px;
 }
 
+/* A name and its tagline, side by side where there is room. */
+.field-pair {
+  display: grid;
+  column-gap: 8px;
+}
+
+.ec-body .field-pair {
+  row-gap: 8px;
+}
+
+.field-pair > * {
+  min-width: 0;
+}
+
+.field-pair .field-input {
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 600px) {
+  .field-pair {
+    grid-template-columns: 2fr 3fr;
+  }
+}
+
 /* New chat: a lower box, so the backgrounds fit above the button. */
 .field-textarea.nc-scene {
   height: 68px;
