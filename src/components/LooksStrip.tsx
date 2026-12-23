@@ -8,8 +8,14 @@ import { isSameTheme, resolveColors, START_SIZE } from '../lib/theme';
 /** Longest name a look takes. */
 const NAME_LIMIT = 20;
 
+/** The ready ones and the visitor's own, by name. `q` is trimmed and in lower case, or empty for all. */
+export const findLooks = (looks: SavedLook[], q: string): SavedLook[] =>
+  [...READY_LOOKS, ...looks].filter((l) => l.name.toLowerCase().includes(q));
+
 interface LooksStripProps {
   draft: Theme;
+  /** What is searched for. Only the looks that have it are shown then. */
+  q: string;
   /** The ones the visitor kept. */
   looks: SavedLook[];
   onWear: (look: Theme) => void;
@@ -17,10 +23,11 @@ interface LooksStripProps {
 }
 
 /** Whole looks to change between, and the button that keeps the one on show. */
-export function LooksStrip({ draft, looks, onWear, onChangeLooks }: LooksStripProps) {
+export function LooksStrip({ draft, q, looks, onWear, onChangeLooks }: LooksStripProps) {
   /** The one that was put on or kept last. */
   const [lastId, setLastId] = useState<string | null>(null);
-  const all = [...READY_LOOKS, ...looks];
+  const all = findLooks(looks, '');
+  const shown = findLooks(looks, q);
   const worn = all.find((l) => l.id === lastId && isSameTheme(l.look, draft)) ?? all.find((l) => isSameTheme(l.look, draft));
   const last = looks.find((l) => l.id === lastId);
   const change = (id: string, patch: Partial<SavedLook>) =>
@@ -34,11 +41,12 @@ export function LooksStrip({ draft, looks, onWear, onChangeLooks }: LooksStripPr
     setLastId(id);
   };
 
+  if (shown.length === 0) return null;
   return (
     <section className="pp-looks" aria-label="Looks">
       <h3>Looks</h3>
       <div className="pp-strip">
-        {all.map((l) => (
+        {shown.map((l) => (
           <button
             key={l.id}
             type="button"
@@ -53,14 +61,16 @@ export function LooksStrip({ draft, looks, onWear, onChangeLooks }: LooksStripPr
             <span>{l.name}</span>
           </button>
         ))}
-        <button type="button" className="pp-look" onClick={keep} disabled={!!worn}>
-          <i>
-            <Icon name="plus" />
-          </i>
-          <span>Keep this</span>
-        </button>
+        {!q && (
+          <button type="button" className="pp-look" onClick={keep} disabled={!!worn}>
+            <i>
+              <Icon name="plus" />
+            </i>
+            <span>Keep this</span>
+          </button>
+        )}
       </div>
-      {last && (
+      {!q && last && (
         <div className="pp-kept">
           <input
             type="text"

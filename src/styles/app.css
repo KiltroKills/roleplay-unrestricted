@@ -672,21 +672,34 @@ svg.gem {
   box-shadow: none;
 }
 
+/* The clear button takes the place of the browser's own. */
+:is(.search-input, .dr-search-input)::-webkit-search-cancel-button {
+  display: none;
+}
+
 .search-clear {
   width: 24px;
   height: 24px;
+  margin-right: -3px;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+@media (pointer: coarse) {
+  .search-clear {
+    width: 44px;
+    height: 44px;
+    margin-right: -13px;
+  }
+}
+
 .search-clear-dot {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
-  color: #000000;
+  background: color-mix(in srgb, var(--text) 24%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -696,7 +709,7 @@ svg.gem {
   width: 11px;
   height: 11px;
   stroke-width: 3;
-  color: #000000;
+  color: var(--text);
 }
 
 /* Desktop gem pill now shares .home-gems-rail */
@@ -1521,6 +1534,10 @@ svg.gem {
   color: var(--text);
 }
 
+[data-slot="tab-profile"] .dr-search {
+  margin-bottom: 12px;
+}
+
 .pf-pane {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1776,7 +1793,7 @@ svg.gem {
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 40%, transparent);
 }
 
-.dr-search svg.i {
+.dr-search > svg.i {
   width: 18px;
   height: 18px;
   stroke-width: 2;
@@ -1800,6 +1817,12 @@ svg.gem {
 .dr-search-input:focus-visible {
   outline: none;
   box-shadow: none;
+}
+
+/* A window has the colour of the box, so the box is a tint on it. */
+.sheet .dr-search {
+  margin-bottom: 0;
+  background: var(--fill);
 }
 
 .dr-row {
@@ -3193,6 +3216,14 @@ svg.gem {
 
 /* Choose existing: the characters there already are */
 
+.sheet .pick-find {
+  margin: 4px 16px 8px;
+}
+
+.pick-scroll .empty-state {
+  padding: 24px 0;
+}
+
 .pick-scroll {
   min-height: 0;
   padding: 4px 16px 0;
@@ -3624,6 +3655,10 @@ svg.gem {
   background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
+.sheet .cv-find {
+  margin: 4px 16px 0;
+}
+
 .cv-group {
   flex: none;
   margin-bottom: 14px;
@@ -3724,6 +3759,10 @@ svg.gem {
 
 .qs-head .label {
   margin: 0;
+}
+
+.sheet .qs-find {
+  margin-bottom: 10px;
 }
 
 .qs-row {
@@ -4884,9 +4923,21 @@ svg.gem {
   font-weight: 600;
 }
 
-.cz-sample {
+/* What the font looks like, and the search box. */
+.cz-finder {
   flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   margin: 0 14px;
+}
+
+.cz-finder .dr-search {
+  height: 44px;
+  background: var(--cz-well);
+}
+
+.cz-sample {
   padding: 0 14px;
   height: 44px;
   background: var(--cz-well);
@@ -5336,6 +5387,11 @@ svg.gem {
     height: 38px;
     padding: 0 10px;
     font-size: 16px;
+  }
+
+  .cz-finder {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 4px;
   }
 
   .cz-filters {
@@ -6000,7 +6056,7 @@ svg.gem {
     margin-bottom: 10px;
   }
 
-  [data-slot="tab-chat"] .dr-search svg.i {
+  [data-slot="tab-chat"] .dr-search > svg.i {
     width: 18px;
     height: 18px;
   }
@@ -6066,6 +6122,13 @@ svg.gem {
 
   [data-slot="tab-profile"] .seg-btn {
     font-size: calc(15px * var(--text-scale));
+  }
+
+  /* As wide as the tabs above it. */
+  [data-slot="tab-profile"] .dr-search {
+    max-width: 520px;
+    height: 44px;
+    margin: -12px auto 24px;
   }
 
   .pf-pane {

@@ -1,8 +1,25 @@
-import type { Character, ChatThread, HomeTile } from '../types';
+import type { Character, ChatThread, HomeTile, MediaItem } from '../types';
 
 /** By name or tag. `q` is trimmed and in lower case. */
 export function characterMatches(char: Character, q: string): boolean {
   return [char.name, ...(char.tags ?? [])].some((text) => text.toLowerCase().includes(q));
+}
+
+/**
+ * A voice or a font. It has the name, or each typed word starts one of the words
+ * about it, so "man" does not find every woman.
+ */
+export function nameMatches(name: string, about: string, q: string): boolean {
+  const words = `${name} ${about}`.toLowerCase().split(/[\s,]+/);
+  return name.toLowerCase().includes(q) || q.split(/\s+/).every((typed) => words.some((word) => word.startsWith(typed)));
+}
+
+/** By whether it is a photo or a video, and who it is from. */
+export function mediaMatches(item: MediaItem, characters: Character[], q: string): boolean {
+  return (
+    nameMatches(item.alt, item.characterName, q) ||
+    characters.some((c) => c.name === item.characterName && characterMatches(c, q))
+  );
 }
 
 /** By title, description, last line, or anyone in the chat. */

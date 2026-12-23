@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import type { Character, ChatThread, HomePage, HomeTile } from '../types';
 import { Backdrop } from './Covers';
 import { Icon } from './Icons';
-import { Says, useSays } from './Says';
+import { Says } from './Says';
+import { SearchField } from './SearchField';
 import { GemPill } from './GemPill';
 import { GridTile } from './GridTile';
 import { PageTabs } from './PageTabs';
@@ -151,7 +152,6 @@ export function HomeView({
   onMoveTile,
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
-  const searchHint = useSays('search', 'Search Videos & Images');
   const q = query.trim().toLowerCase();
 
   const videoIds = new Map(characters.map((c) => [c.id, c.videoId]));
@@ -402,29 +402,7 @@ export function HomeView({
 
         {/* Search bar */}
         <div className="home-search-wrap">
-          <label className="search">
-            <Icon name="search" part="search" />
-            <span className="sr-only">Search Videos and Images</span>
-            <input
-              type="text"
-              className="search-input"
-              placeholder={searchHint}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query.length > 0 && (
-              <button
-                type="button"
-                className="search-clear"
-                aria-label="Clear search"
-                onClick={() => setQuery('')}
-              >
-                <span className="search-clear-dot">
-                  <Icon name="x" />
-                </span>
-              </button>
-            )}
-          </label>
+          <SearchField isMain label="Search Videos & Images" part="search" value={query} onChange={setQuery} />
         </div>
 
         <PageTabs

@@ -13,13 +13,14 @@ import { LookContext } from './Covers';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
 import { ChatFaces, Portrait } from './Portrait';
-import { Says, useSays } from './Says';
+import { Says } from './Says';
+import { SearchField } from './SearchField';
 import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPartHidden } from '../lib/own';
-import { chatMatches } from '../lib/search';
+import { characterMatches, chatMatches, mediaMatches } from '../lib/search';
 import { isCustomizeKept } from '../lib/theme';
 import { formatWhen, useNow } from '../lib/time';
 
@@ -69,7 +70,8 @@ export function TabsView({
   onOpenCustomize,
 }: TabsViewProps) {
   const [chatQuery, setChatQuery] = useState('');
-  const searchHint = useSays('list-search', 'Search chats');
+  /** Goes for both panes of Profile, so a name typed for one finds their media in the other. */
+  const [profileQuery, setProfileQuery] = useState('');
   const { theme } = useContext(LookContext);
   const isCustomizeHidden = isPartHidden(theme, 'customize') && !isCustomizeKept(theme);
   const [profilePane, setProfilePane] = useState<'chars' | 'media'>('chars');
@@ -82,6 +84,11 @@ export function TabsView({
   const now = useNow();
   const q = chatQuery.trim().toLowerCase();
   const filteredChats = q ? chats.filter((c) => chatMatches(c, characters, q)) : chats;
+  const canSearchPane = (profilePane === 'chars' ? characters : media).length > 1;
+  const paneQ = canSearchPane ? profileQuery.trim().toLowerCase() : '';
+  const filteredChars = paneQ ? characters.filter((c) => characterMatches(c, paneQ)) : characters;
+  const filteredMedia = paneQ ? media.filter((m) => mediaMatches(m, characters, paneQ)) : media;
+  const paneName = profilePane === 'chars' ? 'Characters' : 'Media';
 
   if (activeTab === 'chat') {
     return (
@@ -104,17 +111,7 @@ export function TabsView({
             </h2>
           </div>
 
-          <label className="dr-search">
-            <Icon name="search" part="list-search" />
-            <span className="sr-only">Search chats</span>
-            <input
-              type="search"
-              className="dr-search-input"
-              placeholder={searchHint}
-              value={chatQuery}
-              onChange={(e) => setChatQuery(e.target.value)}
-            />
-          </label>
+          <SearchField label="Search chats" part="list-search" value={chatQuery} onChange={setChatQuery} />
 
           {filteredChats.length === 0 ? (
             <div className="empty-state">
@@ -243,9 +240,28 @@ export function TabsView({
             </button>
           </div>
 
-          {profilePane === 'chars' ? (
+          {canSearchPane && (
+            <SearchField
+              label={`Search ${paneName.toLowerCase()}`}
+              part="profile-search"
+              own={paneName.toLowerCase()}
+              value={profileQuery}
+              onChange={setProfileQuery}
+            />
+          )}
+
+          {paneQ && (profilePane === 'chars' ? filteredChars : filteredMedia).length === 0 ? (
+            <div className="empty-state" role="tabpanel" aria-label={paneName}>
+              <p>
+                No {paneName.toLowerCase()} {profilePane === 'chars' ? 'match' : 'matches'} "{profileQuery.trim()}".
+              </p>
+              <button type="button" className="empty-action" onClick={() => setProfileQuery('')}>
+                Clear search
+              </button>
+            </div>
+          ) : profilePane === 'chars' ? (
             <div className="pf-pane" role="tabpanel" aria-label="Characters">
-              {characters.map((ch) => {
+              {filteredChars.map((ch) => {
                 return (
                   <button
                     key={ch.id}
@@ -261,19 +277,21 @@ export function TabsView({
                 );
               })}
 
-              <button
-                type="button"
-                className="pf-cell new addf sm"
-                aria-label="New character"
-                onClick={onAddNewCharacter}
-              >
-                <span className="sil">
-                  <SilhouetteSvg id={silhouette} />
-                </span>
-                <span className="pen">
-                  <Icon name="square-pen" />
-                </span>
-              </button>
+              {!paneQ && (
+                <button
+                  type="button"
+                  className="pf-cell new addf sm"
+                  aria-label="New character"
+                  onClick={onAddNewCharacter}
+                >
+                  <span className="sil">
+                    <SilhouetteSvg id={silhouette} />
+                  </span>
+                  <span className="pen">
+                    <Icon name="square-pen" />
+                  </span>
+                </button>
+              )}
             </div>
           ) : media.length === 0 ? (
             <div className="empty-state" role="tabpanel" aria-label="Media">
@@ -292,7 +310,7 @@ export function TabsView({
             </div>
           ) : (
             <div className="pf-pane" role="tabpanel" aria-label="Media">
-              {media.map((item) => {
+              {filteredMedia.map((item) => {
                 const dims = getImageDims(item.thumb);
                 return (
                   <button

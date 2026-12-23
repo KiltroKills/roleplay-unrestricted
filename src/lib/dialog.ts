@@ -14,21 +14,28 @@ export function focusWhenShown(get: () => HTMLElement | null): () => void {
 /** Keeps Tab inside a dialog. */
 export function trapTab(e: ReactKeyboardEvent, dialog: HTMLElement | null) {
   if (e.key !== 'Tab' || !dialog) return;
-  const stops = [...dialog.querySelectorAll<HTMLElement>('button, input, textarea')].filter(
-    // A set of radio buttons is one stop: the picked one.
-    (el) => !el.matches(':disabled, [tabindex="-1"], [type="radio"]:not(:checked)'),
+  const stops = [...dialog.querySelectorAll<HTMLInputElement>('button, input, textarea')].filter(
+    (el) => !el.matches(':disabled, [tabindex="-1"]'),
   );
-  const first = stops[0];
-  const last = stops[stops.length - 1];
-  const at = document.activeElement;
-  if (e.shiftKey && (at === first || at === dialog)) {
+  // A set of radio buttons is one stop: the picked one, or any while a search hides that.
+  const setOf = (el: HTMLInputElement) =>
+    el.type === 'radio' ? stops.filter((other) => other.type === 'radio' && other.name === el.name) : [el];
+  const first = setOf(stops[0]);
+  const last = setOf(stops[stops.length - 1]);
+  const enter = (set: HTMLInputElement[]) => (set.find((el) => el.checked) ?? set[0]).focus();
+  const at = document.activeElement as HTMLInputElement;
+  if (e.shiftKey && (first.includes(at) || at === dialog)) {
     e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && at === last) {
+    enter(last);
+  } else if (!e.shiftKey && last.includes(at)) {
     e.preventDefault();
-    first.focus();
+    enter(first);
   }
 }
+
+/** Escape in a search box with something in it only empties the box. */
+export const emptiesSearch = ({ target }: KeyboardEvent): boolean =>
+  target instanceof HTMLInputElement && target.type === 'search' && target.value !== '';
 
 /**
  * For a sheet on top of another dialog: takes focus when it opens, and closes
@@ -41,7 +48,7 @@ export function useSheetOnTop(open: boolean, sheet: RefObject<HTMLElement | null
     if (!open) return;
     const stopFocus = focusWhenShown(() => sheet.current);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || emptiesSearch(e)) return;
       e.stopPropagation();
       close.current();
     };

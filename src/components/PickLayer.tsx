@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { LookContext } from './Covers';
 import { PickPanel, type Picked } from './PickPanel';
 import { cn } from '../lib/cn';
-import { trapTab } from '../lib/dialog';
+import { emptiesSearch, trapTab } from '../lib/dialog';
 import { elementsOf, firstScope, type Scope } from '../lib/own';
 import { piecesWhere, previewCss } from '../lib/ownStyles';
 import { insideOf, nameOfSpot, spotAt, type Part, type PickPage, type Spot } from '../lib/parts';
@@ -84,7 +84,8 @@ function useBoxes(part: Part | undefined, find: () => Element[]): Box[] {
       for (const element of now.part ? now.find() : []) {
         const box = toBox(element);
         const isOnScreen = box.width > 0 && box.top < window.innerHeight && box.top + box.height > 0;
-        if (now.part && isOnScreen && isInFront(now.part, element, box)) next.push(box);
+        const isSeen = isOnScreen && getComputedStyle(element).visibility !== 'hidden';
+        if (now.part && isSeen && isInFront(now.part, element, box)) next.push(box);
         if (next.length === MOST_BOXES) break;
       }
       setBoxes((shown) => (JSON.stringify(shown) === JSON.stringify(next) ? shown : next));
@@ -136,7 +137,7 @@ export function PickLayer({ page, missing, startsAt, isAway, onGo, onCancel, ...
   useEffect(() => {
     layerRef.current?.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || emptiesSearch(e)) return;
       e.stopPropagation();
       escape.current();
     };

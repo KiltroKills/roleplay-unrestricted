@@ -144,7 +144,7 @@ export const PARTS: Part[] = [
     moves: true,
     aligns: true,
   }),
-  menu('menu-search', 'Search chats box', '.sidebar .dr-search', [box('Box'), words('Words', '.dr-search-input::placeholder', { says: true, isPlain: true }), icon('Icon', 'svg.i', { swaps: true })], {
+  menu('menu-search', 'Search chats box', '.sidebar .dr-search', [box('Box'), words('Words', '.dr-search-input::placeholder', { says: true, isPlain: true }), icon('Icon', ':scope > svg.i', { swaps: true })], {
     likes: [LIKES.searches],
     isPressed: true,
   }),
@@ -211,13 +211,18 @@ export const PARTS: Part[] = [
     isPressed: true,
     sizes: 'block',
   }),
-  chats('list-search', 'Chats search box', '.tab-layer .dr-search', [box('Box'), words('Words', '.dr-search-input::placeholder', { says: true, isPlain: true }), icon('Icon', 'svg.i', { swaps: true })], {
+  chats('list-search', 'Chats search box', '[data-slot="tab-chat"] .dr-search', [box('Box'), words('Words', '.dr-search-input::placeholder', { says: true, isPlain: true }), icon('Icon', ':scope > svg.i', { swaps: true })], {
     likes: [LIKES.searches],
     isPressed: true,
   }),
   profile('account', 'Signed in line', '.pf-account', [words('Words')]),
   profile('stats', 'Profile numbers', '.pf-stat', [words('Number', 'b'), words('Label', 'span', { id: 'label', ...DIRECT })], { one: 'Profile number' }),
   profile('profile-tabs', 'Profile tabs', '.tab-layer .seg', [box('Bar'), box('Open tab', '.seg-indicator', { id: 'mark' }), words('Words', '.seg-btn')], { sizes: 'none' }),
+  profile('profile-search', 'Profile search boxes', '[data-slot="tab-profile"] .dr-search', [box('Box'), words('Words', '.dr-search-input::placeholder', { says: true, isPlain: true }), icon('Icon', ':scope > svg.i', { swaps: true })], {
+    one: 'Profile search box',
+    likes: [LIKES.searches],
+    isPressed: true,
+  }),
   profile('character-card', 'Character cards', '.pf-cell:not(.new)', [box('Card'), picture('Photo', 'img, video', { id: 'photo' }), words('Name', '.nm', DIRECT)], {
     one: 'Character card',
     isPressed: true,

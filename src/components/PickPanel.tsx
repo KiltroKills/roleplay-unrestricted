@@ -3,8 +3,9 @@ import type { Character, ChatBit, OwnLook, SavedLook, SilhouetteId, Theme } from
 import { ColourRows, type DropPlace } from './ColourRows';
 import { Icon } from './Icons';
 import { Segments, Slider } from './LookControls';
-import { LooksStrip } from './LooksStrip';
+import { findLooks, LooksStrip } from './LooksStrip';
 import { OwnControls, Section } from './OwnControls';
+import { SearchField } from './SearchField';
 import { cn } from '../lib/cn';
 import { NOT_LIVE, readLive, type Live } from '../lib/live';
 import {
@@ -149,18 +150,14 @@ function Everything({ isDesktop, draft, looks, onChange, onChangeLooks, onOpen, 
         <span />
       </div>
       <div className="pp-body">
-        <label className="dr-search pp-find">
-          <Icon name="search" />
-          <span className="sr-only">Find anything</span>
-          <input
-            type="search"
-            className="dr-search-input"
-            placeholder="Find anything"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        {!q && <LooksStrip draft={draft} looks={looks} onWear={(look) => onChange(() => look)} onChangeLooks={onChangeLooks} />}
+        <SearchField className="pp-find" label="Find anything" value={query} onChange={setQuery} />
+        <LooksStrip
+          draft={draft}
+          q={q}
+          looks={looks}
+          onWear={(look) => onChange(() => look)}
+          onChangeLooks={onChangeLooks}
+        />
         {places.map(({ place, parts }) => (
           <section key={place} className="pp-list" aria-label={place}>
             <h3>{place}</h3>
@@ -183,7 +180,7 @@ function Everything({ isDesktop, draft, looks, onChange, onChangeLooks, onOpen, 
             })}
           </section>
         ))}
-        {places.length === 0 && (
+        {places.length === 0 && findLooks(looks, q).length === 0 && (
           <div className="pp-none">
             <p>Nothing has that name.</p>
             <button type="button" className="pp-button" onClick={() => setQuery('')}>

@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons';
+import { SearchField } from './SearchField';
+import { nameMatches } from '../lib/search';
 import { CAN_PREVIEW, suggestVoice, useVoice, VOICES, type CharacterVoice } from '../lib/voice';
 
 const GROUPS = [
@@ -22,9 +24,13 @@ export function VoicePicker({ isOpen, about, voiceId, onPick }: VoicePickerProps
   // A form with nothing in it yet still gets a pick of its own.
   const [blank] = useState(() => String(Math.random()));
   const suggested = suggestVoice(about || blank);
+  const [query, setQuery] = useState('');
+  const listRef = useRef<HTMLDivElement>(null);
+  const q = query.trim().toLowerCase();
 
   useEffect(() => {
-    if (!isOpen) stop();
+    if (isOpen) setQuery('');
+    else stop();
   }, [isOpen, stop]);
 
   const groups = [
@@ -33,7 +39,9 @@ export function VoicePicker({ isOpen, about, voiceId, onPick }: VoicePickerProps
       ...g,
       voices: VOICES.filter((v) => v.group === g.id && v !== suggested),
     })),
-  ];
+  ]
+    .map((g) => ({ ...g, voices: q ? g.voices.filter((v) => nameMatches(v.name, `${v.note} ${v.group}`, q)) : g.voices }))
+    .filter((g) => g.voices.length > 0);
 
   const row = (v: CharacterVoice) => {
     const isHeard = heard === v.id;
@@ -71,15 +79,34 @@ export function VoicePicker({ isOpen, about, voiceId, onPick }: VoicePickerProps
   };
 
   return (
-    <div className="cf" data-slot="voice-picker">
-      {groups.map((g) => (
-        <section className="cv-group" key={g.id} aria-labelledby={`cv-${g.id}`}>
-          <h3 className="cf-head" id={`cv-${g.id}`}>
-            {g.label}
-          </h3>
-          <ul className="cv-list">{g.voices.map(row)}</ul>
-        </section>
-      ))}
-    </div>
+    <>
+      <SearchField
+        className="cv-find"
+        label="Search voices"
+        value={query}
+        onChange={(next) => {
+          listRef.current?.scrollTo({ top: 0 });
+          setQuery(next);
+        }}
+      />
+      <div ref={listRef} className="cf" data-slot="voice-picker">
+        {groups.map((g) => (
+          <section className="cv-group" key={g.id} aria-labelledby={`cv-${g.id}`}>
+            <h3 className="cf-head" id={`cv-${g.id}`}>
+              {g.label}
+            </h3>
+            <ul className="cv-list">{g.voices.map(row)}</ul>
+          </section>
+        ))}
+        {groups.length === 0 && (
+          <div className="empty-state">
+            <p>No voices match "{query.trim()}".</p>
+            <button type="button" className="empty-action" onClick={() => setQuery('')}>
+              Clear search
+            </button>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { Character, ChatThread, TabId, Theme } from '../types';
 import { Icon } from './Icons';
 import { ChatFaces, Face } from './Portrait';
-import { Says, useSays } from './Says';
+import { Says } from './Says';
+import { SearchField } from './SearchField';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { characterMatches, chatMatches } from '../lib/search';
@@ -60,7 +61,6 @@ export function Sidebar({
   const earlierChats = foundChats.filter((c) => !isSameDay(c.updatedAt, now));
 
   const pages = getMenuPages(theme);
-  const searchHint = useSays('menu-search', 'Search chats');
   const renderPage = (id: TabId) => {
     const item = MENU_ITEMS[id];
     const isActive = !activeChatId && activeTab === id;
@@ -179,17 +179,7 @@ export function Sidebar({
 
         {/* Search chats */}
         {showSearch && (
-          <label className="dr-search">
-            <Icon name="search" part="menu-search" />
-            <span className="sr-only">Search chats</span>
-            <input
-              type="search"
-              className="dr-search-input"
-              placeholder={searchHint}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
+          <SearchField label="Search chats" part="menu-search" value={query} onChange={setQuery} />
         )}
 
         {pages.below.length > 0 && (

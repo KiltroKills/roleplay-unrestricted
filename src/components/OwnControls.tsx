@@ -3,6 +3,7 @@ import type { Fill, OwnLook } from '../types';
 import type { DropPlace } from './ColourRows';
 import { Icon } from './Icons';
 import { ColourField, EmptyFrame, GradientEditor, Segments, Slider, UploadStrip } from './LookControls';
+import { SearchField } from './SearchField';
 import { FONTS, fontStack, getFont, previewStack } from '../data/fonts';
 import { isVideo, MEDIA_TYPES, takeUpload } from '../lib/art';
 import { cn } from '../lib/cn';
@@ -11,6 +12,7 @@ import type { Live } from '../lib/live';
 import { fillCss, firstGradient } from '../lib/looks';
 import { MAX_CORNER, OWN_RANGE, SAYS_LIMIT } from '../lib/own';
 import { SWAP_ICONS, type Part, type Piece } from '../lib/parts';
+import { nameMatches } from '../lib/search';
 import { dropUpload, isListed, offered, useUploads } from '../lib/uploads';
 
 type Corners = [number, number, number, number];
@@ -498,6 +500,9 @@ const EFFECTS = [
 function WordsControls(props: OwnControlsProps) {
   const { piece, look, shown, live, words, says, isNormal, onChange, onChangeOne } = props;
   const [isFontOpen, setIsFontOpen] = useState(false);
+  const [fontQuery, setFontQuery] = useState('');
+  const q = fontQuery.trim().toLowerCase();
+  const fonts = q ? FONTS.filter((font) => nameMatches(font.label, font.group, q)) : FONTS;
 
   // The previews are only fetched by someone who opens the list.
   useEffect(() => {
@@ -517,7 +522,10 @@ function WordsControls(props: OwnControlsProps) {
           type="button"
           className="cz-font-btn"
           aria-expanded={isFontOpen}
-          onClick={() => setIsFontOpen(!isFontOpen)}
+          onClick={() => {
+            setIsFontOpen(!isFontOpen);
+            setFontQuery('');
+          }}
         >
           <span style={shown.font && { fontFamily: fontStack(shown.font) }}>
             {shown.font ? getFont(shown.font).label : 'Same as the app'}
@@ -525,8 +533,19 @@ function WordsControls(props: OwnControlsProps) {
           <Icon name="chev" />
         </button>
         {isFontOpen && (
+          <SearchField className="pp-find in" label="Search fonts" value={fontQuery} onChange={setFontQuery} />
+        )}
+        {isFontOpen && fonts.length === 0 && (
+          <div className="pp-none">
+            <p>No fonts match "{fontQuery.trim()}".</p>
+            <button type="button" className="pp-button" onClick={() => setFontQuery('')}>
+              Clear search
+            </button>
+          </div>
+        )}
+        {isFontOpen && fonts.length > 0 && (
           <div className="pp-fonts" role="radiogroup" aria-label="Font">
-            {FONTS.map((font) => (
+            {fonts.map((font) => (
               <label key={font.id} className="cz-font" style={{ fontFamily: previewStack(font.id) }}>
                 <input
                   type="radio"

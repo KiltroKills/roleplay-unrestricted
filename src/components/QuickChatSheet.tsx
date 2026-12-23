@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { Portrait } from './Portrait';
+import { SearchField } from './SearchField';
 import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 import { cutAtWord } from '../lib/format';
 import { useLater } from '../lib/later';
+import { characterMatches } from '../lib/search';
 
 interface QuickChatSheetProps {
   open: boolean;
@@ -35,6 +37,8 @@ export function QuickChatSheet({
   const [sceneMode, setSceneMode] = useState<'same' | 'new'>('same');
   const [customScene, setCustomScene] = useState('');
   const [loading, setLoading] = useState(false);
+  const [query, setQuery] = useState('');
+  const rowRef = useRef<HTMLDivElement>(null);
   const later = useLater(open);
   // With no scene to carry over from an open chat, there is only a new one.
   const canReuseScene = currentSceneSummary.length > 0;
@@ -49,6 +53,7 @@ export function QuickChatSheet({
       setSceneMode('same');
       setCustomScene('');
       setLoading(false);
+      setQuery('');
     }
     wasOpenRef.current = open;
   }, [open, initialCharacterId, characters]);
@@ -72,6 +77,11 @@ export function QuickChatSheet({
           : prev,
     );
   };
+
+  const q = query.trim().toLowerCase();
+  const found = q ? characters.filter((c) => characterMatches(c, q)) : characters;
+  // Whoever is in the chat stays in view, after the ones that were found.
+  const shown = q ? [...found, ...characters.filter((c) => selectedIds.includes(c.id) && !found.includes(c))] : characters;
 
   const handleStart = () => {
     if (selectedIds.length === 0 || loading) return;
@@ -113,12 +123,26 @@ export function QuickChatSheet({
           <div className="qs-head">
             <span className="label">Characters</span>
             <span className="label" role="status">
-              {isFull && `A chat has up to ${MAX_CHAT_CHARACTERS} characters.`}
+              {found.length === 0 && q
+                ? 'No characters match'
+                : isFull && `A chat has up to ${MAX_CHAT_CHARACTERS} characters.`}
             </span>
           </div>
 
-          <div className="qs-row">
-            {characters.map((ch) => {
+          {characters.length > 1 && (
+            <SearchField
+              className="qs-find"
+              label="Search characters"
+              value={query}
+              onChange={(next) => {
+                rowRef.current?.scrollTo({ left: 0 });
+                setQuery(next);
+              }}
+            />
+          )}
+
+          <div ref={rowRef} className="qs-row">
+            {shown.map((ch) => {
               const isSel = selectedIds.includes(ch.id);
               return (
                 <button

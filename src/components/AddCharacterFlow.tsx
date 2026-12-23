@@ -10,12 +10,14 @@ import {
 import { Icon, SilhouetteSvg } from './Icons';
 import { PhotoSource } from './PhotoSource';
 import { Portrait } from './Portrait';
+import { SearchField } from './SearchField';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { makeArt, readArt, type Art, type ReadArt } from '../lib/art';
 import { cn } from '../lib/cn';
 import { focusWhenShown } from '../lib/dialog';
 import { pickMedia, useFileDrop } from '../lib/fileDrop';
 import { drawPortrait } from '../lib/photo';
+import { characterMatches } from '../lib/search';
 
 /**
  * `choose` offers a new or an existing character, `existing` lists the ones
@@ -77,6 +79,10 @@ export function AddCharacterFlow({
   const [generates, setGenerates] = useState<'image' | 'video'>('image');
   const [draft, setDraft] = useState<CharacterDraft>(emptyDraft);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
+  const [query, setQuery] = useState('');
+  /** How tall the list is with everyone in it. It stays that tall while they search, so the window does not jump. */
+  const [listHeight, setListHeight] = useState<number>();
+  const listRef = useRef<HTMLDivElement>(null);
   const chooseRef = useRef<HTMLElement>(null);
   const existingRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLElement>(null);
@@ -95,6 +101,10 @@ export function AddCharacterFlow({
     setProblem(null);
     setDraft(emptyDraft());
     setPickedIds([]);
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== 'existing') setQuery('');
   }, [mode]);
 
   // The keyboard starts in whichever sheet is on top, and goes back to what
@@ -186,6 +196,14 @@ export function AddCharacterFlow({
     setPickedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < room ? [...prev, id] : prev,
     );
+  };
+
+  const q = query.trim().toLowerCase();
+  const found = q ? existing.filter((c) => characterMatches(c, q)) : existing;
+  const search = (next: string) => {
+    if (!query) setListHeight(listRef.current?.offsetHeight);
+    listRef.current?.scrollTo({ top: 0 });
+    setQuery(next);
   };
 
   const handlePickExisting = () => {
@@ -294,10 +312,20 @@ export function AddCharacterFlow({
           <span />
         </div>
 
-        <div className="pick-scroll">
+        <SearchField className="pick-find" label="Search characters" value={query} onChange={search} />
+
+        <div ref={listRef} className="pick-scroll" style={q ? { flexBasis: listHeight } : undefined}>
+          {q && found.length === 0 && (
+            <div className="empty-state">
+              <p>No characters match "{query.trim()}".</p>
+              <button type="button" className="empty-action" onClick={() => setQuery('')}>
+                Clear search
+              </button>
+            </div>
+          )}
           <div className="pick-grid">
             {(mode === 'choose' || mode === 'existing') &&
-              existing.map((ch) => {
+              found.map((ch) => {
                 const isPicked = pickedIds.includes(ch.id);
                 return (
                   <button
