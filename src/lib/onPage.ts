@@ -51,7 +51,7 @@ const PICKABLE: Pickable[] = [
   colour('cards', 'Cards', '.set-group', 'Settings'),
   colour('cards', 'Cards', '.tab-layer .seg', 'Profile tabs'),
   colour('buttons', 'Buttons', '.btn-primary, .sb-create, .empty-action, .fab, .send, .lock .get, .pack.best .price, .addf .pen'),
-  colour('buttons', 'Buttons', '.tile.create', 'Create card'),
+  colour('buttons', 'Buttons', '.tile.create', 'Create tile'),
   colour('buttons', 'Buttons', '.cl-badge, .pack .tag', 'Badge'),
   colour('buttons', 'Buttons', '.tg', 'Switch'),
   chat('theirs', 'Their messages', WHERE.theirs),
@@ -65,6 +65,8 @@ const PICKABLE: Pickable[] = [
 export function pickAt(x: number, y: number): { pick: Pickable; box: Element } | null {
   for (const hit of document.elementsFromPoint(x, y)) {
     if (hit.closest('.pick, .default-look')) continue;
+    // A Create tile with a look of its own is changed by its pencil, and by no row.
+    if (hit.closest('.tile.create.own')) return null;
     let best: { pick: Pickable; box: Element } | null = null;
     for (const pick of PICKABLE) {
       const box = hit.closest(pick.where);

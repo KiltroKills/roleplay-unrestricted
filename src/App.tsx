@@ -29,12 +29,20 @@ import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
 import { optionOf, withoutFill } from './lib/looks';
 import {
   arrangeTiles,
+  backgroundOf,
+  createFrom,
+  createOn,
+  draftCreate,
   draftPage,
+  HOME_NAME,
+  isCreateChanged,
   isPageChanged,
   removePage,
+  saveCreate,
   saveLook,
   savePage,
   wearPage,
+  type CreateDraft,
   type PageDraft,
 } from './lib/pages';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
@@ -56,6 +64,7 @@ import { AppDialogs } from './components/AppDialogs';
 import { BackgroundSheet } from './components/BackgroundSheet';
 import { EditChatSheet } from './components/EditChatSheet';
 import { PageSheet } from './components/PageSheet';
+import { CreateTileSheet } from './components/CreateTileSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
 import type { PickPage } from './components/PickLayer';
@@ -146,6 +155,8 @@ export function App() {
   // New page and Edit page: holds the unsaved page while it is open
   const [pageDraft, setPageDraft] = useState<PageDraft | null>(null);
   const [removePageId, setRemovePageId] = useState<string | null>(null);
+  // Edit Create tile: holds the unsaved tile while it is open
+  const [createDraft, setCreateDraft] = useState<CreateDraft | null>(null);
 
   // Quick Chat sheet (launched from Sidebar character or Profile character)
   const [quickChatCharId, setQuickChatCharId] = useState<string | null>(null);
@@ -185,6 +196,7 @@ export function App() {
 
   // A page's background is behind its tiles and behind the chats they open.
   const pages = state.pages ?? NO_PAGES;
+  const homeName = state.home?.name ?? HOME_NAME;
   const seenPageId = themeDraft
     ? draftPageId
     : activeChat
@@ -195,8 +207,11 @@ export function App() {
   const seenPage = pages.find((p) => p.id === seenPageId);
   const worn = useMemo(() => wearPage(state.theme ?? OWN_LOOK, seenPage), [seenPage, state.theme]);
   const keptLooks = useMemo(
-    () => [state.theme, ...pages.map((p) => p.background)].filter((t): t is Theme => !!t),
-    [pages, state.theme],
+    () =>
+      [state.theme, state.home?.create?.look, ...pages.flatMap((p) => [p.background, p.create?.look])].filter(
+        (t): t is Theme => !!t,
+      ),
+    [pages, state.home, state.theme],
   );
 
   const theme = pageDraft?.look ?? themeDraft ?? worn;
@@ -784,13 +799,18 @@ export function App() {
     setIsLeavingTheme(false);
     setThemeDraft(null);
     setPageDraft(null);
+    setCreateDraft(null);
   }, []);
 
   /** Cancel, a click outside and Escape all come here, so none loses changes. */
   const handleCancelTheme = useCallback(() => {
-    if (pageDraft ? isPageChanged(pageDraft) : themeDraft && !isSameTheme(themeDraft, worn)) setIsLeavingTheme(true);
+    const isChanged =
+      (pageDraft && isPageChanged(pageDraft)) ||
+      (createDraft && isCreateChanged(createDraft)) ||
+      (themeDraft && !isSameTheme(themeDraft, worn));
+    if (isChanged) setIsLeavingTheme(true);
     else handleDiscardTheme();
-  }, [handleDiscardTheme, pageDraft, themeDraft, worn]);
+  }, [createDraft, handleDiscardTheme, pageDraft, themeDraft, worn]);
 
   const handleSaveTheme = useCallback(() => {
     if (!themeDraft) return;
@@ -814,6 +834,15 @@ export function App() {
       setState((prev) =>
         saveLook(prev, pageId, wear(wearPage(prev.theme ?? OWN_LOOK, prev.pages?.find((p) => p.id === pageId)))),
       );
+    if (createDraft) {
+      const { pageId, base } = createDraft;
+      setCreateDraft((prev) => prev && { ...prev, look: wear(prev.look), start: { ...prev.start, look: wear(prev.start.look) } });
+      setState((prev) => {
+        const create = createOn(prev, pageId);
+        return saveCreate(prev, pageId, { ...create, look: backgroundOf(wear(create?.look ?? { background: base })) });
+      });
+      return;
+    }
     if (pageDraft) {
       // A new page is not there to keep it on yet. Leaving it asks first.
       const { id, isNew } = pageDraft;
@@ -827,7 +856,7 @@ export function App() {
     }
     setThemeDraft((prev) => prev && wear(prev));
     keepOn(seenPageId);
-  }, [pageDraft, seenPageId]);
+  }, [createDraft, pageDraft, seenPageId]);
 
   const handleContextMenu = (e: React.MouseEvent) => {
     if (!(e.target instanceof Element) || !e.target.matches(BARE_BACKGROUND)) return;
@@ -837,23 +866,22 @@ export function App() {
     setThemeDraft(worn);
   };
 
-  // Pages beside Home
+  // Home and the pages beside it
   const handleNewPage = (tileIds: string[] = []) =>
     setPageDraft(
       draftPage({ id: `page-${Date.now()}`, isNew: true, name: '', look: state.theme ?? OWN_LOOK, tileIds }),
     );
 
-  const handleEditPage = (pageId: string) => {
+  const handleEditPage = (pageId: string | undefined) => {
     const page = pages.find((p) => p.id === pageId);
-    if (!page) return;
     const tileIds = state.tiles.filter((t) => t.pageId === pageId).map((t) => t.id);
     setPageDraft(
-      draftPage({ id: pageId, isNew: false, name: page.name, look: wearPage(state.theme ?? OWN_LOOK, page), tileIds }),
+      draftPage({ id: pageId, isNew: false, name: page?.name ?? homeName, look: wearPage(state.theme ?? OWN_LOOK, page), tileIds }),
     );
   };
 
-  /** Home is the first page, so the next one is a number ahead. */
-  const sparePageName = `Page ${pages.length + 2}`;
+  /** For a page without a name. Home is the first page, so the next one is a number ahead. */
+  const sparePageName = pageDraft?.isNew ? `Page ${pages.length + 2}` : pageDraft?.id === undefined ? HOME_NAME : '';
 
   const handleSavePage = () => {
     if (!pageDraft) return;
@@ -862,6 +890,16 @@ export function App() {
     setPageDraft(null);
     if (draft.isNew) handleSelectPage(draft.id);
     showBanner(draft.isNew ? `${draft.name} is ready.` : 'Page saved.');
+  };
+
+  const handleEditCreate = () =>
+    setCreateDraft(draftCreate(createOn(state, openPageId), openPageId, resolveColors(theme).buttons));
+
+  const handleSaveCreate = () => {
+    if (!createDraft) return;
+    setState((prev) => saveCreate(prev, createDraft.pageId, createFrom(createDraft)));
+    setCreateDraft(null);
+    showBanner('Tile saved.');
   };
 
   const handleRemovePage = (pageId: string) => {
@@ -880,7 +918,7 @@ export function App() {
 
   const handleMoveTile = (tileId: string, pageId: string | undefined) => {
     setState((prev) => ({ ...prev, tiles: prev.tiles.map((t) => (t.id === tileId ? { ...t, pageId } : t)) }));
-    showBanner(`Moved to ${pages.find((p) => p.id === pageId)?.name ?? 'Home'}.`);
+    showBanner(`Moved to ${pages.find((p) => p.id === pageId)?.name ?? homeName}.`);
   };
 
   // Gem purchase completion
@@ -1064,7 +1102,7 @@ export function App() {
         setShopOpen(false);
       } else if (backgroundStep !== 'closed') {
         setBackgroundStep('closed');
-      } else if (themeDraft || pageDraft) {
+      } else if (themeDraft || pageDraft || createDraft) {
         handleCancelTheme();
       } else if (addCharMode !== 'closed') {
         // The photo steps sit on top of the form, and the list on the choice.
@@ -1085,6 +1123,7 @@ export function App() {
   }, [
     addCharMode,
     backgroundStep,
+    createDraft,
     createOpen,
     drawerOpen,
     lightboxItem,
@@ -1145,6 +1184,7 @@ export function App() {
         activeChatId={activeChatId}
         characters={state.characters}
         chats={state.chats}
+        homeName={homeName}
         ownPages={pages}
         ownPageId={openPageId}
         theme={theme}
@@ -1163,15 +1203,19 @@ export function App() {
       <main className="main-area" onContextMenu={handleContextMenu}>
         <HomeView
           tiles={state.tiles}
+          homeName={homeName}
           pages={pages}
           pageId={openPageId}
           gems={displayGems}
           gemPulseKey={gemPulseKey}
-          behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
+          behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft || !!createDraft}
           layoutKey={`${theme.tileSize}/${theme.tileSpacing}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
+          create={createDraft ? createFrom(createDraft) : createOn(state, openPageId)}
+          buttonColor={resolveColors(theme).buttons}
           onOpenCreate={handleOpenCreate}
+          onEditCreate={handleEditCreate}
           onOpenShop={() => setShopOpen(true)}
           onOpenTileChat={handleOpenChat}
           onEditChat={handleOpenEditChat}
@@ -1291,6 +1335,7 @@ export function App() {
       <EditChatSheet
         chat={editedChat}
         behind={addCharMode !== 'closed'}
+        homeName={homeName}
         pages={pages}
         pageId={state.tiles.find((t) => t.chatId === editChatId)?.pageId}
         characters={editCast}
@@ -1345,6 +1390,7 @@ export function App() {
         silhouette={currentSilhouette}
         draft={theme}
         saved={worn}
+        homeName={homeName}
         kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
         onCancel={handleCancelTheme}
@@ -1390,6 +1436,17 @@ export function App() {
         onSave={handleSavePage}
       />
 
+      <CreateTileSheet
+        draft={createDraft}
+        behind={backgroundStep !== 'closed'}
+        silhouette={currentSilhouette}
+        kept={keptLooks}
+        onChange={(update) => setCreateDraft((prev) => prev && update(prev))}
+        onGenerate={() => setBackgroundStep('generate')}
+        onCancel={handleCancelTheme}
+        onSave={handleSaveCreate}
+      />
+
       <PhotoSource
         step={backgroundStep}
         name="background"
@@ -1423,6 +1480,7 @@ export function App() {
         restartChat={restartChat}
         duplicateChat={duplicateChat}
         removePage={pages.find((p) => p.id === removePageId) ?? null}
+        homeName={homeName}
         settingsModal={settingsModal}
         accountProvider={state.account.provider}
         currentLanguage={state.settings.language}

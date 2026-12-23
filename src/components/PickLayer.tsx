@@ -18,6 +18,8 @@ const PAGES: { id: PickPage; label: string }[] = [
 
 interface PickLayerProps {
   page: PickPage;
+  /** Home can be renamed. */
+  homeName: string;
   /** Without these: a chat while there is none, or the menu while it is always in view. */
   missing: PickPage[];
   onGo: (page: PickPage) => void;
@@ -26,7 +28,7 @@ interface PickLayerProps {
 }
 
 /** Lies over the app while something on it is picked. Every row can also be found in its tab. */
-export function PickLayer({ page, missing, onGo, onPick, onCancel }: PickLayerProps) {
+export function PickLayer({ page, homeName, missing, onGo, onPick, onCancel }: PickLayerProps) {
   const [spot, setSpot] = useState<{ pick: Pickable; box: DOMRect } | null>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef(onCancel);
@@ -121,7 +123,7 @@ export function PickLayer({ page, missing, onGo, onPick, onCancel }: PickLayerPr
               aria-pressed={p.id === page}
               onClick={() => onGo(p.id)}
             >
-              {p.label}
+              {p.id === 'home' ? homeName : p.label}
             </button>
           ))}
         </div>

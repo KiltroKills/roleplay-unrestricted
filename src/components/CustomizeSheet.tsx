@@ -40,6 +40,7 @@ interface CustomizeSheetProps {
   draft: Theme;
   /** The look that is kept if the dialog is cancelled. */
   saved: Theme;
+  homeName: string;
   /** Every look that is saved. Their images and videos cannot be deleted. */
   kept: Theme[];
   onChange: (update: (now: Theme) => Theme) => void;
@@ -150,6 +151,7 @@ export function CustomizeSheet({
   silhouette,
   draft,
   saved,
+  homeName,
   kept,
   onChange,
   onCancel,
@@ -687,7 +689,7 @@ export function CustomizeSheet({
               )}
 
               {tab === 'menu' && (
-                <MenuRows theme={draft} onReorder={(menuOrder) => update({ menuOrder })} renderSwitch={menuSwitch} />
+                <MenuRows theme={draft} homeName={homeName} onReorder={(menuOrder) => update({ menuOrder })} renderSwitch={menuSwitch} />
               )}
 
               {tab === 'chat' && (
@@ -858,7 +860,7 @@ export function CustomizeSheet({
       />
 
       {open && isPicking && (
-        <PickLayer page={page} missing={missingPages} onGo={onGo} onPick={openPick} onCancel={() => onPicking(false)} />
+        <PickLayer page={page} homeName={homeName} missing={missingPages} onGo={onGo} onPick={openPick} onCancel={() => onPicking(false)} />
       )}
     </>
   );

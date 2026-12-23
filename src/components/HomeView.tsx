@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { HomePage, HomeTile } from '../types';
+import type { CreateLook, HomePage, HomeTile } from '../types';
 import { Backdrop } from './Covers';
+import { CreateTile } from './CreateTile';
 import { Icon } from './Icons';
 import { GemPill } from './GemPill';
 import { GridTile } from './GridTile';
@@ -94,6 +95,7 @@ function keepKeys(before: Placed[], cells: { cell: number; id: string }[]): Plac
 interface HomeViewProps {
   /** Every tile, on whichever page. */
   tiles: HomeTile[];
+  homeName: string;
   pages: HomePage[];
   /** The page that is open. Missing for Home. */
   pageId?: string;
@@ -105,13 +107,17 @@ interface HomeViewProps {
   layoutKey: string;
   /** Each change scrolls the grid back to the top. */
   scrollTopKey: number;
+  /** What the open page changed on its Create tile, and the colour the tile has without that. */
+  create?: CreateLook;
+  buttonColor: string;
   onOpenCreate: () => void;
+  onEditCreate: () => void;
   onOpenShop: () => void;
   onOpenTileChat: (chatId: string) => void;
   onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
   onSelectPage: (pageId: string | undefined) => void;
-  onEditPage: (pageId: string) => void;
+  onEditPage: (pageId: string | undefined) => void;
   /** With the tiles that were dropped on New page, if any. */
   onNewPage: (tileIds?: string[]) => void;
   /** The open page's tiles in their new order, and the one that was moved. */
@@ -121,6 +127,7 @@ interface HomeViewProps {
 
 export function HomeView({
   tiles,
+  homeName,
   pages,
   pageId,
   gems,
@@ -129,7 +136,10 @@ export function HomeView({
   pushed,
   layoutKey,
   scrollTopKey,
+  create,
+  buttonColor,
   onOpenCreate,
+  onEditCreate,
   onOpenShop,
   onOpenTileChat,
   onEditChat,
@@ -373,7 +383,7 @@ export function HomeView({
   return (
     <section
       className={cn('home-layer', behind && 'behind', pushed && 'pushed')}
-      aria-label={pages.find((p) => p.id === pageId)?.name ?? 'Home'}
+      aria-label={pages.find((p) => p.id === pageId)?.name ?? homeName}
       data-slot="home-view"
       inert={behind}
     >
@@ -417,6 +427,7 @@ export function HomeView({
         </div>
 
         <PageTabs
+          homeName={homeName}
           pages={pages}
           pageId={pageId}
           dropTab={drag?.tab ?? null}
@@ -445,16 +456,7 @@ export function HomeView({
             {...handlers}
           >
             {!q && startRow === 0 && (
-              <div className="tile create">
-                <button
-                  type="button"
-                  className="tile-open"
-                  onClick={onOpenCreate}
-                >
-                  <Icon name="plus" />
-                  <span>Create</span>
-                </button>
-              </div>
+              <CreateTile create={create} base={buttonColor} onOpen={onOpenCreate} onEdit={onEditCreate} />
             )}
 
             {mounted.map(({ tile, cell }, i) => (

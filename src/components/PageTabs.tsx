@@ -4,18 +4,19 @@ import { Icon } from './Icons';
 import { cn } from '../lib/cn';
 
 interface PageTabsProps {
+  homeName: string;
   pages: HomePage[];
   /** The page on show. Missing for Home. */
   pageId?: string;
   /** The tab a tile is being held over: a page's id, '' for Home, 'new' for New page. */
   dropTab: string | null;
   onSelect: (pageId: string | undefined) => void;
-  onEdit: (pageId: string) => void;
+  onEdit: (pageId: string | undefined) => void;
   onNew: () => void;
 }
 
 /** Home and the pages beside it. A tile dropped on a tab moves to that page. */
-export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew }: PageTabsProps) {
+export function PageTabs({ homeName, pages, pageId, dropTab, onSelect, onEdit, onNew }: PageTabsProps) {
   const listRef = useRef<HTMLElement>(null);
 
   // The row scrolls sideways, so the open page is brought into view.
@@ -25,7 +26,7 @@ export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew }: Pa
 
   return (
     <nav ref={listRef} className="home-pages" aria-label="Pages">
-      {[{ id: undefined, name: 'Home' }, ...pages].map(({ id, name }) => {
+      {[{ id: undefined, name: homeName }, ...pages].map(({ id, name }) => {
         const isOpen = id === pageId;
         return (
           <div key={id ?? ''} className={cn('pg', isOpen && 'on', dropTab === (id ?? '') && 'drop')} data-tab={id ?? ''}>
@@ -37,7 +38,7 @@ export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew }: Pa
             >
               {name}
             </button>
-            {isOpen && id && (
+            {isOpen && (
               <button type="button" className="pg-pen" aria-label={`Edit ${name}`} title="Edit page" onClick={() => onEdit(id)}>
                 <Icon name="pencil" />
               </button>

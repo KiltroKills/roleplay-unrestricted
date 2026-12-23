@@ -937,8 +937,19 @@ svg.gem {
 }
 
 .tile.create {
+  --in: 0px;
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* The page's own gradient, image or video on the tile. Blurred edges stay inside. */
+.create-cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--bg);
+  pointer-events: none;
 }
 
 .tile.create .tile-open {
@@ -947,16 +958,16 @@ svg.gem {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding-top: 6px;
+  padding: 6px 8px 0;
   color: var(--on-accent);
   transition: opacity 120ms var(--ease-standard);
 }
 
-.tile.create .tile-open:hover {
+.tile.create button.tile-open:hover {
   opacity: 0.9;
 }
 
-.tile.create svg.i {
+.tile.create .tile-open svg.i {
   width: 46px;
   height: 46px;
   stroke-width: 1.5;
@@ -964,9 +975,18 @@ svg.gem {
 }
 
 .tile.create span {
+  max-width: 100%;
   font-size: calc(17px * var(--text-scale));
   letter-spacing: -0.2px;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   color: var(--on-accent);
+}
+
+/* Light words on a picture need more than their colour. */
+.tile.create.shaded .tile-open :is(svg.i, span) {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
 }
 
 .tile-col {
@@ -1035,6 +1055,15 @@ svg.gem {
   height: clamp(13px, 7.6cqi, 26px);
   stroke-width: 1.8;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+/* The Create tile has a plain colour, so its pencil takes the colour of its words. */
+.tile.create .tile-act-btn {
+  color: var(--on-accent);
+}
+
+.tile.create:not(.shaded) .tile-act-btn svg.i {
+  filter: none;
 }
 
 .tile.pinned .tile-act-btn.pn svg.i {
@@ -3774,6 +3803,44 @@ svg.gem {
 .page-cast .pick-tile {
   flex: none;
   width: 92px;
+}
+
+.page-cast .pick-tile.fixed {
+  cursor: default;
+}
+
+/* The Create tile as it will look, beside its text */
+.ct-top {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.ct-top .tile {
+  flex: none;
+  align-self: center;
+  width: 128px;
+}
+
+.ct-fields {
+  flex: 1;
+  min-width: 0;
+}
+
+.ct-fields > .label:first-child {
+  margin-top: 0;
+}
+
+.ct-ink {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--target);
+}
+
+.page-body .ct-ink .label {
+  margin: 0;
 }
 
 .page-hint {
