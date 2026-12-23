@@ -133,10 +133,10 @@ export function shownInChat(app: Theme): Theme {
   const own = fill && fill !== 'none' ? { fill, levels: { dim, blur, speed } } : undefined;
   return cleanTheme({
     ...app,
-    background: color ?? app.background,
+    background: color ?? asShown(app).background,
     backgroundImage: undefined,
     looks: { ...app.looks, background: own },
-  });
+  }, true);
 }
 
 async function ratioOf(src: string): Promise<number | undefined> {

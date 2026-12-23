@@ -7,7 +7,7 @@ import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
 import { greetingDraftsOf, keptTagline, plainName, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
-import { focusWhenShown, trapTab } from '../lib/dialog';
+import { focusWhenShown, onEnter, trapTab } from '../lib/dialog';
 import { UNNAMED } from '../lib/format';
 import { CHAT_GREETINGS_HINT, type GreetingDraft } from '../lib/greetings';
 import type { PlaceDraft } from '../lib/places';
@@ -149,7 +149,7 @@ export function EditChatSheet({
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
+            onKeyDown={onEnter(submit)}
           />
 
           <label className="label" htmlFor="edit-chat-tagline">
@@ -164,7 +164,7 @@ export function EditChatSheet({
             maxLength={MAX_CHAT_TAGLINE}
             value={tagline ?? (chat && keptTagline(chat, characters)) ?? ''}
             onChange={(e) => setTagline(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
+            onKeyDown={onEnter(submit)}
           />
 
           <label className="label" htmlFor={`edit-chat-greeting-${shownGreetings[0].id}`}>
@@ -258,7 +258,7 @@ export function EditChatSheet({
           <div className="ec-rows">
             <button type="button" className="ec-row" onClick={() => chatId && onRestart(chatId, edit)}>
               <Icon name="replay" />
-              <span>Restart Chat</span>
+              <span>Reset Chat</span>
               <Icon name="chev" />
             </button>
             <button type="button" className="ec-row" onClick={() => chatId && onDuplicate(chatId, edit)}>

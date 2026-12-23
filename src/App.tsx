@@ -8,11 +8,14 @@ import type {
   GemPack,
   HomeTile,
   MediaItem,
+  Memory,
+  Persona,
   TabId,
   Theme,
 } from './types';
 import { ASSETS } from './data/assets';
 import {
+  anotherLine,
   COST,
   createInitialState,
   generateReply,
@@ -26,16 +29,18 @@ import {
   allCharacters,
   chatName,
   chatTagline,
-  copyName,
   editCharacter,
   editChat,
   removeCharacter,
   typedName,
   type ChatEdit,
 } from './lib/cast';
-import { settleChat } from './lib/chats';
+import { copyText } from './lib/copy';
 import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/format';
 import { nextId } from './lib/id';
+import { memoriesWith, rememberFrom, togglePin } from './lib/memories';
+import { copiedChatId, copyChat, editMessage, removeMessage, rewindChat } from './lib/messages';
+import { personaOf, removePersona, savePersona } from './lib/personas';
 import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
 import type { Reference } from './lib/art';
@@ -112,7 +117,7 @@ import { Sidebar } from './components/Sidebar';
 import { MobileDock } from './components/MobileDock';
 import { Area, Backdrop, LookContext, MenuCover } from './components/Covers';
 import { HomeView } from './components/HomeView';
-import { ChatView } from './components/ChatView';
+import { ChatView, type MessageAction } from './components/ChatView';
 import { TabsView } from './components/TabsView';
 import { CreateChatSheet } from './components/CreateChatSheet';
 import { AddCharacterFlow, type AddCharacterMode } from './components/AddCharacterFlow';
@@ -123,6 +128,9 @@ import { AppDialogs } from './components/AppDialogs';
 import { ChatPlacesSheet, PageBackgroundSheet, PlaceSheet } from './components/BackgroundSheet';
 import { EditChatSheet } from './components/EditChatSheet';
 import { BehaviorSheet } from './components/BehaviorSheet';
+import { MemoriesSheet } from './components/MemoriesSheet';
+import { PersonaSheet, type PersonaAsk, type PersonaStep } from './components/PersonaSheet';
+import { ReportSheet } from './components/ReportSheet';
 import { PageSheet } from './components/PageSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
@@ -138,6 +146,16 @@ const wearUpload =
       backgroundImage: undefined,
       looks: { ...from.looks, background: { ...from.looks?.background, fill: { kind, id, tone } } },
     });
+
+/** What a new chat can have besides its characters and its scene. */
+interface NewChatDetails {
+  name?: string;
+  tagline?: string;
+  greetings?: string[];
+  places?: ChatPlace[];
+  /** Who the visitor plays as. Empty for themselves, missing when it was not asked. */
+  personaId?: string;
+}
 
 /** How long a sent behavior takes to be applied. */
 const APPLYING_MS = 3200;
@@ -250,10 +268,23 @@ export function App() {
   const [behaviorChatId, setBehaviorChatId] = useState<string | null>(null);
   /** The chats whose behavior was just sent. It is applied on its own time, with that window open or not. */
   const [applyingChatIds, setApplyingChatIds] = useState<string[]>([]);
+  const [memoriesChatId, setMemoriesChatId] = useState<string | null>(null);
+
+  // Personas: what the window is open for, which step of it shows, and the one that is about to be removed
+  const [personaAsk, setPersonaAsk] = useState<PersonaAsk | null>(null);
+  const [personaStep, setPersonaStep] = useState<PersonaStep>('closed');
+  const [removePersonaId, setRemovePersonaId] = useState<string | null>(null);
+
+  /** The message a question is about: whether to remove it, to go back to it, or why it is reported. */
+  const [messageAsk, setMessageAsk] = useState<{
+    what: 'remove' | 'rewind' | 'report';
+    chatId: string;
+    messageId: string;
+  } | null>(null);
   const [editCastIds, setEditCastIds] = useState<string[]>([]);
   const [editPlaces, setEditPlaces] = useState<PlaceDraft[]>([]);
   const [editCharId, setEditCharId] = useState<string | null>(null);
-  /** What was typed there before pressing Restart or Duplicate, which save it first. */
+  /** What was typed there before pressing Reset or Duplicate, which save it first. */
   const [unsavedEdit, setUnsavedEdit] = useState<ChatEdit | null>(null);
 
   // Alerts, settings modals, lightbox
@@ -312,7 +343,7 @@ export function App() {
   const chatTheme = useMemo(() => {
     const isNew = isNewBackground || JSON.stringify(chatPageLook(theme)) !== JSON.stringify(chatPageLook(app));
     const shown = placesEdit ? placesEdit.places.find((p) => p.id === placesEdit.at) : isNew ? undefined : place;
-    return shown ? wearPlace(theme, shown) : theme;
+    return shown ? wearPlace(theme, shown) : shownInChat(theme);
   }, [app, isNewBackground, place, placesEdit, theme, uploads]);
   const areas = useMemo(() => {
     const at = (spot: Spot) => {
@@ -333,7 +364,7 @@ export function App() {
     [shellLook, moves, uploads],
   );
   const partCss = useMemo(
-    () => themeCss(shellLook, moves, areas.chat) + ownCss(shellLook, moves, areas.chat),
+    () => themeCss(shellLook, moves, areas.chat) + ownCss(shellLook, moves),
     [areas, shellLook, moves, uploads],
   );
   const look = useMemo(() => ({ theme: shellLook, areas, moves, front }), [areas, front, moves, shellLook, uploads]);
@@ -342,7 +373,7 @@ export function App() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('reset')) clearUploads();
     else {
-      const videos = allCharacters(state).flatMap((c) => c.videoId ?? []);
+      const videos = [...allCharacters(state), ...state.personas].flatMap((c) => c.videoId ?? []);
       const backgrounds = state.chats.flatMap((c) => c.places ?? []).flatMap((p) => fileOf(p) ?? []);
       void loadUploads(new Set([...videos, ...backgrounds]));
     }
@@ -471,10 +502,16 @@ export function App() {
     [],
   );
 
-  // Stream a character message character-by-character
+  // Stream a character message character-by-character: a new one, or in place of what this one said
   const streamCharacterMessage = useCallback(
-    (chatId: string, characterId: string, fullText: string, onDone?: () => void) => {
-      const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    (chatId: string, characterId: string, fullText: string, onDone?: () => void, inPlaceOf?: string) => {
+      const msgId = inPlaceOf ?? `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const waiting: ChatMessage = { id: msgId, role: 'character', characterId, typing: true, pending: fullText };
+      /** The lists show the last message, so another one leaves them as they are. */
+      const listed = (chat: ChatThread) =>
+        chat.messages.at(-1)?.id === msgId
+          ? { preview: formatPreview(charName, fullText), updatedAt: Date.now() }
+          : undefined;
       const charName = charactersById[characterId]?.name ?? 'Character';
       setLiveStatus(`${charName} is replying`);
 
@@ -485,10 +522,9 @@ export function App() {
           c.id === chatId
             ? {
                 ...c,
-                messages: [
-                  ...c.messages,
-                  { id: msgId, role: 'character', characterId, typing: true, pending: fullText },
-                ],
+                messages: inPlaceOf
+                  ? c.messages.map((m) => (m.id === msgId ? waiting : m))
+                  : [...c.messages, waiting],
               }
             : c,
         ),
@@ -504,8 +540,7 @@ export function App() {
               c.id === chatId
                 ? {
                     ...c,
-                    preview: formatPreview(charName, fullText),
-                    updatedAt: Date.now(),
+                    ...listed(c),
                     messages: c.messages.map((m) =>
                       m.id === msgId
                         ? { id: msgId, role: 'character', characterId, text: fullText }
@@ -536,12 +571,7 @@ export function App() {
               c.id === chatId
                 ? {
                     ...c,
-                    ...(done
-                      ? {
-                          preview: formatPreview(charName, fullText),
-                          updatedAt: Date.now(),
-                        }
-                      : {}),
+                    ...(done && listed(c)),
                     messages: c.messages.map((m) =>
                       m.id === msgId
                         ? {
@@ -647,11 +677,11 @@ export function App() {
               c.id === chatId
                 ? {
                     ...c,
-                    preview:
-                      kind === 'video'
-                        ? `${charName}: Sent a video`
-                        : `${charName}: Sent a photo`,
-                    updatedAt: Date.now(),
+                    // The lists show the last message, which can be a later one by now.
+                    ...(c.messages.at(-1)?.id === msgId && {
+                      preview: `${charName}: Sent a ${kind}`,
+                      updatedAt: Date.now(),
+                    }),
                     messages: c.messages.map((m) =>
                       m.id === msgId && m.media
                         ? { ...m, media: { ...m.media, status: nextStatus } }
@@ -728,7 +758,7 @@ export function App() {
     (chatId: string, text: string) => {
       const chat = stateRef.current.chats.find((c) => c.id === chatId);
       if (!chat) return;
-      const userMsgId = `u-${Date.now()}`;
+      const message: ChatMessage = { id: `u-${Date.now()}`, role: 'user', text };
 
       setState((prev) => ({
         ...prev,
@@ -740,11 +770,13 @@ export function App() {
                 updatedAt: Date.now(),
                 // Naming one of its places goes there.
                 placeAt: placeNamedIn(text, c.places) ?? c.placeAt,
-                messages: [...c.messages, { id: userMsgId, role: 'user', text }],
+                memories: rememberFrom(c.memories, message),
+                messages: [...c.messages, message],
               }
             : c,
         ),
       }));
+      if (rememberFrom(chat.memories, message).length > (chat.memories?.length ?? 0)) showBanner('Added to memories.');
 
       if (chat.characterIds.length === 0) {
         showBanner(NOBODY);
@@ -755,7 +787,7 @@ export function App() {
       const speaker = charactersById[speakerId] ?? stateRef.current.characters[0];
       if (!speaker) return;
 
-      const reply = generateReply(speaker, text, turnIndex, chat.characterIds.length > 1);
+      const reply = generateReply(speaker, text, turnIndex, chat.characterIds.length > 1, chat.messages);
       streamCharacterMessage(chatId, speaker.id, reply.text, () => {
         if (reply.mediaKind) {
           triggerMediaInChat(chatId, speaker.id, reply.mediaKind);
@@ -763,6 +795,18 @@ export function App() {
       });
     },
     [charactersById, showBanner, streamCharacterMessage, triggerMediaInChat],
+  );
+
+  /** Lets a character say something else in place of one of their messages. */
+  const handleRefreshMessage = useCallback(
+    (chatId: string, messageId: string) => {
+      const chat = stateRef.current.chats.find((c) => c.id === chatId);
+      const message = chat?.messages.find((m) => m.id === messageId);
+      const speaker = message?.characterId ? charactersById[message.characterId] : undefined;
+      if (!chat || !message || !speaker || message.typing || message.streaming) return;
+      streamCharacterMessage(chatId, speaker.id, anotherLine(chat, message, speaker), undefined, messageId);
+    },
+    [charactersById, streamCharacterMessage],
   );
 
   // Request photo or video directly from composer button
@@ -839,14 +883,9 @@ export function App() {
         tagline: typed = '',
         greetings = [],
         places = [],
-      }: { name?: string; tagline?: string; greetings?: string[]; places?: ChatPlace[] } = {},
+        personaId,
+      }: NewChatDetails = {},
     ) => {
-      if (chars.length === 0) return;
-      if (stateRef.current.gems < COST.create) {
-        showBanner(`You need ${moreGems(COST.create - stateRef.current.gems)} to start a chat.`);
-        setShopOpen(true);
-        return;
-      }
 
       const id = `chat-${Date.now()}`;
       const tileId = `tl-${Date.now()}`;
@@ -865,6 +904,8 @@ export function App() {
         avatars: chars.slice(0, 2).map((c) => c.face),
         scene: sceneText,
         places: places.length > 0 ? places : undefined,
+        personaId,
+        memories: [],
         tagline,
         isTaglineSet: typed ? true : undefined,
         greetings: greetings.length > 0 ? greetings : undefined,
@@ -914,8 +955,79 @@ export function App() {
         if (secondLine) streamCharacterMessage(id, chars[1].id, secondLine);
       });
     },
-    [openPage.id, showBanner, streamCharacterMessage],
+    [openPage.id, streamCharacterMessage],
   );
+
+  /** With a persona for all chats, it first asks who the visitor plays as in this one. */
+  const handleStartChat = (chars: Character[], sceneText: string, details: NewChatDetails = {}) => {
+    if (chars.length === 0) return;
+    if (state.gems < COST.create) {
+      showBanner(`You need ${moreGems(COST.create - state.gems)} to start a chat.`);
+      setShopOpen(true);
+      return;
+    }
+    if (!state.defaultPersonaId) {
+      createNewChatWith(chars, sceneText, details);
+      return;
+    }
+    askPersona({
+      for: 'start',
+      start: (personaId) => createNewChatWith(chars, sceneText, { ...details, personaId }),
+    });
+  };
+
+  // Personas
+  const askPersona = (ask: PersonaAsk) => {
+    if (ask.for !== 'form' || !ask.personaId) bumpSilhouette();
+    setPersonaAsk(ask);
+    setPersonaStep(ask.for === 'form' ? 'form' : 'pick');
+  };
+
+  /** The photo steps sit on top of the form, and the form comes from the list, unless only it was asked for. */
+  const handlePersonaBack = () =>
+    setPersonaStep((step) =>
+      step === 'source' || step === 'generate' ? 'form' : step === 'form' && personaAsk?.for !== 'form' ? 'pick' : 'closed',
+    );
+
+  const handlePickPersona = (personaId: string) => {
+    const name = state.personas.find((p) => p.id === personaId)?.name;
+    setPersonaStep('closed');
+    if (personaAsk?.for === 'start') {
+      personaAsk.start(personaId);
+    } else if (personaAsk?.for === 'chat') {
+      const { chatId } = personaAsk;
+      setState((prev) => ({ ...prev, chats: prev.chats.map((c) => (c.id === chatId ? { ...c, personaId } : c)) }));
+      showBanner(`You play as ${name ?? 'yourself'} here.`);
+    } else if (personaId) {
+      setState((prev) => ({ ...prev, defaultPersonaId: personaId }));
+      showBanner(`${name} is the default for all chats.`);
+    }
+  };
+
+  const handleSavePersona = (persona: Persona, isDefault: boolean) => {
+    const isNew = !state.personas.some((p) => p.id === persona.id);
+    setState((prev) => savePersona(prev, persona, isDefault));
+    // One that was made to be the default is all that was asked for.
+    const isDone = personaAsk?.for === 'form' || (personaAsk?.for === 'default' && isDefault);
+    setPersonaStep(isDone ? 'closed' : 'pick');
+    if (isDone) showBanner(isNew ? `Added ${persona.name} to your personas.` : `Saved ${persona.name}.`);
+  };
+
+  const handleToggleDefaultPersona = (personaId: string) =>
+    setState((prev) => ({
+      ...prev,
+      defaultPersonaId: prev.defaultPersonaId === personaId ? undefined : personaId,
+    }));
+
+  const handleConfirmRemovePersona = (personaId: string) => {
+    const gone = state.personas.find((p) => p.id === personaId);
+    setState((prev) => removePersona(prev, personaId));
+    if (gone?.videoId) removeUpload(gone.videoId);
+    setRemovePersonaId(null);
+    // It can be removed from its form too, which then has nothing left to change.
+    setPersonaStep((step) => (step === 'closed' || personaAsk?.for === 'form' ? 'closed' : 'pick'));
+    showBanner(`Removed ${gone?.name}.`);
+  };
 
   // Backgrounds of a chat. A new one starts with the colour of the app.
   const openPlace = (on: PlaceEdit['on'], id?: string, file?: File) => {
@@ -1375,6 +1487,61 @@ export function App() {
     [showBanner],
   );
 
+  const handleSaveMemories = useCallback(
+    (chatId: string, memories: Memory[]) => {
+      setState((prev) => ({ ...prev, chats: prev.chats.map((c) => (c.id === chatId ? { ...c, memories } : c)) }));
+      setMemoriesChatId(null);
+      showBanner('Memories saved.');
+    },
+    [showBanner],
+  );
+
+  // The menu beside a message
+  const handleCopy = async (text: string) => {
+    showBanner((await copyText(text)) ? 'Copied.' : 'This browser does not let the app copy.');
+  };
+
+  const handleMessageAction = (action: MessageAction, chatId: string, messageId: string) => {
+    if (action === 'new-chat') {
+      const stamp = Date.now();
+      setState((prev) => copyChat(prev, chatId, stamp, messageId));
+      setActiveChatId(copiedChatId(stamp));
+      showBanner('This new chat goes on from that message.');
+    } else if (action === 'pin') {
+      const chat = state.chats.find((c) => c.id === chatId);
+      const message = chat?.messages.find((m) => m.id === messageId);
+      if (!chat || !message) return;
+      const isPinnedNow = !!chat.memories?.some((m) => m.isPinned && m.messageId === messageId);
+      setState((prev) => ({ ...prev, chats: prev.chats.map((c) => (c.id === chatId ? togglePin(c, message) : c)) }));
+      showBanner(isPinnedNow ? 'Message unpinned.' : 'Pinned, and kept in memories.');
+    } else {
+      setMessageAsk({ what: action, chatId, messageId });
+    }
+  };
+
+  const handleReport = (reason: string) => {
+    if (!messageAsk) return;
+    const { chatId, messageId } = messageAsk;
+    setState((prev) => ({
+      ...prev,
+      chats: prev.chats.map((c) =>
+        c.id === chatId
+          ? { ...c, messages: c.messages.map((m) => (m.id === messageId ? { ...m, report: reason } : m)) }
+          : c,
+      ),
+    }));
+    setMessageAsk(null);
+    showBanner('Message reported.');
+  };
+
+  const handleConfirmMessageAsk = () => {
+    if (!messageAsk) return;
+    const { what, chatId, messageId } = messageAsk;
+    setState((prev) => (what === 'remove' ? removeMessage : rewindChat)(prev, chatId, messageId));
+    setMessageAsk(null);
+    showBanner(what === 'remove' ? 'Message removed.' : 'Back at that message.');
+  };
+
   const handleSaveCharacter = useCallback(
     (char: Character) => {
       setState((prev) => editCharacter(prev, char));
@@ -1425,6 +1592,7 @@ export function App() {
               ? {
                   ...c,
                   messages,
+                  memories: memoriesWith(c.memories, messages),
                   preview,
                   placeAt: undefined,
                   updatedAt: Date.now(),
@@ -1437,50 +1605,21 @@ export function App() {
       if (activeChatId === chatId && unsavedEdit) setOpenPageId(unsavedEdit.pageId);
       setRestartChatId(null);
       setEditChatId(null);
-      showBanner('Chat restarted.');
+      showBanner('Chat reset.');
     },
     [activeChatId, charactersById, showBanner, unsavedEdit, withUnsavedEdit],
   );
 
   const handleDuplicateChat = useCallback(
     (chatId: string) => {
-      const edited = withUnsavedEdit(stateRef.current, chatId);
-      const { chats, tiles } = edited;
+      const { chats, tiles } = withUnsavedEdit(stateRef.current, chatId);
       const source = chats.find((c) => c.id === chatId);
       if (!source) return;
-      const sourceTile = tiles.find((t) => t.chatId === chatId);
       const stamp = Date.now();
-      const newChatId = `chat-dup-${stamp}`;
-      const newTileId = sourceTile && `tl-dup-${stamp}`;
-      const taken = [...chats.map((c) => c.title), ...tiles.map((t) => t.label)];
-
-      const settled = settleChat(source, allCharacters(edited));
-      const dupChat: ChatThread = {
-        ...settled,
-        id: newChatId,
-        title: copyName(source.title, taken),
-        homeTileId: newTileId,
-        updatedAt: stamp,
-        unread: undefined,
-        messages: settled.messages.map((m, idx) => ({ ...m, id: `${newChatId}-m${idx}` })),
-      };
-
-      setState((prev) => {
-        const edited = withUnsavedEdit(prev, chatId);
-        return {
-          ...edited,
-          chats: [dupChat, ...edited.chats],
-          // The copy's tile goes right after the one it came from.
-          tiles: edited.tiles.flatMap((t) =>
-            newTileId && t.chatId === chatId
-              ? [t, { ...t, id: newTileId, chatId: newChatId, label: copyName(t.label, taken), pinned: false }]
-              : [t],
-          ),
-        };
-      });
+      setState((prev) => copyChat(withUnsavedEdit(prev, chatId), chatId, stamp));
       if (activeChatId === chatId && unsavedEdit) setOpenPageId(unsavedEdit.pageId);
       // From Home the copy joins the tiles; from inside a chat it opens.
-      setActiveChatId((openId) => openId && newChatId);
+      setActiveChatId((openId) => openId && copiedChatId(stamp));
       setDuplicateChatId(null);
       setEditChatId(null);
       showBanner(`Duplicated ${chatName(source, tiles)}.`);
@@ -1520,6 +1659,10 @@ export function App() {
         setRemoveChatId(null);
       } else if (removeCharId) {
         setRemoveCharId(null);
+      } else if (removePersonaId) {
+        setRemovePersonaId(null);
+      } else if (messageAsk) {
+        setMessageAsk(null);
       } else if (restartChatId) {
         setRestartChatId(null);
       } else if (duplicateChatId) {
@@ -1536,6 +1679,8 @@ export function App() {
         setBackgroundStep('closed');
       } else if (themeDraft || pageDraft || placeEdit || placesEdit) {
         handleCancelTheme();
+      } else if (personaStep !== 'closed') {
+        handlePersonaBack();
       } else if (addCharMode !== 'closed') {
         // The photo steps sit on top of the form, and the list on the choice.
         if (addCharMode === 'source' || addCharMode === 'generate') setAddCharMode('form');
@@ -1548,6 +1693,8 @@ export function App() {
         setEditChatId(null);
       } else if (behaviorChatId) {
         setBehaviorChatId(null);
+      } else if (memoriesChatId) {
+        setMemoriesChatId(null);
       } else if (drawerOpen) {
         setDrawerOpen(false);
       }
@@ -1562,6 +1709,10 @@ export function App() {
     drawerOpen,
     lightboxItem,
     editChatId,
+    memoriesChatId,
+    messageAsk,
+    personaAsk,
+    personaStep,
     quickChatCharId,
     duplicateChatId,
     handleCancelTheme,
@@ -1572,6 +1723,7 @@ export function App() {
     removeCharId,
     removeChatId,
     removePageId,
+    removePersonaId,
     restartChatId,
     selectedPack,
     settingsModal,
@@ -1582,7 +1734,8 @@ export function App() {
   /** Who is already in the chat a character would be added to. */
   const joining = addCharTarget === 'edit-chat' ? editCast : createChars;
   /** The sheet a photo or video can be dropped on to add a character to it. */
-  const dropTarget = isPicking
+  const isPersonaOpen = personaStep !== 'closed';
+  const dropTarget = isPicking || isPersonaOpen
     ? null
     : quickChatCharId
     ? 'quick'
@@ -1596,6 +1749,9 @@ export function App() {
   const joinable = listedCharacters.filter((c) => !joining.some((p) => p.id === c.id));
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
+  /** How many messages come after the one a question is about. */
+  const askedMessages = state.chats.find((c) => c.id === messageAsk?.chatId)?.messages ?? [];
+  const rewindCount = askedMessages.length - 1 - askedMessages.findIndex((m) => m.id === messageAsk?.messageId);
   /** The cards of the open page can have a height of their own. */
   const cardHeight =
     theme.own?.[`card|page:${openPage.id}|box|normal`]?.tall ?? theme.own?.['card|all|box|normal']?.tall;
@@ -1699,6 +1855,16 @@ export function App() {
             onEditCharacter={handleEditCharacter}
             onTogglePinCharacter={handleTogglePinCharacter}
             onRemoveCharacter={setRemoveCharId}
+            personas={state.personas}
+            defaultPersonaId={state.defaultPersonaId}
+            onNewPersona={() => askPersona({ for: 'form' })}
+            onEditPersona={(personaId) => askPersona({ for: 'form', personaId })}
+            onToggleDefaultPersona={handleToggleDefaultPersona}
+            onRemovePersona={setRemovePersonaId}
+            onSwitchDefault={() => {
+              if (state.defaultPersonaId) handleToggleDefaultPersona(state.defaultPersonaId);
+              else askPersona({ for: 'default' });
+            }}
             onOpenLightbox={(item) => setLightboxItem(item)}
             onToggleSetting={(key) => {
               setState((prev) => ({
@@ -1716,6 +1882,7 @@ export function App() {
         <Area place="chat">
         <ChatView
           chat={activeChat}
+          persona={activeChat ? personaOf(state, activeChat) : undefined}
           name={activeChat ? nameOf(activeChat) : undefined}
           charactersById={charactersById}
           gems={displayGems}
@@ -1730,6 +1897,19 @@ export function App() {
           onOpenLightbox={(item) => setLightboxItem(item)}
           onEditChat={handleOpenEditChat}
           onChangeBehavior={setBehaviorChatId}
+          onEditMemories={setMemoriesChatId}
+          onResetChat={(chatId) => {
+            // What was once typed in Edit chat and left there is not saved along with it.
+            setUnsavedEdit(null);
+            setRestartChatId(chatId);
+          }}
+          onChoosePersona={(chatId) => askPersona({ for: 'chat', chatId })}
+          onCopy={handleCopy}
+          onRefresh={handleRefreshMessage}
+          onMessageAction={handleMessageAction}
+          onEditMessage={(chatId, messageId, text, scene) =>
+            setState((prev) => editMessage(prev, chatId, messageId, text, scene))
+          }
         />
         </Area>
 
@@ -1748,7 +1928,7 @@ export function App() {
 
       <CreateChatSheet
         open={createOpen}
-        behind={addCharMode !== 'closed' || !!placeEdit}
+        behind={addCharMode !== 'closed' || !!placeEdit || isPersonaOpen}
         selectedCharacters={createChars}
         silhouette={currentSilhouette}
         places={createPlaces}
@@ -1763,13 +1943,13 @@ export function App() {
         onOpenPlace={(id, file) => openPlace('create', id, file)}
         onChangePlaces={setCreatePlaces}
         onCreateChat={({ name, tagline, scene, greetings }) =>
-          createNewChatWith(createChars, scene, { name, tagline, greetings, places: placesOf(createPlaces).places })
+          handleStartChat(createChars, scene, { name, tagline, greetings, places: placesOf(createPlaces).places })
         }
       />
 
       <QuickChatSheet
         open={!!quickChatCharId}
-        behind={addCharMode !== 'closed'}
+        behind={addCharMode !== 'closed' || isPersonaOpen}
         initialCharacterId={quickChatCharId}
         characters={listedCharacters}
         currentSceneSummary={currentSceneSummary}
@@ -1783,7 +1963,7 @@ export function App() {
           const cast = charIds
             .map((id) => charactersById[id])
             .filter((c): c is Character => !!c);
-          createNewChatWith(cast, scene, { places: isSameScene ? activeChat?.places : undefined });
+          handleStartChat(cast, scene, { places: isSameScene ? activeChat?.places : undefined });
         }}
       />
 
@@ -1824,6 +2004,33 @@ export function App() {
         onSend={handleSendBehavior}
       />
 
+      <MemoriesSheet
+        chat={state.chats.find((c) => c.id === memoriesChatId) ?? null}
+        onClose={() => setMemoriesChatId(null)}
+        onSave={handleSaveMemories}
+      />
+
+      <ReportSheet open={messageAsk?.what === 'report'} onClose={() => setMessageAsk(null)} onReport={handleReport} />
+
+      <PersonaSheet
+        ask={personaAsk}
+        step={personaStep}
+        personas={state.personas}
+        defaultId={state.defaultPersonaId}
+        startId={(personaAsk?.for === 'chat' && activeChat ? personaOf(state, activeChat)?.id : state.defaultPersonaId) ?? ''}
+        isDesktop={isDesktop}
+        gems={state.gems}
+        silhouette={currentSilhouette}
+        onStep={setPersonaStep}
+        onBack={handlePersonaBack}
+        onClose={() => setPersonaStep('closed')}
+        onPick={handlePickPersona}
+        onSave={handleSavePersona}
+        onRemove={setRemovePersonaId}
+        onNeedGems={() => setShopOpen(true)}
+        onPay={handlePay}
+      />
+
       <AddCharacterFlow
         mode={addCharMode}
         isDesktop={isDesktop}
@@ -1833,7 +2040,7 @@ export function App() {
         offersExisting={addCharTarget === 'create' || addCharTarget === 'edit-chat'}
         existing={joinable}
         room={MAX_CHAT_CHARACTERS - joining.length}
-        takesDrops={!isPicking}
+        takesDrops={!isPicking && !isPersonaOpen}
         onModeChange={setAddCharMode}
         onDropOpen={
           dropTarget
@@ -1985,6 +2192,12 @@ export function App() {
         nameOf={nameOf}
         removeCharacter={state.characters.find((c) => c.id === removeCharId) ?? null}
         removeCharacterChats={state.chats.filter((c) => !!removeCharId && c.characterIds.includes(removeCharId)).length}
+        removePersona={state.personas.find((p) => p.id === removePersonaId) ?? null}
+        removePersonaChats={
+          state.chats.filter((c) => !!removePersonaId && personaOf(state, c)?.id === removePersonaId).length
+        }
+        messageAsk={messageAsk && messageAsk.what !== 'report' ? messageAsk.what : null}
+        rewindCount={rewindCount}
         removePage={pages.find((p) => p.id === removePageId) ?? null}
         removePageTo={otherPage(pages, removePageId)?.name}
         settingsModal={settingsModal}
@@ -1999,6 +2212,10 @@ export function App() {
         onConfirmDuplicateChat={handleDuplicateChat}
         onCloseRemoveCharacter={() => setRemoveCharId(null)}
         onConfirmRemoveCharacter={handleConfirmRemoveCharacter}
+        onCloseRemovePersona={() => setRemovePersonaId(null)}
+        onConfirmRemovePersona={handleConfirmRemovePersona}
+        onCloseMessageAsk={() => setMessageAsk(null)}
+        onConfirmMessageAsk={handleConfirmMessageAsk}
         onCloseRemovePage={() => setRemovePageId(null)}
         onConfirmRemovePage={handleRemovePage}
         onCloseSettingsModal={() => setSettingsModal(null)}

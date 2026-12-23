@@ -6,6 +6,7 @@ import type {
   ChatThread,
   GemPack,
   MediaItem,
+  Persona,
   SilhouetteId,
   TabId,
 } from '../types';
@@ -22,9 +23,16 @@ import { splitByDay } from '../lib/chats';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPartHidden } from '../lib/own';
-import { characterMatches, chatMatches, mediaMatches } from '../lib/search';
+import { MAX_PERSONAS } from '../lib/personas';
+import { characterMatches, chatMatches, mediaMatches, nameMatches } from '../lib/search';
 import { isCustomizeKept } from '../lib/theme';
 import { formatWhen, useNow } from '../lib/time';
+
+const PANES = [
+  { id: 'chars', label: 'Characters' },
+  { id: 'personas', label: 'Personas' },
+  { id: 'media', label: 'Media' },
+] as const;
 
 interface TabsViewProps {
   activeTab: Exclude<TabId, 'home'>;
@@ -45,6 +53,15 @@ interface TabsViewProps {
   onEditCharacter: (characterId: string) => void;
   onTogglePinCharacter: (characterId: string) => void;
   onRemoveCharacter: (characterId: string) => void;
+  personas: Persona[];
+  defaultPersonaId?: string;
+  onNewPersona: () => void;
+  onEditPersona: (personaId: string) => void;
+  /** Makes them the one for all chats, or takes that back. */
+  onToggleDefaultPersona: (personaId: string) => void;
+  onRemovePersona: (personaId: string) => void;
+  /** The switch for having one for all chats. Turned on, it asks which. */
+  onSwitchDefault: () => void;
   onOpenLightbox: (item: MediaItem) => void;
   onToggleSetting: (key: 'notifications' | 'autoplayVideos') => void;
   onOpenSettingsModal: (which: 'account' | 'language' | 'privacy' | 'help' | 'signout') => void;
@@ -71,6 +88,13 @@ export function TabsView({
   onEditCharacter,
   onTogglePinCharacter,
   onRemoveCharacter,
+  personas,
+  defaultPersonaId,
+  onNewPersona,
+  onEditPersona,
+  onToggleDefaultPersona,
+  onRemovePersona,
+  onSwitchDefault,
   onOpenLightbox,
   onToggleSetting,
   onOpenSettingsModal,
@@ -78,11 +102,11 @@ export function TabsView({
   onOpenCustomize,
 }: TabsViewProps) {
   const [chatQuery, setChatQuery] = useState('');
-  /** Goes for both panes of Profile, so a name typed for one finds their media in the other. */
+  /** Goes for every pane of Profile, so a name typed for one finds their media in the other. */
   const [profileQuery, setProfileQuery] = useState('');
   const { theme } = useContext(LookContext);
   const isCustomizeHidden = isPartHidden(theme, 'customize') && !isCustomizeKept(theme);
-  const [profilePane, setProfilePane] = useState<'chars' | 'media'>('chars');
+  const [profilePane, setProfilePane] = useState<(typeof PANES)[number]['id']>('chars');
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -96,11 +120,16 @@ export function TabsView({
   // In the order of the menu, where the ones from today come first.
   const { today, earlier } = splitByDay(chats, now);
   const filteredChats = [...today, ...earlier].filter((c) => !q || chatMatches(c, everyone, q));
-  const canSearchPane = (profilePane === 'chars' ? characters : media).length > 1;
+  const canSearchPane = { chars: characters, personas, media }[profilePane].length > 1;
   const paneQ = canSearchPane ? profileQuery.trim().toLowerCase() : '';
   const filteredChars = paneQ ? characters.filter((c) => characterMatches(c, paneQ)) : characters;
   const filteredMedia = paneQ ? media.filter((m) => mediaMatches(m, everyone, paneQ)) : media;
-  const paneName = profilePane === 'chars' ? 'Characters' : 'Media';
+  const filteredPersonas = paneQ
+    ? personas.filter((p) => nameMatches(p.name, p.description ?? '', paneQ))
+    : personas;
+  const paneName = PANES.find((p) => p.id === profilePane)?.label ?? '';
+  const isPaneEmpty = { chars: filteredChars, personas: filteredPersonas, media: filteredMedia }[profilePane].length === 0;
+  const defaultPersona = personas.find((p) => p.id === defaultPersonaId);
 
   if (activeTab === 'chat') {
     return (
@@ -230,26 +259,20 @@ export function TabsView({
             </div>
           </div>
 
-          <div className={cn('seg', profilePane === 'media' && 'right')} role="tablist">
+          <div className="seg three" role="tablist" data-at={PANES.findIndex((p) => p.id === profilePane)}>
             <i className="seg-indicator" aria-hidden="true" />
-            <button
-              type="button"
-              role="tab"
-              aria-selected={profilePane === 'chars'}
-              className={cn('seg-btn', profilePane === 'chars' && 'on')}
-              onClick={() => setProfilePane('chars')}
-            >
-              Characters
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={profilePane === 'media'}
-              className={cn('seg-btn', profilePane === 'media' && 'on')}
-              onClick={() => setProfilePane('media')}
-            >
-              Media
-            </button>
+            {PANES.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={profilePane === id}
+                className={cn('seg-btn', profilePane === id && 'on')}
+                onClick={() => setProfilePane(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {canSearchPane && (
@@ -262,10 +285,10 @@ export function TabsView({
             />
           )}
 
-          {paneQ && (profilePane === 'chars' ? filteredChars : filteredMedia).length === 0 ? (
+          {paneQ && isPaneEmpty ? (
             <div className="empty-state" role="tabpanel" aria-label={paneName}>
               <p>
-                No {paneName.toLowerCase()} {profilePane === 'chars' ? 'match' : 'matches'} "{profileQuery.trim()}".
+                No {paneName.toLowerCase()} {profilePane === 'media' ? 'matches' : 'match'} "{profileQuery.trim()}".
               </p>
               <button type="button" className="empty-action" onClick={() => setProfileQuery('')}>
                 Clear search
@@ -317,6 +340,71 @@ export function TabsView({
                   </span>
                 </button>
               )}
+            </div>
+          ) : profilePane === 'personas' ? (
+            <div role="tabpanel" aria-label="Personas">
+              {!paneQ && (
+                <div className="ps-top">
+                  <div className="set-group">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!!defaultPersona}
+                      aria-describedby="ps-default-hint"
+                      className="set-row"
+                      data-own="default-persona"
+                      onClick={onSwitchDefault}
+                    >
+                      <Icon name="user" part="setting-rows" own="default-persona" />
+                      <span>
+                        <Says part="setting-rows" own="default-persona">
+                          Default for all chats
+                        </Says>
+                      </span>
+                      <span className={cn('tg', !!defaultPersona && 'on')} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <p className="cf-hint" id="ps-default-hint">
+                    {defaultPersona
+                      ? `You play as ${defaultPersona.name}. Each new chat asks, and you can pick someone else there.`
+                      : 'Turn it on to pick who you play as.'}{' '}
+                    {personas.length > 0 && `You have ${personas.length} of ${MAX_PERSONAS} personas.`}
+                  </p>
+                </div>
+              )}
+              <div className="pf-pane">
+                {filteredPersonas.map((p) => (
+                  <div key={p.id} className={cn('pf-cell', p.id === defaultPersonaId && 'pinned')} data-own={p.id}>
+                    <button
+                      type="button"
+                      className="tile-open"
+                      aria-label={`Edit ${p.name}`}
+                      onClick={() => onEditPersona(p.id)}
+                    >
+                      <Portrait photo={p.photo} videoId={p.videoId} alt={p.name} />
+                      <span className="nm">{p.name}</span>
+                    </button>
+                    <CornerActions
+                      label={p.name}
+                      what="persona"
+                      isPinned={p.id === defaultPersonaId}
+                      onEdit={() => onEditPersona(p.id)}
+                      onTogglePin={() => onToggleDefaultPersona(p.id)}
+                      onRemove={() => onRemovePersona(p.id)}
+                    />
+                  </div>
+                ))}
+                {!paneQ && personas.length < MAX_PERSONAS && (
+                  <button type="button" className="pf-cell new addf sm" aria-label="New persona" onClick={onNewPersona}>
+                    <span className="sil">
+                      <SilhouetteSvg id={silhouette} />
+                    </span>
+                    <span className="pen">
+                      <Icon name="square-pen" />
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
           ) : media.length === 0 ? (
             <div className="empty-state" role="tabpanel" aria-label="Media">

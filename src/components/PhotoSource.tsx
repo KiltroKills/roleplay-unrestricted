@@ -16,8 +16,8 @@ export type PhotoStep = 'closed' | 'source' | 'generate';
 
 interface PhotoSourceProps<Video> {
   step: PhotoStep;
-  /** Tells the sheets for a character and a background apart. */
-  name: 'character' | 'background';
+  /** Tells the sheets of the forms it is for apart. */
+  name: 'character' | 'persona' | 'background';
   /** The sheet before Generate, which also offers a file. Without it there is only Generate: a background's dialog has the rest. */
   source?: {
     title: string;

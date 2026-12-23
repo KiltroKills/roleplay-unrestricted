@@ -186,7 +186,7 @@ export const PARTS: Part[] = [
 
   chat('chat-page', 'Chat background', '.chat-main', [box('Page')], { sizes: 'none', stays: true }),
   chat('chat-top', 'Top of the chat', '.chat-cast', [picture('Faces', '.ch-faces :is(img, canvas)', DIRECT), words('Name', '.ch-name', DIRECT), words('Tagline', '.ch-tag', { id: 'tagline', ...DIRECT })]),
-  chat('edit-chat', 'Edit Chat button', '.ch-act-btn:not(.ch-behavior)', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
+  chat('edit-chat', 'Edit Chat button', '.ch-act-btn:not(.ch-behavior, .ch-memories, .ch-reset)', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
     likes: [LIKES.buttons],
     isPressed: true,
     aligns: true,
@@ -196,11 +196,26 @@ export const PARTS: Part[] = [
     isPressed: true,
     aligns: true,
   }),
+  chat('edit-memories', 'Edit Memories button', '.ch-memories', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
+    likes: [LIKES.buttons],
+    isPressed: true,
+    aligns: true,
+  }),
+  chat('reset-chat', 'Reset Chat button', '.ch-reset', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
+    likes: [LIKES.buttons],
+    isPressed: true,
+    aligns: true,
+  }),
+  chat('playing-as', 'Playing as button', '.ch-you', [box('Button'), picture('Face', ':is(img, canvas)', DIRECT), words('Words', 'span:not(.av)')], { isPressed: true }),
   chat('their', 'Their messages', '.m:not(.me) .bubble', [box('Bubble'), words('Speech', 'span'), words('Actions', 'em', { id: 'actions', ...DIRECT })], { one: 'Message', likes: [LIKES.messages], sizes: 'text' }),
   chat('who', 'Names above messages', '.m .who', [words('Words')]),
   chat('face', 'Faces beside messages', '.m .av', [picture('Face')]),
   chat('your', 'Your messages', '.m.me .bubble', [box('Bubble'), words('Speech', 'span')], { one: 'Message', likes: [LIKES.messages], sizes: 'text' }),
   chat('say', 'Read aloud button', '.m-say', [icon('Icon', 'svg.i'), box('Button')], { isPressed: true }),
+  chat('refresh', 'Refresh button', '.m-redo', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
+  chat('more', 'Three dots beside a message', '.m-more', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
+  chat('pin-mark', 'Pin beside your name', '.m-pin', [icon('Icon', 'svg.i')]),
+  chat('message-menu', 'Menu of a message', '.msg-menu', [box('Box'), words('Words', 'span'), icon('Icons', 'svg.i')], { sizes: 'none' }),
   chat('voice-wait', 'Voice download line', '.m-wait', [words('Words')]),
   chat('dots', 'Typing dots', '.typing .bubble', [box('Bubble'), box('Dots', 'i', { id: 'dot' })], { sizes: 'text' }),
   chat('media', 'Photos in a chat', '.media', [box('Frame'), picture('Photo', '.blur, .sharp', { id: 'photo' }), words('Words', '.lock b', DIRECT), picture('Heart', '.lock svg.gem', { id: 'heart', ...DIRECT })], { sizes: 'none', isCovered: true }),
@@ -283,7 +298,7 @@ export const partById = (id: string): Part | undefined => BY_ID.get(id);
 /** Icons to choose from, by their names in Icons.tsx. */
 export const SWAP_ICONS = [
   'sliders', 'palette', 'wand', 'plus', 'house', 'msg', 'user', 'users', 'bag', 'gear', 'search', 'image',
-  'video', 'pencil', 'square-pen', 'pin', 'bell', 'globe', 'shield', 'help', 'play', 'check', 'menu', 'grip', 'smile',
+  'video', 'pencil', 'square-pen', 'pin', 'bell', 'globe', 'shield', 'help', 'play', 'check', 'menu', 'grip', 'smile', 'brain', 'dots', 'refresh',
 ];
 
 /* ---------- Finding them ---------- */

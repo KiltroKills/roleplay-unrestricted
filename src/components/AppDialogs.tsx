@@ -1,4 +1,5 @@
-import type { AuthProvider, Character, ChatThread, HomePage, MediaItem } from '../types';
+import { useId, useRef } from 'react';
+import type { AuthProvider, Character, ChatThread, HomePage, MediaItem, Persona } from '../types';
 import { Icon } from './Icons';
 import { LANGUAGES } from '../data/seed';
 import { AUTH_PROVIDER_NAMES } from '../lib/format';
@@ -13,6 +14,12 @@ interface AppDialogsProps {
   removeCharacter: Character | null;
   /** How many chats they are in. */
   removeCharacterChats: number;
+  removePersona: Persona | null;
+  /** How many chats the visitor plays as them in. */
+  removePersonaChats: number;
+  /** What is asked about a message, and how many come after it. */
+  messageAsk: 'remove' | 'rewind' | null;
+  rewindCount: number;
   removePage: HomePage | null;
   /** The page its characters go to. Missing when it is the last one. */
   removePageTo?: string;
@@ -28,6 +35,10 @@ interface AppDialogsProps {
   onConfirmDuplicateChat: (chatId: string) => void;
   onCloseRemoveCharacter: () => void;
   onConfirmRemoveCharacter: (characterId: string) => void;
+  onCloseRemovePersona: () => void;
+  onConfirmRemovePersona: (personaId: string) => void;
+  onCloseMessageAsk: () => void;
+  onConfirmMessageAsk: () => void;
   onCloseRemovePage: () => void;
   onConfirmRemovePage: (pageId: string) => void;
   onCloseSettingsModal: () => void;
@@ -35,6 +46,52 @@ interface AppDialogsProps {
   onResetDemoData: () => void;
   onSignOut: () => void;
   onCloseLightbox: () => void;
+}
+
+interface AlertProps {
+  open: boolean;
+  title: string;
+  text: string;
+  /** What the button that goes through with it says. */
+  confirm: string;
+  slot: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}
+
+/** Asks before something is gone for good. */
+function Alert({ open, title, text, confirm, slot, onClose, onConfirm }: AlertProps) {
+  const id = useId();
+  // It keeps its words while it fades out, when what it was about is gone already.
+  const shown = useRef({ title, text });
+  if (open) shown.current = { title, text };
+  return (
+    <>
+      <div className={cn('scrim', open && 'on')} style={{ zIndex: 50 }} aria-hidden="true" onClick={onClose} />
+      <div
+        className={cn('alert-dialog', open && 'on')}
+        style={{ zIndex: 51 }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-text`}
+        aria-hidden={!open}
+        inert={!open}
+        data-slot={slot}
+      >
+        <h3 id={`${id}-title`}>{shown.current.title}</h3>
+        <p id={`${id}-text`}>{shown.current.text}</p>
+        <div className="al-btns">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="red" onClick={onConfirm}>
+            {confirm}
+          </button>
+        </div>
+      </div>
+    </>
+  );
 }
 
 /** The questions, settings and pictures that open on top of everything else. */
@@ -45,6 +102,10 @@ export function AppDialogs({
   nameOf,
   removeCharacter,
   removeCharacterChats,
+  removePersona,
+  removePersonaChats,
+  messageAsk,
+  rewindCount,
   removePage,
   removePageTo,
   settingsModal,
@@ -59,6 +120,10 @@ export function AppDialogs({
   onConfirmDuplicateChat,
   onCloseRemoveCharacter,
   onConfirmRemoveCharacter,
+  onCloseRemovePersona,
+  onConfirmRemovePersona,
+  onCloseMessageAsk,
+  onConfirmMessageAsk,
   onCloseRemovePage,
   onConfirmRemovePage,
   onCloseSettingsModal,
@@ -144,6 +209,42 @@ export function AppDialogs({
         </div>
       </div>
 
+      <Alert
+        open={!!removePersona}
+        title={`Remove ${removePersona?.name}?`}
+        text={`${
+          removePersonaChats > 0
+            ? `You no longer play as them in ${removePersonaChats === 1 ? 'your chat' : `${removePersonaChats} chats`}. `
+            : ''
+        }This can't be undone.`}
+        confirm="Remove"
+        slot="remove-persona-alert"
+        onClose={onCloseRemovePersona}
+        onConfirm={() => removePersona && onConfirmRemovePersona(removePersona.id)}
+      />
+
+      <Alert
+        open={messageAsk === 'remove'}
+        title="Remove this message?"
+        text="What was remembered from it goes too. This can't be undone."
+        confirm="Remove"
+        slot="remove-message-alert"
+        onClose={onCloseMessageAsk}
+        onConfirm={onConfirmMessageAsk}
+      />
+
+      <Alert
+        open={messageAsk === 'rewind'}
+        title="Rewind to here?"
+        text={`${
+          rewindCount === 1 ? 'The message after this one is' : `The ${rewindCount} messages after this one are`
+        } removed. This can't be undone.`}
+        confirm="Rewind"
+        slot="rewind-alert"
+        onClose={onCloseMessageAsk}
+        onConfirm={onConfirmMessageAsk}
+      />
+
       {/* Remove Page Confirmation Alert */}
       <div
         className={cn('scrim', !!removePage && 'on')}
@@ -182,7 +283,7 @@ export function AppDialogs({
         </div>
       </div>
 
-      {/* Restart Chat Confirmation Alert */}
+      {/* Reset Chat Confirmation Alert */}
       <div
         className={cn('scrim', !!restartChat && 'on')}
         style={{ zIndex: 50 }}
@@ -200,9 +301,12 @@ export function AppDialogs({
         data-slot="restart-chat-alert"
       >
         <h3 id="rs-chat-alert-title">
-          {restartChat ? `Restart ${nameOf(restartChat)}?` : 'Restart chat?'}
+          {restartChat ? `Reset ${nameOf(restartChat)}?` : 'Reset chat?'}
         </h3>
-        <p>This will clear the conversation and start over from the opening message.</p>
+        <p>
+          Its messages and what was remembered from them are cleared, and it starts over from the opening message. This
+          can&apos;t be undone.
+        </p>
         <div className="al-btns">
           <button type="button" onClick={onCloseRestartChat}>
             Cancel
@@ -212,7 +316,7 @@ export function AppDialogs({
             className="strong"
             onClick={() => restartChat && onConfirmRestartChat(restartChat.id)}
           >
-            Restart
+            Reset
           </button>
         </div>
       </div>

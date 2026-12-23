@@ -45,7 +45,7 @@ export const START_SIZE = {
   faceSize: 28,
 } satisfies Partial<Record<SizeKey, number>>;
 
-const CHAT_BITS: ChatBit[] = ['faces', 'edit', 'behavior'];
+const CHAT_BITS: ChatBit[] = ['faces', 'edit', 'behavior', 'memories', 'reset'];
 
 export const DEFAULT_MENU_ORDER: HideableMenuItem[] = ['home', 'chat', 'profile', 'shop', 'settings', 'search'];
 /** What stands above and below those. */
@@ -232,7 +232,7 @@ export function areaProps(theme: Theme, moves: boolean) {
   return {
     style: { ...themeStyle(theme, moves), ...(isCovered(theme) && onPicture(theme)) },
     // The background all chats have, in place of the app's.
-    'data-chat-page': chatPage?.fill && chatPage.fill !== 'none' ? 'cover' : chatPage?.color ? 'plain' : undefined,
+    'data-chat-page': chatPage?.fill && chatPage.fill !== 'none' && isCovered(theme) ? 'cover' : chatPage?.color ? 'plain' : undefined,
     'data-wallpaper': isCovered(theme) ? 'set' : undefined,
   };
 }

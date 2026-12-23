@@ -1,4 +1,4 @@
-import type { AppState, Character, ChatThread, GemPack, HomePage, SilhouetteId } from '../types';
+import type { AppState, Character, ChatMessage, ChatThread, GemPack, HomePage, SilhouetteId } from '../types';
 import { formatPreview } from '../lib/format';
 
 export const COST = { create: 25, photo: 37, video: 150, style: 25, generate: 25, behavior: 5 } as const;
@@ -19,6 +19,14 @@ export const CHARACTER_LIMITS = {
   tag: 20,
   tags: 5,
 } as const;
+
+/** Why a message can be reported. */
+export const REPORT_REASONS = [
+  'Harmful or unsafe',
+  'Not how they should act',
+  'Repeats itself',
+  'Something else',
+] as const;
 
 /** Offered while searching for a tag. Any other word can be added too. */
 export const CHARACTER_TAGS = [
@@ -46,6 +54,7 @@ export function createInitialState(): AppState {
     gems: 84,
     characters: [],
     previousUploads: [],
+    personas: [],
     tiles: [],
     pages: [FIRST_PAGE],
     chats: [],
@@ -65,7 +74,7 @@ export function getRestartMessagesForChat(
     .map((id) => charactersById[id])
     .filter((c): c is Character => !!c);
   if (chars.length === 0) {
-    return { messages: [], preview: 'Chat restarted.' };
+    return { messages: [], preview: 'Chat reset.' };
   }
   const stamp = Date.now();
   if (chat.greetings) {
@@ -76,7 +85,7 @@ export function getRestartMessagesForChat(
     const opener = { id: `${chat.id}-r${stamp}-0`, role: 'character' as const, characterId: chars[0].id, text: greeting };
     return {
       messages: greeting ? [opener] : [],
-      preview: greeting ? formatPreview(chars[0].name, greeting) : 'Chat restarted.',
+      preview: greeting ? formatPreview(chars[0].name, greeting) : 'Chat reset.',
     };
   }
   const openers = chars.slice(0, 2).map((ch, idx) => {
@@ -127,25 +136,83 @@ export function openingLines(char: Character, scene: string, isSecondInGroup: bo
   return char.aiGreeting ? lines : lines.slice(0, 1);
 }
 
-export function generateReply(char: Character, userMessage: string, turnIndex: number, isGroup: boolean): { text: string; mediaKind?: 'photo' | 'video' } {
+/** Everything a character can answer a message with, in the order replies go through them. */
+function repliesOf({ name }: Character, userMessage: string, isGroup: boolean): { lines: string[]; mediaKind?: 'photo' | 'video' } {
   const lower = userMessage.toLowerCase();
   if (/\b(video|clip|reel|film|record)\b/.test(lower)) {
-    return { text: '"One take only." *' + char.name + ' lifts their chin with a quick grin.* "Say good morning back."', mediaKind: 'video' };
+    return {
+      lines: [
+        '"One take only." *' + name + ' lifts their chin with a quick grin.* "Say good morning back."',
+        '"Are you recording? You\'re recording." *' + name + ' laughs and turns to face you anyway.*',
+        '*' + name + ' smooths their hair with one hand.*\n\n"Fine. But you\'re showing nobody."',
+      ],
+      mediaKind: 'video',
+    };
   }
   if (/\b(photo|pic|picture|selfie|snap|shot|image)\b/.test(lower)) {
-    return { text: '"Hold still." *' + char.name + ' tilts toward the warm light.* "The light\'s perfect right now."', mediaKind: 'photo' };
+    return {
+      lines: [
+        '"Hold still." *' + name + ' tilts toward the warm light.* "The light\'s perfect right now."',
+        '*' + name + ' looks straight at you, not at the lens.*\n\n"There. That one\'s yours."',
+        '"Just one?" *' + name + ' leans back, plainly enjoying this.* "You\'ll be asking for another."',
+      ],
+      mediaKind: 'photo',
+    };
   }
-  const soloReplies = [
-    '*' + char.name + ' sets their glass down and studies you for a quiet second.*\n\n"You always know the exact question to ask. Sit down and I\'ll tell you the real version."',
-    '*' + char.name + ' laughs softly under their breath, looking back toward the view.*\n\n"I thought you\'d forgotten about that. Apparently not."',
-    '*' + char.name + ' leans in just enough for their voice to drop.*\n\n"Careful what you wish for. Once we start talking about this, we\'re not leaving early."',
-    '*' + char.name + ' pauses, tracing the rim of the cup.*\n\n"Honestly? I was hoping you\'d say that. Your turn next."',
-  ];
-  const groupReplies = [
-    '*' + char.name + ' glances across the table before answering.*\n\n"Ask them." *A small sip.* "They\'re the one who started all of this."',
-    '*' + char.name + ' raises an eyebrow, clearly enjoying the tension.*\n\n"If we\'re telling the whole story tonight, don\'t leave out the best part."',
-    '*' + char.name + ' chuckles and leans against the railing.*\n\n"I\'m staying right here until both of you agree on what actually happened."',
-  ];
-  const pool = isGroup ? groupReplies : soloReplies;
-  return { text: pool[turnIndex % pool.length] };
+  return {
+    lines: isGroup
+      ? [
+          '*' + name + ' glances across the table before answering.*\n\n"Ask them." *A small sip.* "They\'re the one who started all of this."',
+          '*' + name + ' raises an eyebrow, clearly enjoying the tension.*\n\n"If we\'re telling the whole story tonight, don\'t leave out the best part."',
+          '*' + name + ' chuckles and leans against the railing.*\n\n"I\'m staying right here until both of you agree on what actually happened."',
+          '*' + name + ' looks from one face to the next.*\n\n"So nobody\'s going to say it? Fine. I will."',
+          '*' + name + ' holds up both hands.*\n\n"One at a time. I want to hear this properly."',
+          '*' + name + ' leans over to you and lowers their voice.*\n\n"Don\'t look now, but they\'re all waiting to see what you do."',
+          '*' + name + ' shakes their head, smiling at the floor.*\n\n"I leave you alone for five minutes, and this is what I come back to."',
+        ]
+      : [
+          '*' + name + ' sets their glass down and studies you for a quiet second.*\n\n"You always know the exact question to ask. Sit down and I\'ll tell you the real version."',
+          '*' + name + ' laughs softly under their breath, looking back toward the view.*\n\n"I thought you\'d forgotten about that. Apparently not."',
+          '*' + name + ' leans in just enough for their voice to drop.*\n\n"Careful what you wish for. Once we start talking about this, we\'re not leaving early."',
+          '*' + name + ' pauses, tracing the rim of the cup.*\n\n"Honestly? I was hoping you\'d say that. Your turn next."',
+          '*' + name + ' goes still for a moment, then nods slowly.*\n\n"All right. But you don\'t get to be surprised by the answer."',
+          '*' + name + ' tries to keep a straight face and fails.*\n\n"Say that again. Slower. I want to remember it right."',
+          '*' + name + ' looks away first, which almost never happens.*\n\n"You make that sound so simple. Maybe it is."',
+          '*' + name + ' takes a step closer, hands in their pockets.*\n\n"I had a whole answer ready. Then you looked at me like that."',
+          '*' + name + ' turns it over in their mind before speaking.*\n\n"There are two ways to answer that. Which one do you want: the polite one or the true one?"',
+        ],
+  };
+}
+
+/** The line at `start`, or the next one that is not in use yet. */
+function freshLine(lines: string[], start: number, used: (string | undefined)[]): string {
+  const inTurn = lines.map((_, i) => lines[(start + i) % lines.length]);
+  return inTurn.find((line) => !used.includes(line)) ?? inTurn[0];
+}
+
+export function generateReply(
+  char: Character,
+  userMessage: string,
+  turnIndex: number,
+  isGroup: boolean,
+  said: ChatMessage[],
+): { text: string; mediaKind?: 'photo' | 'video' } {
+  const { lines, mediaKind } = repliesOf(char, userMessage, isGroup);
+  // What was asked for by name keeps to its first line, as long as that is new.
+  const start = mediaKind ? 0 : turnIndex;
+  return { text: freshLine(lines, start, said.map((m) => m.text)), mediaKind };
+}
+
+/** Something else a character can say in place of one of their messages: another opening, or another reply to what was asked. */
+export function anotherLine(chat: ChatThread, message: ChatMessage, char: Character): string {
+  const at = chat.messages.findIndex((m) => m.id === message.id);
+  const asked = chat.messages.slice(0, at).filter((m) => m.role === 'user').at(-1);
+  const written = asked
+    ? repliesOf(char, asked.text ?? '', chat.characterIds.length > 1).lines
+    : openingLines({ ...char, greetings: undefined, aiGreeting: true }, chat.scene, at > 0);
+  // The greetings that were typed for this chat come round too, and so do the character's own.
+  const own = asked ? [] : [...((at === 0 && chat.greetings) || []), ...(char.greetings ?? [])];
+  const lines = [...new Set([...own, ...written])];
+  const others = chat.messages.filter((m) => m.id !== message.id).map((m) => m.text);
+  return freshLine(lines, lines.indexOf(message.text ?? '') + 1, [message.text, ...others]);
 }

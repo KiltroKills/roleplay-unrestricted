@@ -3,6 +3,7 @@ import { createInitialState } from '../data/seed';
 import { allCharacters, withoutLeftOvers } from './cast';
 import { settleChat, withBehavior, withGreetings, withTime } from './chats';
 import { formatTileLabel } from './format';
+import { withMemories } from './memories';
 import { withNamesApart } from './looks';
 import { cleanPages } from './pages';
 import { withPlaceLooks } from './places';
@@ -156,12 +157,12 @@ export function loadState(): AppState {
     const version = parsed.seedVersion ?? 1;
     const state = removeBuiltInCharacters(parsed);
     const chats = state.chats
-      .map((c) => withGreetings(withBehavior(withTime(c, state.characters))))
+      .map((c) => withMemories(withGreetings(withBehavior(withTime(c, state.characters)))))
       .map((c) => (version < PLACES_HAVE_LOOKS ? withPlaceLooks(c) : c));
     // Cleaned with the pages.
     const theme = version < NAMES_APART ? (withNamesApart(state.theme) as AppState['theme']) : state.theme;
     return cleanPages(
-      withoutLeftOvers({ ...state, chats, theme }),
+      withoutLeftOvers({ ...state, personas: state.personas ?? [], chats, theme }),
       { isHomeApart: version < HOME_IS_A_PAGE, isSpread: version >= HOME_IS_A_PAGE && version < PAGES_STAND_ALONE },
     );
   } catch {

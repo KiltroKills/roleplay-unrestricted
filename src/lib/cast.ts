@@ -33,7 +33,7 @@ export function keptTagline(chat: ChatThread, characters: Character[]): string |
 }
 
 /** What a character said first, unless the visitor did. */
-const openerOf = ({ messages: [first] }: ChatThread) => (first?.role === 'character' && !first.media ? first : undefined);
+export const openerOf = ({ messages: [first] }: ChatThread) => (first?.role === 'character' && !first.media ? first : undefined);
 
 /** What a chat opened with. In one without greetings, whoever comes first there was not greeting. */
 function greetingOf(chat: ChatThread): string {
@@ -62,7 +62,7 @@ function openingOf(chat: ChatThread, greetings: GreetingDraft[]): string {
 }
 
 /** A chat that opens with this instead, or with nothing. The rest of what was said stays. */
-function withOpening(chat: ChatThread, text: string, characters: Character[]): ChatThread {
+export function withOpening(chat: ChatThread, text: string, characters: Character[]): ChatThread {
   const opener = chat.greetings?.length === 0 ? undefined : openerOf(chat);
   if (text === greetingOf(chat).trim() && (opener || !text)) return chat;
   const characterId = opener?.characterId ?? characters[0]?.id;
@@ -110,7 +110,7 @@ const portraits = (characters: Character[]) => ({
   groupCount: characters.length > 1 ? characters.length : undefined,
 });
 
-const castOf = (ids: string[], known: Character[]) =>
+export const castOf = (ids: string[], known: Character[]) =>
   ids.flatMap((id) => known.find((c) => c.id === id) ?? []);
 
 /** Everyone there is, the removed ones that a chat still has too. */
@@ -185,8 +185,11 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
       pageId: edit.pageId,
     };
   };
+  // An emptied greeting takes the first message along, and what was picked for that one alone.
+  const gone = chat.messages.filter((m) => !editedChat.messages.some((left) => left.id === m.id));
   return {
     ...state,
+    ...forgetPicks(state, gone.map((m) => `one:${m.id}` as const)),
     chats: state.chats.map((c) => (c.id === chatId ? editedChat : c)),
     tiles: state.tiles.map((t) => (t.chatId === chatId ? editTile(t) : t)),
   };

@@ -1551,8 +1551,20 @@ svg.gem {
   pointer-events: none;
 }
 
-.seg.right .seg-indicator {
+.seg:is(.right, [data-at="1"]) .seg-indicator {
   transform: translateX(100%);
+}
+
+.seg.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seg.three .seg-indicator {
+  width: calc((100% - 6px) / 3);
+}
+
+.seg[data-at="2"] .seg-indicator {
+  transform: translateX(200%);
 }
 
 .seg-btn {
@@ -2284,9 +2296,64 @@ svg.gem {
 }
 
 /* On a picture these words have nothing behind them but the picture. */
-.area:is([data-wallpaper], [data-chat-page="cover"]) :is(.chat-cast, .m-top) {
+.area:is([data-wallpaper], [data-chat-page="cover"]) :is(.chat-cast, .m-top, .m-more, .m-redo) {
   --muted: var(--text);
   text-shadow: 0 0 10px var(--halo, var(--bg)), 0 1px 3px var(--halo, var(--bg));
+}
+
+.area:is([data-wallpaper], [data-chat-page="cover"]) :is(.m-more, .m-redo, .m-pin) svg.i {
+  filter: drop-shadow(0 0 3px var(--halo, var(--bg)));
+}
+
+.area[data-wallpaper] :is(.ch-you, .m-side .no-face, .chat-tools .mobile-menu-btn) {
+  --text: var(--card-text);
+  --muted: var(--card-muted);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Who the visitor plays as here, under the tagline. */
+.ch-you {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: var(--target);
+  margin-top: 10px;
+  padding: 0 10px 0 6px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--bg), var(--text) 8%);
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 500;
+  text-shadow: none;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.ch-you:hover {
+  background: color-mix(in srgb, var(--bg), var(--text) 13%);
+}
+
+.ch-you .av {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.ch-you > span:not(.av) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-you > svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
 }
 
 .ch-act-btn {
@@ -2334,7 +2401,7 @@ svg.gem {
   display: none;
 }
 
-@container tools (max-width: 520px) {
+@container tools (max-width: 704px) {
   .ch-act-btn .long {
     display: none;
   }
@@ -2344,8 +2411,19 @@ svg.gem {
   }
 }
 
+/* All four fit as words alone. */
+@container tools (max-width: 550px) and (min-width: 447px) {
+  .ch-act-btn {
+    padding: 0 11px;
+  }
+
+  .ch-act-btn svg.i {
+    display: none;
+  }
+}
+
 /* Only the icons fit, and a screen reader still reads the words. */
-@container tools (max-width: 334px) {
+@container tools (max-width: 446px) {
   .ch-act-btn {
     width: 40px;
     padding: 0;
@@ -2357,6 +2435,14 @@ svg.gem {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* The narrowest phones. */
+@container tools (max-width: 344px) {
+  .ch-act-btn {
+    width: 32px;
+    margin-left: -2px;
   }
 }
 
@@ -2392,6 +2478,7 @@ svg.gem {
 }
 
 .m .col {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2438,10 +2525,226 @@ svg.gem {
   justify-content: flex-end;
 }
 
+.m.me .col {
+  align-items: flex-end;
+}
+
 .m.me .bubble {
   background: var(--accent);
   color: var(--on-accent);
-  max-width: min(272px, 82%);
+}
+
+/* The visitor's face, with the menu of the message under it. */
+.m-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.m-side .av {
+  display: block;
+}
+
+.m-side .no-face {
+  display: grid;
+  background: color-mix(in srgb, var(--bg), var(--text) 8%);
+}
+
+.m-you {
+  min-width: 28px;
+  transition: opacity 120ms var(--ease-standard);
+}
+
+.m-you:hover {
+  opacity: 0.8;
+}
+
+.m-pin {
+  display: flex;
+  margin-right: 4px;
+  color: var(--text);
+}
+
+.m-pin svg.i {
+  width: 13px;
+  height: 13px;
+}
+
+/* Three dots, at the end of a character's name line, or under the visitor's face. */
+.m-more,
+.m-redo {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: color 120ms var(--ease-standard);
+}
+
+:is(.m-more, .m-redo):hover,
+.m-more[aria-expanded="true"] {
+  color: var(--text);
+}
+
+.m .col > .m-more {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.m:not(.me) .m-top {
+  padding-right: 36px;
+}
+
+.m-more svg.i {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+
+/* Another reply, under the bubble. */
+.m-redo {
+  margin: 2px 0 -2px 2px;
+}
+
+.m-redo svg.i {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+
+.m-redo:disabled {
+  visibility: hidden;
+}
+
+/* Room for a finger. */
+:is(.m-more, .m-redo, .m-you)::after {
+  content: "";
+  position: absolute;
+  inset: calc((28px - var(--target)) / 2);
+}
+
+.m-you {
+  position: relative;
+}
+
+.msg-menu {
+  position: absolute;
+  z-index: 26;
+  width: min(256px, calc(100% - 16px));
+  padding: 6px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+}
+
+.msg-menu-row {
+  width: 100%;
+  min-height: max(40px, var(--target));
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.msg-menu-row:hover:not(:disabled),
+.msg-menu-row:focus-visible {
+  background: var(--fill);
+}
+
+.msg-menu-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.msg-menu-row:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.msg-menu-row svg.i {
+  width: 18px;
+  height: 18px;
+}
+
+/* A message while its text is changed. */
+.m.editing .col {
+  flex: 1;
+  max-width: 100%;
+  align-items: stretch;
+}
+
+.m.me.editing .m-top {
+  justify-content: flex-end;
+}
+
+.m-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  white-space: normal;
+}
+
+.m-edit label:not(.sr-only) {
+  font-size: calc(13px * var(--text-scale));
+  opacity: 0.72;
+}
+
+.m-edit textarea {
+  field-sizing: content;
+  width: 100%;
+  min-height: 52px;
+  max-height: 40dvh;
+  padding: 8px 10px;
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  font-size: calc(16px * var(--text-scale));
+  line-height: calc(23px * var(--text-scale));
+  resize: none;
+}
+
+.m-edit textarea:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.m-edit-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.m-edit-foot button {
+  min-height: var(--target);
+  padding: 0 14px;
+  font-size: calc(15px * var(--text-scale));
+}
+
+.m-edit-foot button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.m-edit-foot button:focus-visible {
+  outline-color: currentColor;
+}
+
+.m-edit-foot .strong {
+  font-weight: 700;
+}
+
+.m-edit-foot button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* Taller than the line of the name, so a finger still finds it. */
@@ -3453,6 +3756,14 @@ svg.gem {
   cursor: default;
 }
 
+.src-row.low {
+  min-height: 52px;
+}
+
+.src-cancel.red {
+  color: var(--danger);
+}
+
 .src-row:disabled:hover {
   background: none;
 }
@@ -3645,6 +3956,215 @@ svg.gem {
   }
 }
 
+/* Who the visitor plays as: a tile each, with a pencil over the picture */
+
+.ps-scroll {
+  flex: 1;
+}
+
+.ps-tile {
+  position: relative;
+}
+
+.ps-tile .pick-tile {
+  width: 100%;
+  display: block;
+}
+
+.ps-pen {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.ps-pen::after {
+  content: "";
+  position: absolute;
+  inset: calc((26px - var(--target)) / 2);
+}
+
+.ps-pen svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.ps-self {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.ps-self svg.i {
+  width: 38%;
+  height: 38%;
+  margin-bottom: 12%;
+}
+
+.ps-new > svg:not(.i) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  opacity: 0.2;
+}
+
+.ps-new > svg.i {
+  position: absolute;
+  inset: 0;
+  width: 34px;
+  height: 34px;
+  margin: auto;
+  stroke-width: 2.2;
+}
+
+/* The default for all chats, above the visitor's personas in Profile. */
+.ps-top {
+  margin: 0 auto 16px;
+}
+
+.ps-top .set-group {
+  margin-bottom: 0;
+}
+
+/* Edit memories */
+
+.mem-add {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 4px 16px 12px;
+}
+
+.mem-add .field-textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.mem-add-btn {
+  flex: none;
+  width: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--fill);
+  border-radius: var(--r-card);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 600;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.mem-add-btn:hover:not(:disabled) {
+  background: var(--fill-hover);
+}
+
+.mem-add-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.mem-add-btn svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.mem-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0 16px;
+}
+
+.mem-none {
+  padding: 20px 12px 24px;
+  color: var(--muted);
+  font-size: calc(15px * var(--text-scale));
+  line-height: calc(22px * var(--text-scale));
+  text-align: center;
+  text-wrap: balance;
+}
+
+.mem-row {
+  display: flex;
+  align-items: flex-start;
+  border-top: 1px solid var(--line);
+}
+
+.mem-text {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0 8px;
+}
+
+.mem-text textarea {
+  field-sizing: content;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  max-height: 200px;
+  padding: 7px 8px;
+  margin-left: -8px;
+  background: none;
+  border-radius: var(--r-card);
+  color: var(--text);
+  font-size: calc(16px * var(--text-scale));
+  line-height: calc(22px * var(--text-scale));
+  resize: none;
+}
+
+.mem-text textarea:is(:hover, :focus) {
+  background: var(--fill);
+}
+
+.mem-text textarea:focus-visible {
+  outline-offset: -2px;
+}
+
+.mem-from {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(18px * var(--text-scale));
+}
+
+.mem-from svg.i {
+  width: 13px;
+  height: 13px;
+}
+
+.mem-remove {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  margin: 4px -8px 0 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: color 120ms var(--ease-standard);
+}
+
+.mem-remove:hover {
+  color: var(--danger);
+}
+
+.mem-remove svg.i {
+  width: 18px;
+  height: 18px;
+}
+
 /* New character: the form, and the voice list one step to its right */
 
 .picker-viewport {
@@ -3663,6 +4183,11 @@ svg.gem {
 
 .picker-track.step2 {
   transform: translateX(-50%);
+}
+
+/* Only its second panel is asked for, so it does not slide in. */
+.picker-track.still {
+  transition: none;
 }
 
 .picker-panel {
@@ -6500,6 +7025,11 @@ svg.gem {
     font-size: calc(15px * var(--text-scale));
   }
 
+  .ps-top {
+    max-width: 520px;
+    margin-bottom: 24px;
+  }
+
   /* As wide as the tabs above it. */
   [data-slot="tab-profile"] .dr-search {
     max-width: 520px;
@@ -6640,9 +7170,23 @@ svg.gem {
     padding: 24px 28px 24px;
   }
 
-  .m .col,
-  .m.me .bubble {
+  .m .col {
     max-width: min(640px, 76%);
+  }
+
+  /* There is room for the dots beside the bubble. */
+  .m:not(.me) {
+    padding-right: 34px;
+  }
+
+  .m:not(.me) .m-top {
+    padding-right: 0;
+  }
+
+  .m .col > .m-more {
+    top: 40px;
+    right: auto;
+    left: calc(100% + 6px);
   }
 
   .m.intro .col {
@@ -6766,14 +7310,14 @@ svg.gem {
   }
 }
 
-/* Wide enough for the faces to stand beside the buttons, in the room those leave: 419px on each side. */
-@container chat (min-width: 1120px) {
+/* Wide enough for the faces to stand beside the buttons, in the room those leave: 691px on each side. */
+@container chat (min-width: 1660px) {
   .chat-cast {
     padding-top: 8px;
   }
 
   .chat-cast > * {
-    max-width: min(440px, 100cqi - 838px);
+    max-width: min(440px, 100cqi - 1382px);
   }
 }
 

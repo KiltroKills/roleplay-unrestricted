@@ -11,7 +11,7 @@ export interface GreetingDraft {
 }
 
 /** Said under several greetings of a chat. */
-export const CHAT_GREETINGS_HINT = 'The first one opens the chat. Each restart moves on to the next.';
+export const CHAT_GREETINGS_HINT = 'The first one opens the chat. Each reset moves on to the next.';
 
 export const newGreeting = (text = ''): GreetingDraft => ({ id: nextId(), text });
 

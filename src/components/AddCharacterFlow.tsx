@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
+import { ArtSource, useArt } from './ArtSource';
 import {
   CharacterForm,
   draftOf,
@@ -8,11 +9,9 @@ import {
   type CharacterDraft,
 } from './CharacterForm';
 import { Icon, SilhouetteSvg } from './Icons';
-import { PhotoSource } from './PhotoSource';
 import { Portrait } from './Portrait';
 import { SearchField } from './SearchField';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
-import { makeArt, readArt, type Art, type ReadArt } from '../lib/art';
 import { cn } from '../lib/cn';
 import { focusWhenShown } from '../lib/dialog';
 import { pickMedia, useFileDrop } from '../lib/fileDrop';
@@ -26,9 +25,6 @@ import { characterMatches } from '../lib/search';
  * of the form to give it a photo or a video.
  */
 export type AddCharacterMode = 'closed' | 'choose' | 'existing' | 'form' | 'source' | 'generate';
-
-const NOT_KEPT =
-  'This browser has no room to keep the video. Once you close the page, only a photo from it is left.';
 
 interface AddCharacterFlowProps {
   mode: AddCharacterMode;
@@ -73,11 +69,8 @@ export function AddCharacterFlow({
   onSaveCharacter,
   onPickExisting,
 }: AddCharacterFlowProps) {
-  const [art, setArt] = useState<Art | null>(null);
-  const [isReading, setIsReading] = useState(false);
-  /** What is wrong with a photo or video, and the sheet that says so. */
-  const [problem, setProblem] = useState<{ at: AddCharacterMode; text: string } | null>(null);
-  const [generates, setGenerates] = useState<'image' | 'video'>('image');
+  const form = useArt(mode, onModeChange);
+  const { art, isReading } = form;
   const [draft, setDraft] = useState<CharacterDraft>(emptyDraft);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [query, setQuery] = useState('');
@@ -89,17 +82,10 @@ export function AddCharacterFlow({
   const formRef = useRef<HTMLElement>(null);
   /** What opened the flow, to give the focus back to. */
   const openerRef = useRef<HTMLElement | null>(null);
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
-  /** Goes up with each photo or video and when the flow closes, so a slow file cannot land after either. */
-  const reading = useRef(0);
 
   useEffect(() => {
     if (mode !== 'closed') return;
-    reading.current += 1;
-    setIsReading(false);
-    setArt(null);
-    setProblem(null);
+    form.start(null);
     setDraft(emptyDraft());
     setPickedIds([]);
   }, [mode]);
@@ -118,7 +104,7 @@ export function AddCharacterFlow({
     if (from === 'closed') {
       openerRef.current = document.activeElement as HTMLElement | null;
       if (editing) {
-        setArt({ photo: editing.photo, videoId: editing.videoId });
+        form.start({ photo: editing.photo, videoId: editing.videoId });
         setDraft(draftOf(editing));
       }
     }
@@ -134,35 +120,13 @@ export function AddCharacterFlow({
 
   const close = () => onModeChange('closed');
 
-  const wear = ({ art, isKept }: ReadArt) => {
-    reading.current += 1;
-    setIsReading(false);
-    setArt(art);
-    setProblem(isKept ? null : { at: 'form', text: NOT_KEPT });
-  };
-
-  const takeFile = async (file: File) => {
-    const run = ++reading.current;
-    setProblem(null);
-    setIsReading(true);
-    const read = await readArt(file);
-    if (run !== reading.current) return;
-    if ('problem' in read) {
-      setIsReading(false);
-      setProblem({ at: modeRef.current, text: read.problem });
-      return;
-    }
-    wear(read);
-    if (modeRef.current === 'source') onModeChange('form');
-  };
-
   // A photo or video can be dropped on any step before Generate, which takes reference photos.
   // While closed, what lands on the backgrounds of the New chat sheet is theirs.
   useFileDrop(takesDrops && (mode === 'closed' ? !!onDropOpen : mode !== 'generate'), (files, at) => {
     if (mode === 'closed' && at?.closest('.place-row')) return;
     if (mode === 'closed') onDropOpen?.();
     else if (mode === 'choose' || mode === 'existing') onModeChange('form');
-    void takeFile(pickMedia(files));
+    void form.takeFile(pickMedia(files));
   });
 
   const handleAddCharacter = () => {
@@ -171,7 +135,7 @@ export function AddCharacterFlow({
     // With no photo the character keeps the silhouette the form shows.
     const photo = art?.photo ?? drawPortrait(silhouette);
     if (!photo) {
-      setProblem({ at: 'form', text: 'Add a photo first.' });
+      form.say('Add a photo first.');
       return;
     }
     const greetings = textsOf(draft.greetings);
@@ -390,11 +354,11 @@ export function AddCharacterFlow({
           isReading={isReading}
           silhouette={silhouette}
           draft={draft}
-          photoError={mode === 'form' && problem?.at === 'form' ? problem.text : ''}
+          photoError={mode === 'form' ? form.problemAt('form') : ''}
           onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
           onBack={() => onModeChange(offersExisting ? 'choose' : 'closed')}
           onChangePhoto={() => {
-            setProblem(null);
+            form.clearProblem();
             onModeChange('source');
           }}
           onSubmit={handleAddCharacter}
@@ -402,49 +366,19 @@ export function AddCharacterFlow({
       </section>
 
       {/* Where its photo or video comes from. Starts afresh for each new character. */}
-      <PhotoSource
+      <ArtSource
         key={mode === 'closed' ? 'photo-closed' : 'photo-open'}
-        step={mode === 'source' || mode === 'generate' ? mode : 'closed'}
         name="character"
-        source={{
-          title: 'Add a character',
-          isDesktop,
-          isReading,
-          problem: problem?.at === 'source' ? problem.text : '',
-          onFile: takeFile,
-          onGenerate: (kind) => {
-            setGenerates(kind);
-            onModeChange('generate');
-          },
-        }}
+        title="Add a character"
+        step={mode === 'source' || mode === 'generate' ? mode : 'closed'}
+        form={form}
+        silhouette={silhouette}
+        isDesktop={isDesktop}
         gems={gems}
         describeLabel="Describe them"
-        placeholder="Woman in her late 20s, short black bob, leather jacket, rooftop bar at night"
-        slotArt={<SilhouetteSvg id={silhouette} />}
-        draw={() => drawPortrait(silhouette)}
-        onStepChange={(step) => onModeChange(step === 'closed' ? 'form' : step)}
+        onStep={onModeChange}
         onNeedGems={onNeedGems}
         onPay={onPay}
-        onPhoto={(photo) => {
-          wear({ art: { photo }, isKept: true });
-          onModeChange('form');
-        }}
-        video={
-          generates === 'video'
-            ? {
-                make: async (reference, _description, signal) => {
-                  // Without a reference it films the photo the form has.
-                  const src = art?.photo ?? drawPortrait(silhouette);
-                  if (!reference && !src) throw new Error('nothing to film');
-                  return makeArt(reference ?? (src ? { src } : undefined), [], signal);
-                },
-                onVideo: (made) => {
-                  wear(made);
-                  onModeChange('form');
-                },
-              }
-            : undefined
-        }
       />
     </>
   );

@@ -200,12 +200,18 @@ function menuRules(theme: Theme): string {
   );
 }
 
-const CHAT_BIT_WHERE: Record<ChatBit, string> = { faces: '.m .av', edit: '.ch-act-btn:not(.ch-behavior)', behavior: '.ch-behavior' };
+const CHAT_BIT_WHERE: Record<ChatBit, string> = {
+  faces: '.m .av',
+  edit: '.ch-act-btn:not(.ch-behavior, .ch-memories, .ch-reset)',
+  behavior: '.ch-behavior',
+  memories: '.ch-memories',
+  reset: '.ch-reset',
+};
 
 function chatSizes({ messageSize, messageWidth, messageGap, faceSize, faceShape, hiddenChat }: Theme): string {
   let css = '';
   if (messageSize !== undefined) css += rule('.bubble', { 'font-size': `${messageSize}px`, 'line-height': '1.48' });
-  if (messageWidth !== undefined) css += rule('.m .col, .m.me .bubble', { 'max-width': `${messageWidth}%` });
+  if (messageWidth !== undefined) css += rule('.m .col', { 'max-width': `${messageWidth}%` });
   if (messageGap !== undefined) css += rule('.m + .m', { 'margin-top': `${messageGap}px` });
   if (faceSize !== undefined) css += rule('.m .av', { width: `${faceSize}px`, height: `${faceSize}px` });
   if (faceShape) css += rule('.m .av', { 'border-radius': faceShape === 'soft' ? '25%' : '0' });
