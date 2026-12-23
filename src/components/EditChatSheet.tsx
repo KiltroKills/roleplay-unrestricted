@@ -226,7 +226,7 @@ export function EditChatSheet({
             disabled={!canSave}
             onClick={submit}
           >
-            Save
+            <span>Save</span>
           </button>
         </div>
 

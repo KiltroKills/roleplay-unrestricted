@@ -50,6 +50,7 @@ export function GridTile({
       className={cn('tile', tile.pinned && 'pinned', isHeld && 'held', isOverTab && 'over-tab', isGap && 'gap')}
       style={style}
       data-tile={tile.id}
+      data-own={tile.id}
       data-cell={cell}
     >
       <button

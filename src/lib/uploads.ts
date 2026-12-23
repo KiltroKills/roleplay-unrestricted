@@ -259,6 +259,27 @@ export async function addUpload(file: File): Promise<{ upload: Upload; isKept: b
     : keep('image', { still: await (await fetch(await readPhoto(file, BACKGROUND_SIDE))).blob() });
 }
 
+/** Adds a file that was chosen as an image or as a video. What went wrong comes back as words to show. */
+export async function takeUpload(file: File, kind: Upload['kind']): Promise<{ upload?: Upload; problem?: string }> {
+  if (!file.type.startsWith(`${kind}/`)) {
+    return { problem: kind === 'image' ? 'That is not an image. Try a JPG or PNG.' : 'That is not a video. Try an MP4.' };
+  }
+  if (kind === 'video' && file.size > MAX_VIDEO_MB * 1024 * 1024) {
+    return { problem: `That video is over ${MAX_VIDEO_MB} MB. Try a shorter one.` };
+  }
+  try {
+    const { upload, isKept } = await addUpload(file);
+    return { upload, problem: isKept ? undefined : 'This browser has no room to keep it. It lasts until you close the page.' };
+  } catch {
+    return {
+      problem:
+        kind === 'image'
+          ? 'That image could not be opened. Try a JPG or PNG.'
+          : 'That video could not be opened. Try an MP4.',
+    };
+  }
+}
+
 /** Adds a video that was made here. */
 export const addClip = (clip: Clip) => keep('video', clip);
 

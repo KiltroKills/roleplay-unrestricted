@@ -150,6 +150,60 @@ export interface Look {
 }
 
 /**
+ * How one part of the app looks by itself, picked under Pick on page: a button's
+ * box, its words, its icon or a photo. Each takes some of these: see lib/own.ts.
+ */
+export interface OwnLook {
+  /** Words written in place of the app's. */
+  says?: string;
+  /** Another icon, by its name in Icons.tsx. */
+  icon?: string;
+  fill?: Fill | 'none';
+  color?: string;
+  /** How far one sees through it, in percent. */
+  clear?: number;
+  blur?: number;
+  dim?: number;
+  zoom?: number;
+  /** Which height of a picture is in the middle, in percent. */
+  up?: number;
+  speed?: number;
+  edge?: 'none' | 'line' | 'dashes' | 'shadow' | 'glow';
+  edgeWidth?: number;
+  edgeColor?: string;
+  /** All four, or each: top left, top right, bottom right, bottom left. */
+  corners?: number | [number, number, number, number];
+  height?: number;
+  side?: number;
+  around?: number;
+  /** Room between a card's edge and its photo. */
+  frame?: number;
+  /** A card's height, in percent of its width. */
+  tall?: number;
+  align?: 'left' | 'middle' | 'right';
+  move?: 'fade' | 'slide' | 'pop' | 'pulse';
+  font?: FontId;
+  size?: number;
+  weight?: number;
+  spacing?: number;
+  form?: 'normal' | 'italic' | 'capitals';
+  effect?: 'shadow' | 'outline' | 'glow' | 'raised' | 'pressed';
+  strength?: number;
+  line?: number;
+  shine?: number;
+  shape?: 'round' | 'soft' | 'square';
+  ring?: number;
+  ringColor?: string;
+  light?: number;
+  contrast?: number;
+  vivid?: number;
+  warm?: number;
+  hide?: true;
+  /** Before the button it usually comes after. */
+  order?: -1;
+}
+
+/**
  * What the visitor changed under Customize. A missing key means the app's own
  * look for that part, which still adapts to the screen.
  */
@@ -177,6 +231,15 @@ export interface Theme extends Partial<Record<LookPart, string>> {
   faceSize?: number;
   faceShape?: 'soft' | 'square';
   hiddenChat?: ChatBit[];
+  /** Parts with a look of their own, by the names `ownKey` in lib/own.ts gives them. */
+  own?: Record<string, OwnLook>;
+}
+
+/** A whole look the visitor kept, to go back to later. */
+export interface SavedLook {
+  id: string;
+  name: string;
+  look: Theme;
 }
 
 /** A page of tiles. None is more than the others, and all of them can be removed. */
@@ -212,6 +275,8 @@ export interface AppState {
    * Missing while the app wears its own look.
    */
   theme?: Theme;
+  /** Looks to switch between, in the order they were kept. */
+  savedLooks?: SavedLook[];
   silIndex: number;
   /** Missing while signed out: the app then opens on the login screen. */
   account?: { provider: AuthProvider };

@@ -1,6 +1,9 @@
+import { useContext } from 'react';
 import type { SilhouetteId } from '../types';
+import { LookContext } from './Covers';
 import { ASSETS } from '../data/assets';
 import { cn } from '../lib/cn';
+import { iconOf } from '../lib/own';
 
 // Exact SVG symbol sprite (icons, gem heart, and traced character silhouettes) from Any Character AI.
 const SPRITE_MARKUP = `  <symbol id="i-gem" viewBox="0 0 57 52"><image href="${ASSETS.gem}" width="57" height="52" preserveAspectRatio="none" /></symbol>
@@ -69,13 +72,19 @@ export function IconSprite() {
 export function Icon({
   name,
   className,
+  part,
+  own,
 }: {
   name: string;
   className?: string;
+  /** Where another icon can be picked for it under Pick on page, and which one of several it is. */
+  part?: string;
+  own?: string;
 }) {
+  const { theme } = useContext(LookContext);
   return (
     <svg className={cn('i', className)} aria-hidden="true" focusable="false">
-      <use href={`#i-${name}`} />
+      <use href={`#i-${(part && iconOf(theme, part, own)) ?? name}`} />
     </svg>
   );
 }

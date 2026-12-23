@@ -14,9 +14,10 @@ import { fontStack, getFont } from '../data/fonts';
 import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
 import { pickMedia } from '../lib/fileDrop';
-import { CHAT_PARTS, fillCss, firstGradient, levelOf, LOOK_PARTS, lookVars, optionOf, PARTS } from '../lib/looks';
+import { CHAT_PARTS, fillCss, firstGradient, levelOf, lookVars, optionOf, PARTS } from '../lib/looks';
+import { usesUpload, withoutUpload } from '../lib/own';
 import { resolveColors } from '../lib/theme';
-import { addUpload, findUpload, MAX_VIDEO_MB, removeUpload, useUploads, type Upload } from '../lib/uploads';
+import { findUpload, removeUpload, takeUpload, useUploads, type Upload } from '../lib/uploads';
 
 type Kind = 'colour' | Fill['kind'];
 
@@ -192,30 +193,12 @@ export function ColourRows({
 
   const takeFile = async (part: LookPart, kind: 'image' | 'video', file: File) => {
     const thisVisit = visit.current;
-    if (!file.type.startsWith(`${kind}/`)) {
-      setProblem(kind === 'image' ? 'That is not an image. Try a JPG or PNG.' : 'That is not a video. Try an MP4.');
-      return;
-    }
-    if (kind === 'video' && file.size > MAX_VIDEO_MB * 1024 * 1024) {
-      setProblem(`That video is over ${MAX_VIDEO_MB} MB. Try a shorter one.`);
-      return;
-    }
     setBusyPart(part);
-    try {
-      const { upload, isKept } = await addUpload(file);
-      if (thisVisit !== visit.current) return;
-      wear(part, { kind, id: upload.id, tone: upload.tone });
-      if (!isKept) setProblem('This browser has no room to keep it. It lasts until you close the page.');
-    } catch {
-      if (thisVisit !== visit.current) return;
-      setProblem(
-        kind === 'image'
-          ? 'That image could not be opened. Try a JPG or PNG.'
-          : 'That video could not be opened. Try an MP4.',
-      );
-    } finally {
-      setBusyPart(null);
-    }
+    const { upload, problem: trouble = '' } = await takeUpload(file, kind);
+    setBusyPart(null);
+    if (thisVisit !== visit.current) return;
+    if (upload) wear(part, { kind, id: upload.id, tone: upload.tone });
+    setProblem(trouble);
   };
 
   // A dropped file goes to the open part, once that is on Image or Video. Alone, it takes one at any time.
@@ -236,23 +219,10 @@ export function ColourRows({
     };
   });
 
-  const isSavedLook = (id: string) =>
-    kept.some(({ looks }) =>
-      LOOK_PARTS.some((part) => {
-        const fill = looks?.[part]?.fill;
-        return !!fill && fill.kind !== 'gradient' && fill.id === id;
-      }),
-    );
+  const isSavedLook = (id: string) => kept.some((look) => usesUpload(look, id));
 
   const handleRemoveUpload = (upload: Upload) => {
-    onUpdate((now) => {
-      const looks = { ...now.looks };
-      for (const part of LOOK_PARTS) {
-        const fill = looks[part]?.fill;
-        if (fill && fill.kind !== 'gradient' && fill.id === upload.id) looks[part] = { ...looks[part], fill: undefined };
-      }
-      return { looks };
-    });
+    onUpdate((now) => withoutUpload(now, upload.id));
     // Stays among the images or videos, where the file was.
     if (openPart) setKinds((prev) => ({ ...prev, [openPart]: upload.kind }));
     removeUpload(upload.id);

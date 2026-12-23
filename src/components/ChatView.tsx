@@ -3,6 +3,7 @@ import type { Character, ChatMessage, ChatThread, MediaItem } from '../types';
 import { Backdrop } from './Covers';
 import { GemIcon, Icon, SendPlaneIcon } from './Icons';
 import { GemPill } from './GemPill';
+import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
 import { formatComposerPlaceholder, formatSeconds, moreGems, parseNarration } from '../lib/format';
@@ -207,14 +208,14 @@ function MediaCard({
           <>
             <b>You need {moreGems(shortfall)}!</b>
             <button type="button" className="get" onClick={onUnlock}>
-              Get gems
+              <span>Get gems</span>
             </button>
           </>
         ) : (
           <>
             <b>Unlock for {media.cost} gems</b>
             <button type="button" className="get" onClick={onUnlock}>
-              Unlock
+              <span>Unlock</span>
             </button>
           </>
         )}
@@ -251,6 +252,7 @@ export function ChatView({
     (id) => charactersById[id]?.name ?? 'Character',
   );
   const placeholder = formatComposerPlaceholder(memberNames);
+  const hint = useSays('composer', placeholder);
 
   // Auto-scroll when messages change
   useEffect(() => {
@@ -309,7 +311,7 @@ export function ChatView({
             aria-expanded={drawerOpen}
             onClick={onOpenDrawer}
           >
-            <Icon name="menu" />
+            <Icon name="menu" part="menu-button" />
           </button>
 
           <div className="ch-title">
@@ -338,8 +340,10 @@ export function ChatView({
           {chat && (
             <div className="ch-actions">
               <button type="button" className="ch-act-btn" onClick={() => onEditChat(chat.id)}>
-                <Icon name="pencil" />
-                Edit Chat
+                <Icon name="pencil" part="edit-chat" />
+                <span>
+                  <Says part="edit-chat">Edit Chat</Says>
+                </span>
               </button>
             </div>
           )}
@@ -353,7 +357,9 @@ export function ChatView({
               if (msg.role === 'user') {
                 return (
                   <div key={msg.id} className="m me">
-                    <div className="bubble">{msg.text}</div>
+                    <div className="bubble" data-own={msg.id}>
+                      <span>{msg.text}</span>
+                    </div>
                   </div>
                 );
               }
@@ -390,7 +396,7 @@ export function ChatView({
                         onOpenLightbox={onOpenLightbox}
                       />
                     ) : (
-                      <div className="bubble">
+                      <div className="bubble" data-own={msg.id}>
                         <FormattedText text={msg.text || ''} />
                       </div>
                     )}
@@ -426,7 +432,7 @@ export function ChatView({
                 ref={textareaRef}
                 rows={1}
                 className="cbox-input"
-                placeholder={placeholder}
+                placeholder={hint}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
@@ -495,7 +501,7 @@ export function ChatView({
                 aria-expanded={mediaMenuOpen}
                 onClick={() => setMediaMenuOpen((v) => !v)}
               >
-                <Icon name="image-plus" />
+                <Icon name="image-plus" part="add-photo" />
               </button>
             </div>
           </div>

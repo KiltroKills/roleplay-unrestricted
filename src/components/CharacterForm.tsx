@@ -366,7 +366,7 @@ export function CharacterForm({
               disabled={!canSubmit}
               onClick={onSubmit}
             >
-              {isEditing ? 'Save character' : 'Add character'}
+              <span>{isEditing ? 'Save character' : 'Add character'}</span>
             </button>
           </div>
         </div>

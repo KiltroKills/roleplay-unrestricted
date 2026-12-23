@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { HomePage } from '../types';
 import { Icon } from './Icons';
+import { Says } from './Says';
 import { cn } from '../lib/cn';
 import { useTabDrag } from '../lib/tabDrag';
 
@@ -38,6 +39,7 @@ export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew, onRe
             className={cn('pg', isOpen && 'on', dropTab === id && 'drop', held === i && 'held')}
             style={shift ? { translate: `${shift}px 0px` } : undefined}
             data-tab={id}
+            data-own={id}
           >
             <button
               type="button"
@@ -49,7 +51,7 @@ export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew, onRe
             </button>
             {isOpen && (
               <button type="button" className="pg-pen" aria-label={`Edit ${name}`} title="Edit page" onClick={() => onEdit(id)}>
-                <Icon name="pencil" />
+                <Icon name="pencil" part="tabs" />
               </button>
             )}
           </div>
@@ -57,8 +59,10 @@ export function PageTabs({ pages, pageId, dropTab, onSelect, onEdit, onNew, onRe
       })}
       <div className="pg new">
         <button type="button" className="pg-name" aria-haspopup="dialog" onClick={onNew}>
-          <Icon name="plus" />
-          New page
+          <Icon name="plus" part="new-tab" />
+          <span>
+            <Says part="new-tab">New page</Says>
+          </span>
         </button>
       </div>
     </nav>

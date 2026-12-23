@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { Character, ChatThread, TabId, Theme } from '../types';
 import { Icon } from './Icons';
+import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
 import { splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { characterMatches, chatMatches } from '../lib/search';
-import { getMenuPages, isMenuItemHidden } from '../lib/theme';
+import { getMenuPages, isCustomizeKept, isMenuItemHidden } from '../lib/theme';
 import { formatWhen, isSameDay, useNow } from '../lib/time';
 
 interface SidebarProps {
@@ -57,6 +58,7 @@ export function Sidebar({
   const earlierChats = foundChats.filter((c) => !isSameDay(c.updatedAt, now));
 
   const pages = getMenuPages(theme);
+  const searchHint = useSays('menu-search', 'Search chats');
   const renderPage = (id: TabId) => {
     const item = MENU_ITEMS[id];
     const isActive = !activeChatId && activeTab === id;
@@ -66,13 +68,26 @@ export function Sidebar({
         type="button"
         className={cn('dr-row', isActive && 'on')}
         aria-current={isActive ? 'page' : undefined}
+        data-own={id}
         onClick={() => onSelectTab(id)}
       >
-        <Icon name={item.icon} />
-        <span>{item.label}</span>
+        <Icon name={item.icon} part="rows" own={id} />
+        <span>
+          <Says part="rows" own={id}>
+            {item.label}
+          </Says>
+        </span>
       </button>
     );
   };
+
+  const title = (words: string) => (
+    <div className="dr-label" data-own={words.toLowerCase()}>
+      <Says part="menu-title" own={words.toLowerCase()}>
+        {words}
+      </Says>
+    </div>
+  );
 
   const renderChatRow = (chat: ChatThread) => {
     const isActive = activeChatId === chat.id;
@@ -83,6 +98,7 @@ export function Sidebar({
         type="button"
         className={cn('dr-chat', isActive && 'active')}
         aria-current={isActive ? 'page' : undefined}
+        data-own={chat.id}
         onClick={() => {
           onOpenChat(chat.id);
           onCloseDrawer();
@@ -134,7 +150,9 @@ export function Sidebar({
             className="wordmark-btn"
             onClick={() => onSelectTab('home')}
           >
-            <span className="wordmark">(anycharacter.ai)</span>
+            <span className="wordmark">
+              <Says part="logo">(anycharacter.ai)</Says>
+            </span>
           </button>
           <div className="sb-actions">
             <button
@@ -142,17 +160,22 @@ export function Sidebar({
               className="sb-create"
               onClick={onOpenCreate}
             >
-              <Icon name="plus" />
-              <span>Create</span>
+              <Icon name="plus" part="create" />
+              <span>
+                <Says part="create">Create</Says>
+              </span>
             </button>
             <button
               type="button"
               className="sb-customize"
               aria-haspopup="dialog"
+              data-keep={isCustomizeKept(theme) ? '' : undefined}
               onClick={onOpenCustomize}
             >
-              <Icon name="sliders" />
-              <span>Customize</span>
+              <Icon name="sliders" part="customize" />
+              <span>
+                <Says part="customize">Customize</Says>
+              </span>
             </button>
           </div>
         </div>
@@ -167,12 +190,12 @@ export function Sidebar({
         {/* Search chats */}
         {showSearch && (
           <label className="dr-search">
-            <Icon name="search" />
+            <Icon name="search" part="menu-search" />
             <span className="sr-only">Search chats</span>
             <input
               type="search"
               className="dr-search-input"
-              placeholder="Search chats"
+              placeholder={searchHint}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -189,42 +212,58 @@ export function Sidebar({
         <button
           type="button"
           className="dr-row sb-mobile-only"
+          data-own="home"
           onClick={() => {
             onSelectTab('home');
             onCloseDrawer();
           }}
         >
-          <Icon name="house" />
-          <span>Home</span>
+          <Icon name="house" part="rows" own="home" />
+          <span>
+            <Says part="rows" own="home">
+              Home
+            </Says>
+          </span>
         </button>
         <button
           type="button"
           className="dr-row sb-mobile-only"
+          data-own="new-chat"
           onClick={() => {
             onCloseDrawer();
             onOpenCreate();
           }}
         >
-          <Icon name="square-pen" />
-          <span>New chat</span>
+          <Icon name="square-pen" part="rows" own="new-chat" />
+          <span>
+            <Says part="rows" own="new-chat">
+              New chat
+            </Says>
+          </span>
         </button>
         <button
           type="button"
           className="dr-row sb-mobile-only"
           aria-haspopup="dialog"
+          data-own="customize"
+          data-keep=""
           onClick={() => {
             onCloseDrawer();
             onOpenCustomize();
           }}
         >
-          <Icon name="sliders" />
-          <span>Customize</span>
+          <Icon name="sliders" part="rows" own="customize" />
+          <span>
+            <Says part="rows" own="customize">
+              Customize
+            </Says>
+          </span>
         </button>
 
         {/* Characters list */}
         {filteredChars.length > 0 && (
           <>
-            <div className="dr-label">Characters</div>
+            {title('Characters')}
             {filteredChars.map((ch) => {
               const dims = getImageDims(ch.face);
               return (
@@ -232,6 +271,7 @@ export function Sidebar({
                   key={ch.id}
                   type="button"
                   className="dr-row"
+                  data-own={ch.id}
                   onClick={() => {
                     onCloseDrawer();
                     onOpenQuickChat(ch.id);
@@ -246,7 +286,7 @@ export function Sidebar({
                   />
                   <span className="nm">{ch.name}</span>
                   <span className="new" aria-hidden="true">
-                    <Icon name="square-pen" />
+                    <Icon name="square-pen" part="character-rows" />
                   </span>
                 </button>
               );
@@ -257,7 +297,7 @@ export function Sidebar({
         {/* Today chats */}
         {todayChats.length > 0 && (
           <>
-            <div className="dr-label">Today</div>
+            {title('Today')}
             {todayChats.map(renderChatRow)}
           </>
         )}
@@ -265,7 +305,7 @@ export function Sidebar({
         {/* Earlier chats */}
         {earlierChats.length > 0 && (
           <>
-            <div className="dr-label">Earlier</div>
+            {title('Earlier')}
             {earlierChats.map(renderChatRow)}
           </>
         )}

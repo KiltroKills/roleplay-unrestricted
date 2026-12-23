@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type {
   AppSettings,
   AuthProvider,
@@ -9,14 +9,18 @@ import type {
   SilhouetteId,
   TabId,
 } from '../types';
+import { LookContext } from './Covers';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
 import { Portrait } from './Portrait';
+import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
+import { isPartHidden } from '../lib/own';
 import { chatMatches } from '../lib/search';
+import { isCustomizeKept } from '../lib/theme';
 import { formatWhen, useNow } from '../lib/time';
 
 interface TabsViewProps {
@@ -63,6 +67,9 @@ export function TabsView({
   onOpenCustomize,
 }: TabsViewProps) {
   const [chatQuery, setChatQuery] = useState('');
+  const searchHint = useSays('list-search', 'Search chats');
+  const { theme } = useContext(LookContext);
+  const isCustomizeHidden = isPartHidden(theme, 'customize') && !isCustomizeKept(theme);
   const [profilePane, setProfilePane] = useState<'chars' | 'media'>('chars');
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -88,16 +95,20 @@ export function TabsView({
             <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShopSheet} />
           </div>
           <div className="tab-head has-gems">
-            <h2>Chats</h2>
+            <h2 data-own="chat">
+              <Says part="heading" own="chat">
+                Chats
+              </Says>
+            </h2>
           </div>
 
           <label className="dr-search">
-            <Icon name="search" />
+            <Icon name="search" part="list-search" />
             <span className="sr-only">Search chats</span>
             <input
               type="search"
               className="dr-search-input"
-              placeholder="Search chats"
+              placeholder={searchHint}
               value={chatQuery}
               onChange={(e) => setChatQuery(e.target.value)}
             />
@@ -137,6 +148,7 @@ export function TabsView({
                     key={chat.id}
                     type="button"
                     className="cl-row"
+                    data-own={chat.id}
                     onClick={() => onOpenChat(chat.id)}
                   >
                     <div className={cn('cl-av', chat.avatars.length > 1 && 'two')}>
@@ -195,21 +207,25 @@ export function TabsView({
             <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShopSheet} />
           </div>
           <div className="tab-head has-gems">
-            <h2>Profile</h2>
+            <h2 data-own="profile">
+              <Says part="heading" own="profile">
+                Profile
+              </Says>
+            </h2>
           </div>
 
           <p className="pf-account">Signed in with {AUTH_PROVIDER_NAMES[accountProvider]}</p>
 
           <div className="pf-stats">
-            <div className="pf-stat">
+            <div className="pf-stat" data-own="characters">
               <b>{characters.length}</b>
               <span>{characters.length === 1 ? 'Character' : 'Characters'}</span>
             </div>
-            <div className="pf-stat">
+            <div className="pf-stat" data-own="chats">
               <b>{chats.length}</b>
               <span>{chats.length === 1 ? 'Chat' : 'Chats'}</span>
             </div>
-            <div className="pf-stat">
+            <div className="pf-stat" data-own="gems">
               <b>{gems.toLocaleString()}</b>
               <span>Gems</span>
             </div>
@@ -245,6 +261,7 @@ export function TabsView({
                     key={ch.id}
                     type="button"
                     className="pf-cell"
+                    data-own={ch.id}
                     aria-label={`Start chat with ${ch.name}`}
                     onClick={() => onOpenQuickChat(ch.id)}
                   >
@@ -332,16 +349,23 @@ export function TabsView({
             <GemPill gems={gems} pulseKey={gemPulseKey} onClick={onOpenShopSheet} />
           </div>
           <div className="tab-head has-gems">
-            <h2>Shop</h2>
+            <h2 data-own="shop">
+              <Says part="heading" own="shop">
+                Shop
+              </Says>
+            </h2>
           </div>
 
-          <div className="tab-label">Gem packs</div>
+          <div className="tab-label">
+            <Says part="small-heading">Gem packs</Says>
+          </div>
           <div className="group">
             {GEM_PACKS.map((pack) => (
               <button
                 key={pack.id}
                 type="button"
                 className={cn('pack', pack.popular && 'best')}
+                data-own={pack.id}
                 onClick={() => onSelectPack(pack)}
               >
                 <GemIcon />
@@ -365,29 +389,43 @@ export function TabsView({
     <section key="settings" className="tab-layer" aria-label="Settings" data-slot="tab-settings">
       <div className="tab-inner">
         <div className="tab-head">
-          <h2>Settings</h2>
+          <h2 data-own="settings">
+              <Says part="heading" own="settings">
+                Settings
+              </Says>
+            </h2>
         </div>
 
         <div className="set-group">
           <button
             type="button"
-            className="set-row"
+            className="set-row" data-own="account"
             onClick={() => onOpenSettingsModal('account')}
           >
-            <Icon name="user" />
-            <span>Account</span>
+            <Icon name="user" part="setting-rows" own="account" />
+            <span>
+              <Says part="setting-rows" own="account">
+                Account
+              </Says>
+            </span>
             <span className="v">
               <Icon name="chev" />
             </span>
           </button>
           <button
             type="button"
-            className="set-row sb-mobile-only"
+            className={cn('set-row', !isCustomizeHidden && 'sb-mobile-only')}
+            data-own="customize"
+            data-keep=""
             aria-haspopup="dialog"
             onClick={onOpenCustomize}
           >
-            <Icon name="sliders" />
-            <span>Customize</span>
+            <Icon name="sliders" part="setting-rows" own="customize" />
+            <span>
+              <Says part="setting-rows" own="customize">
+                Customize
+              </Says>
+            </span>
             <span className="v">
               <Icon name="chev" />
             </span>
@@ -399,11 +437,15 @@ export function TabsView({
             type="button"
             role="switch"
             aria-checked={settings.notifications}
-            className="set-row"
+            className="set-row" data-own="notifications"
             onClick={() => onToggleSetting('notifications')}
           >
-            <Icon name="bell" />
-            <span>Notifications</span>
+            <Icon name="bell" part="setting-rows" own="notifications" />
+            <span>
+              <Says part="setting-rows" own="notifications">
+                Notifications
+              </Says>
+            </span>
             <span className={cn('tg', settings.notifications && 'on')} aria-hidden="true" />
           </button>
 
@@ -411,21 +453,29 @@ export function TabsView({
             type="button"
             role="switch"
             aria-checked={settings.autoplayVideos}
-            className="set-row"
+            className="set-row" data-own="autoplay-videos"
             onClick={() => onToggleSetting('autoplayVideos')}
           >
-            <Icon name="video" />
-            <span>Autoplay videos</span>
+            <Icon name="video" part="setting-rows" own="autoplay-videos" />
+            <span>
+              <Says part="setting-rows" own="autoplay-videos">
+                Autoplay videos
+              </Says>
+            </span>
             <span className={cn('tg', settings.autoplayVideos && 'on')} aria-hidden="true" />
           </button>
 
           <button
             type="button"
-            className="set-row"
+            className="set-row" data-own="language"
             onClick={() => onOpenSettingsModal('language')}
           >
-            <Icon name="globe" />
-            <span>Language</span>
+            <Icon name="globe" part="setting-rows" own="language" />
+            <span>
+              <Says part="setting-rows" own="language">
+                Language
+              </Says>
+            </span>
             <span className="v">
               {settings.language}
               <Icon name="chev" />
@@ -434,18 +484,26 @@ export function TabsView({
         </div>
 
         <div className="set-group">
-          <button type="button" className="set-row" onClick={onRestorePurchases}>
-            <Icon name="replay" />
-            <span>Restore purchases</span>
+          <button type="button" className="set-row" data-own="restore-purchases" onClick={onRestorePurchases}>
+            <Icon name="replay" part="setting-rows" own="restore-purchases" />
+            <span>
+              <Says part="setting-rows" own="restore-purchases">
+                Restore purchases
+              </Says>
+            </span>
           </button>
 
           <button
             type="button"
-            className="set-row"
+            className="set-row" data-own="privacy"
             onClick={() => onOpenSettingsModal('privacy')}
           >
-            <Icon name="shield" />
-            <span>Privacy</span>
+            <Icon name="shield" part="setting-rows" own="privacy" />
+            <span>
+              <Says part="setting-rows" own="privacy">
+                Privacy
+              </Says>
+            </span>
             <span className="v">
               <Icon name="chev" />
             </span>
@@ -453,11 +511,15 @@ export function TabsView({
 
           <button
             type="button"
-            className="set-row"
+            className="set-row" data-own="help-and-support"
             onClick={() => onOpenSettingsModal('help')}
           >
-            <Icon name="help" />
-            <span>Help and support</span>
+            <Icon name="help" part="setting-rows" own="help-and-support" />
+            <span>
+              <Says part="setting-rows" own="help-and-support">
+                Help and support
+              </Says>
+            </span>
             <span className="v">
               <Icon name="chev" />
             </span>
@@ -465,11 +527,15 @@ export function TabsView({
 
           <button
             type="button"
-            className="set-row out"
+            className="set-row out" data-own="sign-out"
             onClick={() => onOpenSettingsModal('signout')}
           >
-            <Icon name="logout" />
-            <span>Sign out</span>
+            <Icon name="logout" part="setting-rows" own="sign-out" />
+            <span>
+              <Says part="setting-rows" own="sign-out">
+                Sign out
+              </Says>
+            </span>
           </button>
         </div>
       </div>

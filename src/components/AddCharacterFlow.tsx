@@ -324,7 +324,7 @@ export function AddCharacterFlow({
             disabled={pickedIds.length === 0}
             onClick={handlePickExisting}
           >
-            {pickedIds.length > 1 ? `Add ${pickedIds.length} to chat` : 'Add to chat'}
+            <span>{pickedIds.length > 1 ? `Add ${pickedIds.length} to chat` : 'Add to chat'}</span>
           </button>
         </div>
       </section>

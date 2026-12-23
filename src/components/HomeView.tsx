@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import type { Character, ChatThread, HomePage, HomeTile } from '../types';
 import { Backdrop } from './Covers';
 import { Icon } from './Icons';
+import { Says, useSays } from './Says';
 import { GemPill } from './GemPill';
 import { GridTile } from './GridTile';
 import { PageTabs } from './PageTabs';
@@ -148,6 +149,7 @@ export function HomeView({
   onMoveTile,
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
+  const searchHint = useSays('search', 'Search Videos & Images');
   const q = query.trim().toLowerCase();
 
   const videoIds = new Map(characters.map((c) => [c.id, c.videoId]));
@@ -391,18 +393,20 @@ export function HomeView({
 
         {/* Mobile header: wordmark */}
         <header className="home-topbar">
-          <h1 className="wordmark">(anycharacter.ai)</h1>
+          <h1 className="wordmark">
+            <Says part="phone-logo">(anycharacter.ai)</Says>
+          </h1>
         </header>
 
         {/* Search bar */}
         <div className="home-search-wrap">
           <label className="search">
-            <Icon name="search" />
+            <Icon name="search" part="search" />
             <span className="sr-only">Search Videos and Images</span>
             <input
               type="text"
               className="search-input"
-              placeholder="Search Videos & Images"
+              placeholder={searchHint}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -457,8 +461,10 @@ export function HomeView({
                   className="tile-open"
                   onClick={onOpenCreate}
                 >
-                  <Icon name="plus" />
-                  <span>Create</span>
+                  <Icon name="plus" part="create-tile" />
+                  <span>
+                    <Says part="create-tile">Create</Says>
+                  </span>
                 </button>
               </div>
             )}
@@ -504,8 +510,10 @@ export function HomeView({
         inert={!offerTop}
         onClick={scrollToTop}
       >
-        <Icon name="arrow-up" />
-        Back to top
+        <Icon name="arrow-up" part="to-top" />
+        <span>
+          <Says part="to-top">Back to top</Says>
+        </span>
       </button>
       <div className="dim" aria-hidden="true" />
     </section>

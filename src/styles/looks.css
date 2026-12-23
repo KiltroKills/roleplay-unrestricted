@@ -63,6 +63,19 @@
   isolation: isolate;
 }
 
+/* A chat with a background of its own, whatever the page has. */
+.app-shell[data-chat-page="cover"] :is(.chat-main, .chat-head, .composer-wrap) {
+  background: none;
+}
+
+.app-shell[data-chat-page="cover"] .chat-main {
+  isolation: isolate;
+}
+
+.app-shell[data-chat-page="plain"] :is(.chat-main, .chat-head, .composer-wrap) {
+  background: var(--bg);
+}
+
 /* ==================== Menu ==================== */
 
 .menu-cover {
@@ -1317,114 +1330,6 @@
   height: 20px;
 }
 
-.pick {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-}
-
-.pick:focus-visible {
-  outline: none;
-}
-
-.pick-catch {
-  position: absolute;
-  inset: 0;
-  cursor: crosshair;
-  touch-action: none;
-}
-
-/* White inside black, so it shows on any look. */
-.pick-box {
-  position: fixed;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #000;
-  background: rgb(255 255 255 / 0.12);
-}
-
-.pick-box span {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 4px);
-  padding: 0 9px;
-  background: #fff;
-  color: #000;
-  box-shadow: 0 0 0 1px #000;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 26px;
-  white-space: nowrap;
-}
-
-.pick-box.end span {
-  left: auto;
-  right: 0;
-}
-
-.pick-box.low span {
-  top: 4px;
-  bottom: auto;
-  left: 4px;
-}
-
-.pick-box.low.end span {
-  left: auto;
-  right: 4px;
-}
-
-.pick-bar {
-  position: absolute;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom, 0px));
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  transform: translateX(-50%);
-  display: flex;
-  gap: 8px;
-  padding: 8px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line);
-  --cz-well: color-mix(in srgb, var(--text) 9%, transparent);
-  --cz-on: color-mix(in srgb, var(--text) 40%, transparent);
-}
-
-/* Clear of the message box, which can be picked too. */
-.pick-bar.high {
-  bottom: 104px;
-}
-
-/* Names on cards let clicks through to the card, but can be picked themselves. */
-.app-shell[data-picking] .tile-foot {
-  pointer-events: auto;
-}
-
-.pick-back {
-  flex: none;
-  height: 44px;
-  padding: 0 16px;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.pick-pages {
-  display: flex;
-  gap: 1px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.pick-pages .cz-seg-btn {
-  flex: 1 0 auto;
-  width: auto;
-  height: 44px;
-  padding: 0 14px;
-  font-size: 15px;
-}
-
 /* ---------- Undo and Reset ---------- */
 
 .cz-back {
@@ -1486,12 +1391,6 @@
 @media (max-width: 839px), (max-height: 519px) {
   .cz-pickbtn i {
     display: none;
-  }
-
-  /* Clear of the bottom bar and of the message box. */
-  .pick-bar,
-  .pick-bar.high {
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .cz-tab {

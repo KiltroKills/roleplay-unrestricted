@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
-import type { ChatBit, HideableMenuItem, LookPart, TabId, Theme } from '../types';
+import type { ChatBit, HideableMenuItem, LookPart, SavedLook, TabId, Theme } from '../types';
 import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
 import { contrast, inkOn, mix } from './color';
 import { CHAT_PARTS, cleanLooks, fillCss, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
+import { chatPageLook, cleanOwn, countOwn } from './own';
 
 export { contrast, inkOn, luminance, mix } from './color';
 
@@ -121,6 +122,15 @@ export function isMenuItemHidden(theme: Theme, id: TabId | 'search'): boolean {
   return !!theme.hiddenMenu?.includes(id);
 }
 
+/** A frame around cards needs the stylesheet's room for one, which plain cards do not have. */
+function wornLooks({ looks, own }: Theme): Theme['looks'] {
+  const hasFrame = Object.entries(own ?? {}).some(([key, look]) => look.frame && /^(card|character-card)\|/.test(key));
+  return hasFrame && !looks?.cards ? { ...looks, cards: {} } : looks;
+}
+
+/** The Customize button can be hidden while Settings, where it is too, is in the menu. */
+export const isCustomizeKept = (theme: Theme) => isMenuItemHidden(theme, 'settings');
+
 /**
  * Custom properties for the app shell. Tokens the theme leaves alone are not
  * set. `moves` is false where the visitor wants things to stay still.
@@ -155,12 +165,13 @@ export function themeStyle(theme: Theme, moves = true): CSSProperties {
     if (inkOn(c.cards) === BLACK) vars['--danger'] = '#b3261e';
   }
 
-  if (theme.looks) {
+  const looks = wornLooks(theme);
+  if (looks) {
     const c = resolveColors(theme);
-    Object.assign(vars, lookVars(theme.looks, c, moves));
+    Object.assign(vars, lookVars(looks, c, moves));
     // Words on the menu follow what the menu is covered with.
-    const surface = menuSurface(theme.looks.menu, c.menu);
-    if (surface && fillCss(theme.looks.menu?.fill, false)) {
+    const surface = menuSurface(looks.menu, c.menu);
+    if (surface && fillCss(looks.menu?.fill, false)) {
       const onMenu = textOn(surface, theme);
       vars['--menu-text'] = onMenu;
       vars['--menu-muted'] = mix(surface, onMenu, 0.74);
@@ -186,8 +197,11 @@ export function themeStyle(theme: Theme, moves = true): CSSProperties {
 
 /** Switches the stylesheet reads where a custom property alone cannot do it. */
 export function themeAttributes(theme: Theme): Record<string, string | undefined> {
+  const chatPage = chatPageLook(theme);
   return {
-    ...lookAttributes(theme.looks),
+    ...lookAttributes(wornLooks(theme)),
+    // A chat's own background, in place of the page's.
+    'data-chat-page': chatPage?.fill && chatPage.fill !== 'none' ? 'cover' : chatPage?.color ? 'plain' : undefined,
     'data-wallpaper': theme.backgroundImage || theme.looks?.background?.fill ? 'set' : undefined,
     'data-tile-size': theme.tileSize !== undefined ? 'set' : undefined,
     'data-tile-gap': theme.tileSpacing !== undefined ? 'set' : undefined,
@@ -218,7 +232,7 @@ const SECTIONS = Object.keys(SECTION_KEYS) as ThemeSection[];
 
 /** How many things differ from the app's own look, in one section or in all. */
 export function countChanges(theme: Theme, section?: ThemeSection): number {
-  if (!section) return SECTIONS.reduce((sum, s) => sum + countChanges(theme, s), 0);
+  if (!section) return SECTIONS.reduce((sum, s) => sum + countChanges(theme, s), countOwn(theme));
   const parts = (SECTION_PARTS[section] ?? []).filter(
     // The background's picture is counted by itself.
     (part) => theme[part] || (theme.looks?.[part] && !(part === 'background' && theme.backgroundImage)),
@@ -241,6 +255,13 @@ export function withoutSection(theme: Theme, section: ThemeSection): Theme {
 }
 
 /* ---------- Keeping it valid ---------- */
+
+/** The looks the visitor kept, without any that cannot be read. */
+export function cleanSavedLooks(raw: unknown): SavedLook[] {
+  return (Array.isArray(raw) ? raw : []).flatMap((l: Partial<SavedLook> | null) =>
+    typeof l?.id === 'string' && typeof l.name === 'string' ? [{ id: l.id, name: l.name, look: cleanTheme(l.look) }] : [],
+  );
+}
 
 /** Whether two themes give the app the same look. */
 export function isSameTheme(a: Theme, b: Theme): boolean {
@@ -312,5 +333,7 @@ export function cleanTheme(input: unknown, isShared = false): Theme {
     const hidden = CHAT_BITS.filter((bit) => list.includes(bit));
     if (hidden.length > 0) out.hiddenChat = hidden;
   }
+  const own = cleanOwn(raw.own);
+  if (own) out.own = own;
   return out;
 }

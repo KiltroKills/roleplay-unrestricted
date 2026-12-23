@@ -4,6 +4,7 @@ import { settleChat, withTime } from './chats';
 import { formatTileLabel } from './format';
 import { withNamesApart } from './looks';
 import { cleanPages } from './pages';
+import { cleanSavedLooks } from './theme';
 
 const STORAGE_KEY = 'any-character-ai-state-v5';
 
@@ -152,7 +153,10 @@ export function loadState(): AppState {
     const chats = state.chats.map((c) => withTime(c, state.characters));
     // Cleaned with the pages, which take the background out of it.
     const theme = version < NAMES_APART ? (withNamesApart(state.theme) as AppState['theme']) : state.theme;
-    return cleanPages({ ...state, chats, theme }, version < HOME_IS_A_PAGE);
+    return cleanPages(
+      { ...state, chats, theme, savedLooks: cleanSavedLooks(state.savedLooks) },
+      version < HOME_IS_A_PAGE,
+    );
   } catch {
     return createInitialState();
   }

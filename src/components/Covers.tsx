@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, type CSSProperties } from
 import type { Theme } from '../types';
 import { cn } from '../lib/cn';
 import { coverOf, levelOf, optionOf, type Cover } from '../lib/looks';
+import { chatPageLook } from '../lib/own';
 
 /** Which page is in front. Only its background video plays. */
 type Place = 'home' | 'tab' | 'chat';
@@ -13,7 +14,17 @@ export const LookContext = createContext<{ theme: Theme; moves: boolean; front: 
 });
 
 /** A silent video that plays round and round. */
-export function LoopVideo({ src, speed, className }: { src: string; speed: number; className?: string }) {
+export function LoopVideo({
+  src,
+  speed,
+  className,
+  style,
+}: {
+  src: string;
+  speed: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -34,7 +45,7 @@ export function LoopVideo({ src, speed, className }: { src: string; speed: numbe
   }, [src]);
 
   return (
-    <video ref={ref} className={className} src={src} muted loop autoPlay playsInline disablePictureInPicture tabIndex={-1} />
+    <video ref={ref} className={className} style={style} src={src} muted loop autoPlay playsInline disablePictureInPicture tabIndex={-1} />
   );
 }
 
@@ -45,21 +56,43 @@ export function backgroundCover(theme: Theme, moves: boolean): Cover | null {
   return theme.backgroundImage ? { css: `url("${theme.backgroundImage}")`, speed: 1 } : null;
 }
 
+/** A chat's own background, when it has one: null while that is a plain colour. */
+function chatCover(theme: Theme, moves: boolean) {
+  const look = chatPageLook(theme);
+  if (!look?.fill && !look?.color) return undefined;
+  if (!look.fill || look.fill === 'none') return null;
+  const { fill, dim = 0, blur = 0, zoom = 100, up = 50, speed = 100 } = look;
+  const cover = coverOf('background', { fill, levels: { speed } }, moves);
+  return cover && { cover, dim, blur, zoom, up };
+}
+
 /** What the background is covered with, behind one page. */
 export function Backdrop({ place }: { place: Place | 'shell' }) {
   const { theme, moves, front } = useContext(LookContext);
+  const own = place === 'chat' ? chatCover(theme, moves) : undefined;
+  if (own === null) return null;
   const look = theme.looks?.background;
-  const cover = backgroundCover(theme, moves);
+  const cover = own?.cover ?? backgroundCover(theme, moves);
   if (!cover) return null;
-  const dim = levelOf('background', look, 'dim');
-  const blur = levelOf('background', look, 'blur');
-  const fit = optionOf('background', look, 'fit');
+  const dim = own?.dim ?? levelOf('background', look, 'dim');
+  const blur = own?.blur ?? levelOf('background', look, 'blur');
+  const fit = own ? 'fill' : optionOf('background', look, 'fit');
+  const placed = own && {
+    backgroundPosition: `50% ${own.up}%`,
+    objectPosition: `50% ${own.up}%`,
+    transform: own.zoom > 100 ? `scale(${own.zoom / 100})` : undefined,
+  };
   return (
     <div className={cn('backdrop', place)} style={{ '--veil': `${dim}%` } as CSSProperties} aria-hidden="true">
       <div className="cover-box" style={blur > 0 ? { inset: blur * -2, filter: `blur(${blur}px)` } : undefined}>
-        <div className="cover-art" data-fit={fit} style={{ backgroundImage: cover.css }} />
+        <div className="cover-art" data-fit={fit} style={{ backgroundImage: cover.css, ...placed }} />
         {cover.video && front === place && (
-          <LoopVideo className={cn('cover-video', fit === 'fit' && 'whole')} src={cover.video} speed={cover.speed} />
+          <LoopVideo
+            className={cn('cover-video', fit === 'fit' && 'whole')}
+            style={placed}
+            src={cover.video}
+            speed={cover.speed}
+          />
         )}
       </div>
     </div>

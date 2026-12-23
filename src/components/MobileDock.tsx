@@ -82,7 +82,7 @@ export function MobileDock({
             aria-label="New chat"
             onClick={onOpenCreate}
           >
-            <Icon name="plus" />
+            <Icon name="plus" part="fab" />
           </button>
         </div>
 

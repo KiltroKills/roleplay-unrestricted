@@ -2,7 +2,6 @@ import type { ChatBit, LookPart, Theme } from '../types';
 import { fontStack } from '../data/fonts';
 import { inkOn, luminance, mix } from './color';
 import { CHAT_PARTS, fillCss, gradientCss, levelOf, optionOf, toneOf } from './looks';
-import { WHERE } from './onPage';
 import { resolveColors, textOn } from './theme';
 
 /**
@@ -12,6 +11,15 @@ import { resolveColors, textOn } from './theme';
  */
 
 type Style = Record<string, string>;
+
+/** The elements a part paints and nothing else does. */
+const WHERE = {
+  names: '.tile-name, .ch-name, .pf-cell .nm, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm',
+  theirs: '.m:not(.me) .bubble, .m:not(.me) .media',
+  yours: '.m.me .bubble',
+  composer: '.cbox',
+  chatTop: '.chat-head',
+} as const satisfies Partial<Record<LookPart, string>>;
 
 /** `#_` is on no element. It lifts the rule above the app's own styles for the same box. */
 const rule = (where: string, style: Style, state = '') =>
@@ -93,7 +101,7 @@ function boxStyle(theme: Theme, part: LookPart, moves: boolean): Style {
 
 /* ---------- Names ---------- */
 
-function effectStyle(effect: string, strength: number, tone: string): Style {
+export function effectStyle(effect: string, strength: number, tone: string): Style {
   const dark = mix(tone, '#000000', 0.55);
   switch (effect) {
     case 'shadow':

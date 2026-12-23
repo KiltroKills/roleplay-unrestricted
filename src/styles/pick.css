@@ -1,0 +1,775 @@
+/* Pick on page: the layer over the app, its outlines, and the panel beside it.
+   See src/components/PickLayer.tsx. */
+
+:root {
+  --pp-width: 392px;
+}
+
+.pick {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.pick:focus-visible {
+  outline: none;
+}
+
+.pick.away {
+  visibility: hidden;
+}
+
+.pick-catch {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* White inside black, so it shows on any look. */
+.pick-box {
+  position: fixed;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #000;
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* What a change goes for. Around the part, so the part itself can be seen. */
+.pick-mark {
+  position: fixed;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #000;
+}
+
+.pick-box span {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  padding: 0 9px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 0 0 1px #000;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+.pick-box.end span {
+  left: auto;
+  right: 0;
+}
+
+.pick-box.low span {
+  top: 4px;
+  bottom: auto;
+  left: 4px;
+}
+
+.pick-box.low.end span {
+  left: auto;
+  right: 4px;
+}
+
+.pick-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line);
+  --cz-well: color-mix(in srgb, var(--text) 9%, transparent);
+  --cz-on: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.pick-back {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pick-pages {
+  display: flex;
+  gap: 1px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pick-pages .cz-seg-btn {
+  flex: 1 0 auto;
+  width: auto;
+  height: 44px;
+  padding: 0 11px;
+  font-size: 15px;
+}
+
+/* Names on cards let clicks through to the card, but can be picked themselves. */
+.app-shell[data-picking] .tile-foot {
+  pointer-events: auto;
+}
+
+/* ---------- The panel ---------- */
+
+.pp {
+  --thumb: 16px;
+  --open: var(--surface);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pp-head {
+  flex: none;
+  height: 56px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: 0 8px;
+}
+
+.pp-head h2 {
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp-head :is(.pp-back, .cz-undo) {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+}
+
+.pp-back svg.i {
+  width: 22px;
+  height: 22px;
+  transform: rotate(180deg);
+}
+
+.pp-pieces {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0 16px;
+}
+
+.pp-pieces .cz-tab {
+  flex: 1 0 auto;
+  height: 40px;
+  padding: 0 10px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.pp-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent;
+}
+
+.pp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--line);
+}
+
+.pp-body > .pp-section:first-child {
+  border-top: 0;
+}
+
+/* How far and when belong together. */
+.pp-section:has(> .pp-scopes) + .pp-section {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pp-title {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.pp-title h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.pp-title .cz-undo {
+  width: 32px;
+  height: 28px;
+  margin: 0 0 0 2px;
+}
+
+.pp-title .cz-undo svg.i {
+  width: 17px;
+  height: 17px;
+}
+
+/* ---------- Controls in the panel ---------- */
+
+.pp .lk-seg .cz-seg-btn {
+  height: 38px;
+  padding: 0 4px;
+  font-size: 14.5px;
+}
+
+.pp :is([aria-label="Change"], [aria-label="When it is"], [aria-label="Effect"]) .cz-seg-btn {
+  flex: 1 1 auto;
+  font-size: 14px;
+}
+
+/* The whole of a choice shows what it goes for, not only its words. */
+.pp-scopes .cz-seg-btn {
+  padding: 0;
+}
+
+.pp-scopes .cz-seg-btn > span {
+  width: 100%;
+  height: 100%;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+}
+
+.pp .lk-levels {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+}
+
+.pp .lk-levels:empty {
+  display: none;
+}
+
+.pp .lk-levels > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.pp .lk-slider :is(.cz-name, .cz-value) {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.pp .lk-line > .lk-seg {
+  flex: 0 1 250px;
+}
+
+.pp .lk-line > .cz-name {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.pp :is(.cz-swatch, .lk-hex) {
+  height: 40px;
+}
+
+.pp .lk-hex {
+  width: 104px;
+  font-size: 16px;
+}
+
+.pp-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 20px;
+}
+
+.pp-pair .lk-hex {
+  width: 86px;
+  padding: 0 10px;
+  font-size: 15px;
+}
+
+.pp-says {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--cz-well);
+  color: inherit;
+  font-size: 16px;
+}
+
+.pp .cz-font-btn {
+  flex: none;
+  width: 100%;
+  height: 42px;
+  font-size: 16px;
+}
+
+.pp .cz-font-btn svg.i {
+  transform: rotate(90deg);
+}
+
+.pp .cz-font-btn[aria-expanded="true"] svg.i {
+  transform: rotate(-90deg);
+}
+
+.pp-fonts {
+  max-height: 218px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent;
+}
+
+.pp-fonts .cz-font {
+  height: 40px;
+  font-size: 16px;
+}
+
+.pp-icons {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.pp-icons button {
+  height: 41px;
+  display: grid;
+  place-items: center;
+  background: var(--cz-well);
+}
+
+.pp-icons button:hover {
+  background: var(--fill-hover);
+}
+
+.pp-icons button.on {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.pp-icons svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.pp-order {
+  display: flex;
+  gap: 1px;
+}
+
+.pp-order .lk-tool {
+  height: 38px;
+}
+
+.pp-order svg.i {
+  transform: rotate(90deg);
+}
+
+.pp-order .up svg.i {
+  transform: rotate(-90deg);
+}
+
+.pp-button {
+  height: 42px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--cz-well);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pp-button:hover:not(:disabled) {
+  background: var(--fill-hover);
+}
+
+.pp-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pp-button svg.i {
+  width: 19px;
+  height: 19px;
+}
+
+.pp-button.redo svg.i {
+  transform: scaleX(-1);
+}
+
+.pp-copy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.pp-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 44px 44px 1fr 96px;
+  gap: 1px;
+  padding: 12px 16px max(16px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+}
+
+.pp-foot .pp-button {
+  height: 44px;
+  padding: 0;
+}
+
+.pp-foot .btn-primary {
+  width: auto;
+  height: 44px;
+  margin-left: 9px;
+  font-size: 16px;
+}
+
+/* A row of Customize shown whole: the panel around it takes the place of its own box. */
+.pp-colours .lk-part.open {
+  margin: 0;
+  padding: 0 0 16px;
+  background: none;
+}
+
+/* ---------- Everything ---------- */
+
+.pp :is(.pp-looks, .pp-list) h3 {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.pp-find.dr-search {
+  height: 42px;
+  margin: 4px 0 14px;
+  background: var(--cz-well);
+}
+
+.pp-list h3 {
+  margin: 18px 0 4px;
+}
+
+.pp-row {
+  width: 100%;
+  height: 44px;
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.pp-row:hover {
+  background: var(--fill);
+}
+
+.pp-row span {
+  flex: 1;
+}
+
+.pp-row em {
+  color: var(--muted);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+}
+
+.pp-row svg.i {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.pp-none {
+  padding: 24px 2px;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.pp-strip {
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 8px 16px 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.pp-look {
+  flex: none;
+  width: 78px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.pp-look span {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp-look i {
+  position: relative;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--cz-well);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+.pp-look:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pp-look.on {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pp-look.on i {
+  box-shadow: 0 0 0 2px var(--open), 0 0 0 4px var(--text);
+}
+
+.pp-look svg.i {
+  width: 22px;
+  height: 22px;
+}
+
+.pp-mini > * {
+  position: absolute;
+  border-radius: var(--round);
+}
+
+.pp-mini b {
+  inset: 0 74% 0 0;
+  border-radius: 0;
+  background: var(--menu);
+}
+
+.pp-mini u {
+  left: 4%;
+  top: 12%;
+  width: 18%;
+  height: 14%;
+  background: var(--buttons);
+}
+
+.pp-mini s {
+  left: 33%;
+  top: 24%;
+  width: 25%;
+  height: 60%;
+  background: var(--cards);
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 0.3);
+}
+
+.pp-mini s:last-child {
+  left: 63%;
+}
+
+.pp-kept {
+  display: flex;
+  gap: 1px;
+  margin-top: 10px;
+}
+
+.pp-kept .lk-tool {
+  height: 42px;
+}
+
+/* ---------- What parts can wear ---------- */
+
+/* A pinned card's pin is filled in, in whatever colour the icons have. */
+.app-shell .tile.pinned .tile-act-btn.pn svg.i {
+  fill: currentColor;
+}
+
+@keyframes own-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes own-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes own-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes own-pulse {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+/* A finger needs more room than a mouse does. */
+@media (pointer: coarse) {
+  .pp-title .cz-undo {
+    width: 44px;
+    height: 40px;
+  }
+
+  .pp-pieces .cz-tab,
+  .pp-icons button,
+  .pp-button,
+  .pp-order .lk-tool {
+    height: 44px;
+  }
+
+  .pp-icons {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+/* ---------- Where the panel stands ---------- */
+
+/* Beside the page, which makes room for it. */
+@media (min-width: 1100px) and (min-height: 520px) {
+  .pp {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--pp-width);
+    box-shadow: -1px 0 0 color-mix(in srgb, var(--text) 12%, transparent);
+  }
+
+  .app-shell[data-picking] {
+    width: calc(100% - var(--pp-width));
+  }
+
+  .app-shell[data-picking][data-menu-side="right"] .menu-cover {
+    right: var(--pp-width);
+  }
+
+  .app-shell[data-picking][data-menu-side="right"] .sidebar::after {
+    right: var(--pp-width);
+  }
+
+  .pick-bar {
+    left: calc((100vw - var(--pp-width)) / 2);
+    max-width: calc(100vw - var(--pp-width) - 24px);
+  }
+
+  /* Clear of the message box, which can be picked too. */
+  .pick-bar.high {
+    bottom: 104px;
+  }
+
+  /* Windows stand in the middle of the page that is left, and clear of the bar. */
+  .app-shell[data-picking] .sheet:not(.cz) {
+    left: calc((100vw - var(--pp-width)) / 2);
+    top: calc((100dvh - 92px) / 2);
+    max-height: calc(100dvh - 124px);
+  }
+}
+
+/* No room beside it: the panel takes half of the screen, and the part shows in the other half. */
+@media (max-width: 1099px), (max-height: 519px) {
+  .pp {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 52%;
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--text) 12%, transparent);
+  }
+
+  .pp-head {
+    height: 46px;
+  }
+
+  .pp .lk-seg .cz-seg-btn {
+    height: 42px;
+  }
+
+  .pp .lk-slider .cz-range {
+    height: 36px;
+  }
+
+  .pick-bar,
+  .pick-bar.high {
+    bottom: calc(52% + 8px);
+  }
+
+  .pick.raised .pp {
+    top: 0;
+    bottom: auto;
+  }
+
+  .pick.raised .pick-bar {
+    top: calc(52% + 8px);
+    bottom: auto;
+  }
+}
+
+/* On its side a phone is wide enough for both. */
+@media (max-height: 519px) {
+  .pp,
+  .pick.raised .pp {
+    top: 0;
+    left: auto;
+    bottom: 0;
+    width: min(var(--pp-width), 50%);
+    height: auto;
+  }
+
+  .pick-bar,
+  .pick-bar.high,
+  .pick.raised .pick-bar {
+    left: 12px;
+    top: auto;
+    bottom: 12px;
+    max-width: calc(50% - 24px);
+    transform: none;
+  }
+}

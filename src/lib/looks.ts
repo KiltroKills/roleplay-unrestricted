@@ -351,7 +351,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => !!value &
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const within = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(value)));
 
-function cleanFill(raw: unknown): Fill | undefined {
+export function cleanFill(raw: unknown): Fill | undefined {
   if (!isRecord(raw)) return undefined;
   if (raw.kind === 'gradient') {
     const stops = (Array.isArray(raw.stops) ? raw.stops : [])

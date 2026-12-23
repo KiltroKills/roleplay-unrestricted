@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Character, ChatBit, HideableMenuItem, LookPart, SilhouetteId, Theme } from '../types';
+import type { Character, ChatBit, HideableMenuItem, LookPart, SavedLook, SilhouetteId, Theme } from '../types';
 import { ColourRows, type DropPlace } from './ColourRows';
 import { GemIcon, Icon } from './Icons';
 import { FontSheet } from './FontSheet';
 import { MenuRows } from './MenuRows';
-import { PickLayer, type PickPage } from './PickLayer';
+import { PickLayer } from './PickLayer';
 import { PictureStrip, type Picture } from './PictureStrip';
 import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
@@ -14,8 +14,8 @@ import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
 import { useFileDrop } from '../lib/fileDrop';
 import { moreGems } from '../lib/format';
 import { nextId } from '../lib/id';
-import { LOOK_PARTS } from '../lib/looks';
-import type { Pickable } from '../lib/onPage';
+import { countOwn, withRowsLast } from '../lib/own';
+import type { PickPage } from '../lib/parts';
 import { readPhoto, readPixels } from '../lib/photo';
 import { colorsFromPixels } from '../lib/pictureColors';
 import {
@@ -58,6 +58,11 @@ interface CustomizeSheetProps {
   /** Generate is open on top. */
   isGenerating: boolean;
   onGenerateBackground: (kind: 'image' | 'video') => void;
+  /** Looks the visitor kept to switch between. */
+  looks: SavedLook[];
+  onChangeLooks: (update: (looks: SavedLook[]) => SavedLook[]) => void;
+  /** Shows the saved look for as long as this is on. */
+  onCompare: (isComparing: boolean) => void;
   /** Something on the page is being picked, so the dialog is out of the way. */
   isPicking: boolean;
   onPicking: (isPicking: boolean) => void;
@@ -79,9 +84,10 @@ const TABS: { id: ThemeSection; label: string; icon: string; covers: string }[] 
 const ONE_EDIT = 500;
 const MOST_STEPS = 50;
 
-/** Every look since the dialog opened, to go back through one edit at a time. */
+/** Every look since the dialog opened, to go back and forward through one edit at a time. */
 function useSteps(open: boolean, draft: Theme, onChange: (update: () => Theme) => void) {
-  const [steps, setSteps] = useState<Theme[]>([]);
+  const [past, setPast] = useState<Theme[]>([]);
+  const [future, setFuture] = useState<Theme[]>([]);
   const shown = useRef(draft);
   const editedAt = useRef(0);
 
@@ -89,26 +95,39 @@ function useSteps(open: boolean, draft: Theme, onChange: (update: () => Theme) =
     const before = shown.current;
     shown.current = draft;
     if (!open) {
-      setSteps([]);
+      setPast([]);
+      setFuture([]);
       editedAt.current = 0;
       return;
     }
     if (before === draft || isSameTheme(before, draft)) return;
     const now = Date.now();
-    if (now - editedAt.current > ONE_EDIT) setSteps((all) => [...all.slice(1 - MOST_STEPS), before]);
+    if (now - editedAt.current > ONE_EDIT) setPast((all) => [...all.slice(1 - MOST_STEPS), before]);
+    setFuture([]);
     editedAt.current = now;
   }, [open, draft]);
 
-  const undo = () => {
-    const last = steps[steps.length - 1];
-    if (!last) return;
-    // Already the one on show, so going back is not an edit itself.
-    shown.current = last;
+  const goTo = (look: Theme) => {
+    // Already the one on show, so going there is not an edit itself.
+    shown.current = look;
     editedAt.current = 0;
-    setSteps(steps.slice(0, -1));
-    onChange(() => last);
+    onChange(() => look);
   };
-  return { canUndo: steps.length > 0, undo };
+  const undo = () => {
+    const last = past[past.length - 1];
+    if (!last) return;
+    setPast(past.slice(0, -1));
+    setFuture([...future, draft]);
+    goTo(last);
+  };
+  const redo = () => {
+    const next = future[future.length - 1];
+    if (!next) return;
+    setFuture(future.slice(0, -1));
+    setPast([...past, draft]);
+    goTo(next);
+  };
+  return { canUndo: past.length > 0, canRedo: future.length > 0, undo, redo };
 }
 
 /** Sizes the app is using on this screen, for the sliders nobody has moved yet. */
@@ -163,6 +182,9 @@ export function CustomizeSheet({
   onNeedGems,
   isGenerating,
   onGenerateBackground,
+  looks,
+  onChangeLooks,
+  onCompare,
   isPicking,
   onPicking,
   page,
@@ -236,7 +258,7 @@ export function CustomizeSheet({
     };
   }, [open]);
 
-  const { canUndo, undo } = useSteps(open, draft, onChange);
+  const steps = useSteps(open, draft, onChange);
 
   const sizes = Object.fromEntries(
     (Object.keys(measured) as SizeKey[]).map((k) => [k, draft[k] ?? measured[k]]),
@@ -249,7 +271,7 @@ export function CustomizeSheet({
 
   const updateWith = (change: (now: Theme) => Partial<Theme>) => {
     setSpoken('');
-    onChange((now) => cleanTheme({ ...now, ...change(now) }));
+    onChange((now) => cleanTheme(withRowsLast(now, { ...now, ...change(now) })));
   };
   const update = (patch: Partial<Theme>) => updateWith(() => patch);
 
@@ -276,9 +298,9 @@ export function CustomizeSheet({
 
   // Dropped files go to the open colour row when it takes one, else they are pictures to take colours from.
   useFileDrop(open && !isGenerating, (files) => {
-    if (isPicking || isLeaving || resetOpen || fontFor || busy) return;
+    if (isLeaving || resetOpen || fontFor || busy) return;
     if (dropPlace.current) dropPlace.current(files);
-    else void addPictures(files);
+    else if (!isPicking) void addPictures(files);
   });
 
   const handleApply = () => {
@@ -324,6 +346,7 @@ export function CustomizeSheet({
   const section = TABS.find((t) => t.id === tab) ?? TABS[0];
   const allChanges = countChanges(draft);
   const sectionChanges = countChanges(draft, tab);
+  const pickedChanges = countOwn(draft);
 
   const closeReset = () => {
     setResetOpen(false);
@@ -353,18 +376,6 @@ export function CustomizeSheet({
   const setNamesFont = (id: Theme['font']) =>
     updateWith(({ looks }) => ({ looks: { ...looks, names: { ...looks?.names, font: id } } }));
 
-  const openPick = (pick: Pickable) => {
-    onPicking(false);
-    setTab(pick.tab);
-    const isPart = (LOOK_PARTS as string[]).includes(pick.row);
-    setOpenPart(isPart ? (pick.row as LookPart) : null);
-    // Once the dialog is back and its tab is drawn.
-    requestAnimationFrame(() => {
-      const control = document.getElementById(isPart ? `cz-arrow-${pick.row}` : `cz-${pick.row}`);
-      if (!isPart) control?.scrollIntoView({ block: 'center' });
-      control?.focus({ preventScroll: true });
-    });
-  };
   const handleReset = (next: Theme, what: string) => {
     onChange(() => cleanTheme(next));
     noteReset(what, next);
@@ -730,9 +741,9 @@ export function CustomizeSheet({
                 <button
                   type="button"
                   className="cz-reset-btn"
-                  disabled={!canUndo}
+                  disabled={!steps.canUndo}
                   onClick={() => {
-                    undo();
+                    steps.undo();
                     setSpoken('Went back one change.');
                   }}
                 >
@@ -836,6 +847,23 @@ export function CustomizeSheet({
               <span className="cz-count">{changeCount(sectionChanges)}</span>
             </button>
 
+            {pickedChanges > 0 && (
+              <button
+                type="button"
+                className="src-row"
+                onClick={() => handleReset({ ...draft, own: undefined }, 'What you picked on the page')}
+              >
+                <span className="src-ic">
+                  <Icon name="pick" />
+                </span>
+                <span className="src-tx">
+                  <b>Reset Picked Parts</b>
+                  <span>Everything changed with Pick on page</span>
+                </span>
+                <span className="cz-count">{changeCount(pickedChanges)}</span>
+              </button>
+            )}
+
             <button
               type="button"
               className="src-row"
@@ -847,7 +875,7 @@ export function CustomizeSheet({
               </span>
               <span className="src-tx">
                 <b>Reset All</b>
-                <span>Colours, layout, text, menu and chat</span>
+                <span>Colours, layout, text, menu, chat and picked parts</span>
               </span>
               <span className="cz-count">{changeCount(allChanges)}</span>
             </button>
@@ -871,7 +899,28 @@ export function CustomizeSheet({
       />
 
       {open && isPicking && (
-        <PickLayer page={page} missing={missingPages} onGo={onGo} onPick={openPick} onCancel={() => onPicking(false)} />
+        <PickLayer
+          page={page}
+          missing={missingPages}
+          isAway={isGenerating}
+          onGo={onGo}
+          onCancel={() => onPicking(false)}
+          isDesktop={isDesktop}
+          draft={draft}
+          canSave={!isSameTheme(draft, saved)}
+          kept={kept}
+          looks={looks}
+          steps={steps}
+          character={character}
+          silhouette={silhouette}
+          visit={visit}
+          dropPlace={dropPlace}
+          onChange={(change) => onChange((now) => cleanTheme(change(now)))}
+          onChangeLooks={onChangeLooks}
+          onGenerateBackground={onGenerateBackground}
+          onCompare={onCompare}
+          onSave={onSave}
+        />
       )}
     </>
   );

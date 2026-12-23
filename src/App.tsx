@@ -42,6 +42,8 @@ import {
   type PageDraft,
 } from './lib/pages';
 import { cleanTheme, isSameTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
+import { ownCss } from './lib/ownStyles';
+import type { PickPage } from './lib/parts';
 import { themeCss } from './lib/partStyles';
 import { addClip, clearUploads, loadUploads, useUploads, type Upload } from './lib/uploads';
 import { Icon, IconSprite } from './components/Icons';
@@ -62,7 +64,6 @@ import { EditChatSheet } from './components/EditChatSheet';
 import { PageSheet } from './components/PageSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
-import type { PickPage } from './components/PickLayer';
 
 const OWN_LOOK: Theme = {};
 
@@ -139,6 +140,8 @@ export function App() {
   const [isBackgroundOnly, setIsBackgroundOnly] = useState(false);
   /** Something on the page is being picked for Customize. */
   const [isPicking, setIsPicking] = useState(false);
+  /** The saved look is on show for a moment, to compare the unsaved one with. */
+  const [isComparing, setIsComparing] = useState(false);
   /** The page the draft was opened on. Picking can turn to a chat on another page, and its background must not go with it. */
   const [draftPageId, setDraftPageId] = useState<string | undefined>();
   // Background picture sheet (right click on the background, or Customize)
@@ -191,17 +194,21 @@ export function App() {
 
   // The open page's background is behind everything: its tiles, its chats and the other tabs.
   // While a look is changed, that is the page it was opened on.
-  const { pages, blankBackground } = state;
+  const { pages, blankBackground, savedLooks } = state;
   const wornPageId = themeDraft ? draftPageId : state.openPageId;
   const openPage = useMemo(() => pageOf({ pages, blankBackground }, wornPageId), [blankBackground, pages, wornPageId]);
   const setOpenPageId = useCallback((openPageId: string) => setState((prev) => ({ ...prev, openPageId })), []);
   const worn = useMemo(() => wearPage(state.theme ?? OWN_LOOK, openPage), [openPage, state.theme]);
   const keptLooks = useMemo(
-    () => [state.theme, blankBackground, ...pages.map((p) => p.background)].filter((t): t is Theme => !!t),
-    [blankBackground, pages, state.theme],
+    () =>
+      [state.theme, blankBackground, ...pages.map((p) => p.background), ...(savedLooks ?? []).map((l) => l.look)].filter(
+        (t): t is Theme => !!t,
+      ),
+    [blankBackground, pages, savedLooks, state.theme],
   );
 
-  const theme = pageDraft?.look ?? themeDraft ?? worn;
+  const draft = pageDraft?.look ?? themeDraft ?? worn;
+  const theme = isComparing ? worn : draft;
   const isStill = useMediaQuery('(prefers-reduced-motion: reduce)');
   const moves = !isStill && state.settings.autoplayVideos;
   const uploads = useUploads();
@@ -210,7 +217,7 @@ export function App() {
     () => ({ style: themeStyle(theme, moves), ...themeAttributes(theme) }),
     [theme, moves, uploads],
   );
-  const partCss = useMemo(() => themeCss(theme, moves), [theme, moves, uploads]);
+  const partCss = useMemo(() => themeCss(theme, moves) + ownCss(theme, moves), [theme, moves, uploads]);
   const look = useMemo(
     () => ({
       theme,
@@ -788,17 +795,30 @@ export function App() {
   /** While something is picked for Customize, its bar turns the pages. */
   const handlePickPage = (page: PickPage) => {
     setDrawerOpen(page === 'menu');
+    setCreateOpen(false);
+    setEditChatId(null);
     if (page === 'menu') return;
+    if (page === 'new-chat' || page === 'edit-chat') {
+      setActiveChatId(null);
+      setActiveTab('home');
+      if (page === 'new-chat') openNewChat({});
+      else if (state.chats[0]) handleOpenEditChat(state.chats[0].id);
+      return;
+    }
     const chat = page === 'conversation' ? (activeChat ?? state.chats[0]) : undefined;
     setActiveChatId(chat?.id ?? null);
     // A chat takes its page along, for when Customize is closed on it.
     setOpenPageId(state.tiles.find((t) => t.chatId === chat?.id)?.pageId ?? openPage.id);
     if (page !== 'conversation') setActiveTab(page);
   };
-  const handlePicking = (next: boolean) => {
+  const handlePicking = useCallback((next: boolean) => {
     setIsPicking(next);
+    setIsComparing(false);
     setDrawerOpen(false);
-  };
+    // The windows that were up to pick from.
+    setCreateOpen(false);
+    setEditChatId(null);
+  }, []);
 
   const handleDiscardTheme = useCallback(() => {
     setIsPicking(false);
@@ -818,8 +838,9 @@ export function App() {
     if (!themeDraft) return;
     setState((prev) => saveLook(prev, openPage.id, themeDraft));
     setThemeDraft(null);
+    if (isPicking) handlePicking(false);
     showBanner('Your look is saved.');
-  }, [openPage.id, showBanner, themeDraft]);
+  }, [handlePicking, isPicking, openPage.id, showBanner, themeDraft]);
 
   const handleApplyStyle = useCallback((next: Theme) => {
     setState((prev) => saveLook({ ...prev, gems: prev.gems - COST.style }, openPage.id, next));
@@ -1183,7 +1204,9 @@ export function App() {
   /** Who is already in the chat a character would be added to. */
   const joining = addCharTarget === 'edit-chat' ? editCast : createChars;
   /** The sheet a photo or video can be dropped on to add a character to it. */
-  const dropTarget = quickChatCharId
+  const dropTarget = isPicking
+    ? null
+    : quickChatCharId
     ? 'quick'
     : createOpen && createChars.length < MAX_CHAT_CHARACTERS
       ? 'create'
@@ -1242,7 +1265,7 @@ export function App() {
           gems={displayGems}
           gemPulseKey={gemPulseKey}
           behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
-          layoutKey={`${theme.tileSize}/${theme.tileSpacing}`}
+          layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${theme.own?.['card|all|box|normal']?.tall}`}
           scrollTopKey={homeTopKey}
           pushed={!!activeChatId}
           onOpenCreate={() => handleNewChat()}
@@ -1423,7 +1446,7 @@ export function App() {
         gems={state.gems}
         character={state.characters[0]}
         silhouette={currentSilhouette}
-        draft={theme}
+        draft={draft}
         saved={worn}
         kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
@@ -1436,10 +1459,26 @@ export function App() {
         onNeedGems={() => setShopOpen(true)}
         isGenerating={backgroundStep !== 'closed'}
         onGenerateBackground={handleGenerateBackground}
+        looks={savedLooks ?? []}
+        onChangeLooks={(update) => setState((prev) => ({ ...prev, savedLooks: update(prev.savedLooks ?? []) }))}
+        onCompare={setIsComparing}
         isPicking={isPicking}
         onPicking={handlePicking}
-        page={drawerOpen ? 'menu' : activeChatId ? 'conversation' : activeTab}
-        missingPages={[...(isDesktop ? ['menu' as const] : []), ...(state.chats.length === 0 ? ['conversation' as const] : [])]}
+        page={
+          createOpen
+            ? 'new-chat'
+            : editChatId
+              ? 'edit-chat'
+              : drawerOpen
+                ? 'menu'
+                : activeChatId
+                  ? 'conversation'
+                  : activeTab
+        }
+        missingPages={[
+          ...(isDesktop ? ['menu' as const] : []),
+          ...(state.chats.length === 0 ? ['conversation' as const, 'edit-chat' as const] : []),
+        ]}
         onGo={handlePickPage}
       />
 
@@ -1447,7 +1486,7 @@ export function App() {
         open={!!themeDraft && isBackgroundOnly}
         behind={backgroundStep !== 'closed'}
         silhouette={currentSilhouette}
-        draft={theme}
+        draft={draft}
         saved={worn}
         kept={keptLooks}
         onChange={(update) => setThemeDraft((prev) => prev && update(prev))}
@@ -1547,7 +1586,7 @@ export function App() {
 
       {bannerText && (
         <div className="status-banner" aria-hidden="true">
-          {bannerText}
+          <span>{bannerText}</span>
         </div>
       )}
     </div>
