@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SilhouetteId } from '../types';
+import type { Character, SilhouetteId } from '../types';
 import { Icon, SilhouetteSvg } from './Icons';
 import { TagField } from './TagField';
 import { getImageDims } from '../data/assets';
@@ -20,6 +20,22 @@ export interface CharacterDraft {
 
 const newGreeting = () => ({ id: nextId(), text: '' });
 
+/** Stands in for a description that was left empty. */
+export const plainPersona = (name: string) => `Expressive, distinct character named ${name}.`;
+
+export function draftOf(char: Character): CharacterDraft {
+  const greetings = (char.greetings ?? []).map((text) => ({ ...newGreeting(), text }));
+  return {
+    name: char.name,
+    tagline: char.tagline ?? '',
+    description: char.persona === plainPersona(char.name) ? '' : char.persona,
+    greetings: greetings.length > 0 ? greetings : [newGreeting()],
+    aiGreeting: !!char.aiGreeting,
+    voiceId: char.voiceId,
+    tags: char.tags ?? [],
+  };
+}
+
 export function emptyDraft(): CharacterDraft {
   return {
     name: '',
@@ -39,6 +55,8 @@ const TABS = [
 type FormTab = (typeof TABS)[number]['id'];
 
 interface CharacterFormProps {
+  /** Changing a character there already is. */
+  isEditing: boolean;
   photo: string;
   silhouette: SilhouetteId;
   draft: CharacterDraft;
@@ -59,6 +77,7 @@ function Count({ value, max }: { value: string; max: number }) {
 
 /** The New character form, with the voice list one step to its right. */
 export function CharacterForm({
+  isEditing,
   photo,
   silhouette,
   draft,
@@ -125,7 +144,7 @@ export function CharacterForm({
             <button type="button" className="nav-btn" onClick={onBack}>
               Back
             </button>
-            <h2>New character</h2>
+            <h2>{isEditing ? 'Edit character' : 'New character'}</h2>
             <span />
           </div>
 
@@ -342,7 +361,7 @@ export function CharacterForm({
               disabled={!hasName}
               onClick={onSubmit}
             >
-              Add character
+              {isEditing ? 'Save character' : 'Add character'}
             </button>
           </div>
         </div>

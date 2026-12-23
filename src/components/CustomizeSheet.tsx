@@ -46,9 +46,9 @@ interface CustomizeSheetProps {
   /** Pays for a described style and keeps it. */
   onApply: (theme: Theme) => void;
   onNeedGems: () => void;
-  /** The background picture sheet is open on top. */
-  isChoosingBackground: boolean;
-  onChooseBackground: () => void;
+  /** Generate is open on top. */
+  isGenerating: boolean;
+  onGenerateBackground: () => void;
 }
 
 const TABS: { id: ThemeSection; label: string; icon: string; covers: string }[] = [
@@ -107,8 +107,8 @@ export function CustomizeSheet({
   onSave,
   onApply,
   onNeedGems,
-  isChoosingBackground,
-  onChooseBackground,
+  isGenerating,
+  onGenerateBackground,
 }: CustomizeSheetProps) {
   const [tab, setTab] = useState<ThemeSection>('layout');
   const [text, setText] = useState('');
@@ -269,7 +269,8 @@ export function CustomizeSheet({
   const stay = () => {
     onStay();
     const from = leaveFrom.current;
-    const back = from instanceof HTMLElement && sheetRef.current?.contains(from) ? from : sheetRef.current;
+    // The question can come from the background's own dialog too.
+    const back = from instanceof HTMLElement && from !== document.body ? from : sheetRef.current;
     back?.focus({ preventScroll: true });
   };
   useSheetOnTop(isLeaving, stayRef, stay);
@@ -389,7 +390,7 @@ export function CustomizeSheet({
         aria-modal="true"
         aria-labelledby="cz-title"
         aria-hidden={!open}
-        inert={!open || isChoosingBackground}
+        inert={!open || isGenerating}
         tabIndex={-1}
         data-slot="customize-sheet"
         onKeyDown={(e) => trapTab(e, sheetRef.current)}
@@ -509,7 +510,7 @@ export function CustomizeSheet({
                   openPart={openPart}
                   onOpenPart={setOpenPart}
                   onUpdate={update}
-                  onChooseBackground={onChooseBackground}
+                  onGenerateBackground={onGenerateBackground}
                 />
               )}
 

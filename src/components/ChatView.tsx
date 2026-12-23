@@ -23,10 +23,7 @@ interface ChatViewProps {
   onRequestMedia: (chatId: string, kind: 'photo' | 'video') => void;
   onUnlockMedia: (chatId: string, messageId: string) => void;
   onOpenLightbox: (item: MediaItem) => void;
-  onRenameChat: (chatId: string) => void;
-  onRestartChat: (chatId: string) => void;
-  onDuplicateChat: (chatId: string) => void;
-  onRemoveChat: (chatId: string) => void;
+  onEditChat: (chatId: string) => void;
 }
 
 function FormattedText({ text }: { text: string }) {
@@ -241,10 +238,7 @@ export function ChatView({
   onRequestMedia,
   onUnlockMedia,
   onOpenLightbox,
-  onRenameChat,
-  onRestartChat,
-  onDuplicateChat,
-  onRemoveChat,
+  onEditChat,
 }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [mediaMenuOpen, setMediaMenuOpen] = useState(false);
@@ -343,46 +337,10 @@ export function ChatView({
           </div>
 
           {chat && (
-            <div className="ch-actions" role="group" aria-label="Chat actions">
-              <button
-                type="button"
-                className="ch-act-btn"
-                aria-label="Rename Chat"
-                title="Rename Chat"
-                onClick={() => onRenameChat(chat.id)}
-              >
+            <div className="ch-actions">
+              <button type="button" className="ch-act-btn" onClick={() => onEditChat(chat.id)}>
                 <Icon name="pencil" />
-                <span className="ch-act-label">Rename Chat</span>
-              </button>
-              <button
-                type="button"
-                className="ch-act-btn"
-                aria-label="Restart Chat"
-                title="Restart Chat"
-                onClick={() => onRestartChat(chat.id)}
-              >
-                <Icon name="replay" />
-                <span className="ch-act-label">Restart Chat</span>
-              </button>
-              <button
-                type="button"
-                className="ch-act-btn"
-                aria-label="Duplicate Chat"
-                title="Duplicate Chat"
-                onClick={() => onDuplicateChat(chat.id)}
-              >
-                <Icon name="copy" />
-                <span className="ch-act-label">Duplicate Chat</span>
-              </button>
-              <button
-                type="button"
-                className="ch-act-btn red"
-                aria-label="Remove Chat"
-                title="Remove Chat"
-                onClick={() => onRemoveChat(chat.id)}
-              >
-                <Icon name="trash" />
-                <span className="ch-act-label">Remove Chat</span>
+                Edit Chat
               </button>
             </div>
           )}

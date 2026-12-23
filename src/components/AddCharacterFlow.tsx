@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
-import { CharacterForm, emptyDraft, type CharacterDraft } from './CharacterForm';
+import {
+  CharacterForm,
+  draftOf,
+  emptyDraft,
+  plainPersona,
+  type CharacterDraft,
+} from './CharacterForm';
 import { Icon, SilhouetteSvg } from './Icons';
 import { PhotoSource } from './PhotoSource';
 import { getImageDims } from '../data/assets';
@@ -21,7 +27,9 @@ interface AddCharacterFlowProps {
   isDesktop: boolean;
   gems: number;
   silhouette: SilhouetteId;
-  /** Opened from New chat, so the form goes back to the new-or-existing choice. */
+  /** The character the form changes. Without one it makes a new one. */
+  editing?: Character;
+  /** Opened for a chat, so the form goes back to the new-or-existing choice. */
   offersExisting: boolean;
   /** Characters that can still join the chat, and how many of them it has room for. */
   existing: Character[];
@@ -31,6 +39,7 @@ interface AddCharacterFlowProps {
   /** Called once the photo is there, so leaving early costs nothing. */
   onPayForPhoto: () => void;
   onCreateCharacter: (char: Character) => void;
+  onSaveCharacter: (char: Character) => void;
   onPickExisting: (chars: Character[]) => void;
 }
 
@@ -39,6 +48,7 @@ export function AddCharacterFlow({
   isDesktop,
   gems,
   silhouette,
+  editing,
   offersExisting,
   existing,
   room,
@@ -46,6 +56,7 @@ export function AddCharacterFlow({
   onNeedGems,
   onPayForPhoto,
   onCreateCharacter,
+  onSaveCharacter,
   onPickExisting,
 }: AddCharacterFlowProps) {
   const [selectedPhoto, setSelectedPhoto] = useState('');
@@ -73,7 +84,13 @@ export function AddCharacterFlow({
     const from = previousMode.current;
     previousMode.current = mode;
     if (from === mode) return;
-    if (from === 'closed') openerRef.current = document.activeElement as HTMLElement | null;
+    if (from === 'closed') {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      if (editing) {
+        setSelectedPhoto(editing.photo);
+        setDraft(draftOf(editing));
+      }
+    }
     if (mode === 'closed') {
       openerRef.current?.focus({ preventScroll: true });
       return;
@@ -96,19 +113,21 @@ export function AddCharacterFlow({
       return;
     }
     const greetings = draft.greetings.map((g) => g.text.trim()).filter(Boolean);
-    onCreateCharacter({
-      id: `char-${Date.now()}`,
+    const fields = {
       name,
       photo,
-      face: photo,
-      persona: draft.description.trim() || `Expressive, distinct character named ${name}.`,
+      persona: draft.description.trim() || plainPersona(name),
       tagline: draft.tagline.trim() || undefined,
       greetings: greetings.length > 0 ? [...new Set(greetings)] : undefined,
       aiGreeting: draft.aiGreeting || undefined,
       voiceId: draft.voiceId,
       tags: draft.tags.length > 0 ? draft.tags : undefined,
-      isUserCreated: true,
-    });
+    };
+    if (editing) {
+      onSaveCharacter({ ...editing, ...fields, face: photo === editing.photo ? editing.face : photo });
+    } else {
+      onCreateCharacter({ ...fields, id: `char-${Date.now()}`, face: photo, isUserCreated: true });
+    }
   };
 
   const togglePick = (id: string) => {
@@ -283,7 +302,7 @@ export function AddCharacterFlow({
         style={{ zIndex: 36 }}
         role="dialog"
         aria-modal="true"
-        aria-label="New character"
+        aria-label={editing ? 'Edit character' : 'New character'}
         aria-hidden={mode !== 'form'}
         inert={mode !== 'form'}
         tabIndex={-1}
@@ -292,6 +311,7 @@ export function AddCharacterFlow({
         <div className="grabber" aria-hidden="true" />
         <CharacterForm
           key={mode === 'closed' ? 'closed' : 'open'}
+          isEditing={!!editing}
           photo={selectedPhoto}
           silhouette={silhouette}
           draft={draft}

@@ -30,9 +30,7 @@ interface PhotoSourceProps {
   onNeedGems: () => void;
   /** Called once the photo is there, so leaving early costs nothing. */
   onPay: () => void;
-  onPhoto: (src: string, isPaid: boolean) => void;
-  /** Takes the current picture away. Left out when there is none. */
-  onRemove?: () => void;
+  onPhoto: (src: string) => void;
 }
 
 /** Where a photo comes from: the visitor's library, or Generate. */
@@ -51,7 +49,6 @@ export function PhotoSource({
   onNeedGems,
   onPay,
   onPhoto,
-  onRemove,
 }: PhotoSourceProps) {
   const [fileError, setFileError] = useState('');
   const [description, setDescription] = useState('');
@@ -99,7 +96,7 @@ export function PhotoSource({
     const photo = await readPhoto(file, maxSide).catch(() => null);
     // Closed while the file was being read.
     if (stepRef.current === 'closed') return;
-    if (photo) onPhoto(photo, false);
+    if (photo) onPhoto(photo);
     else setFileError('That file could not be opened. Try a JPG or PNG.');
   };
 
@@ -141,7 +138,7 @@ export function PhotoSource({
         return;
       }
       onPay();
-      onPhoto(photo, true);
+      onPhoto(photo);
     }, 1500);
   };
 
@@ -213,18 +210,6 @@ export function PhotoSource({
               </span>
               <Icon name="chev" />
             </button>
-
-            {onRemove && (
-              <button type="button" className="src-row" onClick={onRemove}>
-                <span className="src-ic">
-                  <Icon name="trash" />
-                </span>
-                <span className="src-tx">
-                  <b>Remove picture</b>
-                  <span>Go back to a plain background</span>
-                </span>
-              </button>
-            )}
           </div>
           <div role="status">{fileError && <p className="gen-error">{fileError}</p>}</div>
 

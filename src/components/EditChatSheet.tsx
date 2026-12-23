@@ -1,0 +1,194 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Character, ChatThread } from '../types';
+import { Icon } from './Icons';
+import { getImageDims } from '../data/assets';
+import { MAX_CHAT_CHARACTERS } from '../data/seed';
+import { plainName, type ChatEdit } from '../lib/cast';
+import { cn } from '../lib/cn';
+import { focusWhenShown, trapTab } from '../lib/dialog';
+
+interface EditChatSheetProps {
+  /** Null while closed. */
+  chat: ChatThread | null;
+  behind: boolean;
+  /** Who will be in the chat once it is saved. */
+  characters: Character[];
+  onClose: () => void;
+  onAddCharacter: () => void;
+  onEditCharacter: (characterId: string) => void;
+  onRemoveCharacter: (characterId: string) => void;
+  onRestart: (chatId: string) => void;
+  onDuplicate: (chatId: string) => void;
+  onRemove: (chatId: string) => void;
+  onSave: (chatId: string, edit: ChatEdit) => void;
+}
+
+/** Everything there is to change about one chat. */
+export function EditChatSheet({
+  chat,
+  behind,
+  characters,
+  onClose,
+  onAddCharacter,
+  onEditCharacter,
+  onRemoveCharacter,
+  onRestart,
+  onDuplicate,
+  onRemove,
+  onSave,
+}: EditChatSheetProps) {
+  const [name, setName] = useState('');
+  const [wish, setWish] = useState('');
+  const sheetRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const isOpen = !!chat;
+  const chatId = chat?.id;
+
+  useEffect(() => {
+    if (!chatId) return;
+    setName(plainName(chat?.title ?? ''));
+    setWish('');
+    openerRef.current = document.activeElement as HTMLElement | null;
+    const stopFocus = focusWhenShown(() => sheetRef.current);
+    return () => {
+      stopFocus();
+      if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
+    };
+  }, [chatId]);
+
+  const canSave = characters.length > 0;
+  const submit = () => {
+    if (chatId && canSave) onSave(chatId, { name, characters, wish });
+  };
+
+  return (
+    <>
+      <div
+        className={cn('scrim', isOpen && 'on')}
+        style={{ zIndex: 29 }}
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <section
+        ref={sheetRef}
+        className={cn('sheet', isOpen && 'open', behind && 'behind')}
+        style={{ zIndex: 30 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-chat-title"
+        aria-hidden={!isOpen}
+        inert={!isOpen || behind}
+        tabIndex={-1}
+        data-slot="edit-chat-sheet"
+        onKeyDown={(e) => trapTab(e, sheetRef.current)}
+      >
+        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-nav">
+          <button type="button" className="nav-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <h2 id="edit-chat-title">Edit chat</h2>
+          <span />
+        </div>
+
+        <div className="ec-body">
+          <label className="label" htmlFor="edit-chat-name">
+            Chat name
+          </label>
+          <input
+            id="edit-chat-name"
+            type="text"
+            className="field-input"
+            placeholder={characters.map((c) => c.name).join(', ')}
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && submit()}
+          />
+
+          <ul className="ec-cast" aria-label="Characters">
+            {characters.map((ch) => {
+              const dims = getImageDims(ch.photo);
+              return (
+                <li key={ch.id}>
+                  <div className="ec-pic">
+                    <img src={ch.photo} alt="" width={dims.width} height={dims.height} decoding="async" />
+                    <button
+                      type="button"
+                      className="char-remove"
+                      aria-label={`Take ${ch.name} out of this chat`}
+                      onClick={() => onRemoveCharacter(ch.id)}
+                    >
+                      <Icon name="x" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ec-pen"
+                      aria-label={`Edit ${ch.name}`}
+                      onClick={() => onEditCharacter(ch.id)}
+                    >
+                      <Icon name="pencil" />
+                    </button>
+                  </div>
+                  <b>{ch.name}</b>
+                  {ch.tagline && <span>{ch.tagline}</span>}
+                </li>
+              );
+            })}
+            {characters.length < MAX_CHAT_CHARACTERS && (
+              <li>
+                <button type="button" className="ec-add" onClick={onAddCharacter}>
+                  <span className="ec-pic">
+                    <Icon name="user-open" />
+                    <Icon name="plus" />
+                  </span>
+                  <b>Add character</b>
+                </button>
+              </li>
+            )}
+          </ul>
+
+          <textarea
+            className="field-textarea ec-wish"
+            aria-label="Describe what you want different"
+            placeholder="Describe what you want different"
+            maxLength={1000}
+            value={wish}
+            onChange={(e) => setWish(e.target.value)}
+          />
+
+          <div className="ec-rows">
+            <button type="button" className="ec-row" onClick={() => chatId && onRestart(chatId)}>
+              <Icon name="replay" />
+              <span>Restart Chat</span>
+              <Icon name="chev" />
+            </button>
+            <button type="button" className="ec-row" onClick={() => chatId && onDuplicate(chatId)}>
+              <Icon name="copy" />
+              <span>Duplicate Chat</span>
+              <Icon name="chev" />
+            </button>
+            <button type="button" className="ec-row red" onClick={() => chatId && onRemove(chatId)}>
+              <Icon name="trash" />
+              <span>Remove Chat</span>
+              <Icon name="chev" />
+            </button>
+          </div>
+        </div>
+
+        <div className="sheet-foot">
+          <button
+            type="button"
+            className={cn('btn-primary', !canSave && 'off')}
+            disabled={!canSave}
+            onClick={submit}
+          >
+            Save
+          </button>
+        </div>
+
+        <div className="dim" aria-hidden="true" />
+      </section>
+    </>
+  );
+}

@@ -20,6 +20,7 @@ import {
   openingLines,
   SILHOUETTES,
 } from './data/seed';
+import { chatTagline, editCharacter, editChat, type ChatEdit } from './lib/cast';
 import { formatPreview, formatTileLabel } from './lib/format';
 import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
@@ -39,13 +40,15 @@ import { AddCharacterFlow, type AddCharacterMode } from './components/AddCharact
 import { PhotoSource, type PhotoStep } from './components/PhotoSource';
 import { QuickChatSheet } from './components/QuickChatSheet';
 import { ShopSheets } from './components/ShopSheets';
-import { TileMenuModal } from './components/TileMenuModal';
+import { AppDialogs } from './components/AppDialogs';
+import { BackgroundSheet } from './components/BackgroundSheet';
+import { EditChatSheet } from './components/EditChatSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { CustomizeSheet } from './components/CustomizeSheet';
 
 const OWN_LOOK: Theme = {};
 
-/** Bare background: a right click on any of these offers another picture. */
+/** Bare background: a right click on any of these opens its options. */
 const BARE_BACKGROUND =
   '.home-layer, .home-scroll, .home-grid, .home-topbar, .home-search-wrap, .tab-layer, .tab-inner, .tab-head, .pf-pane, .chat-main, .msgs, .msgs-in, .m, .empty-state';
 
@@ -107,11 +110,15 @@ export function App() {
 
   // Add character flow (launched from CreateChat, QuickChat, or Profile)
   const [addCharMode, setAddCharMode] = useState<AddCharacterMode>('closed');
-  const [addCharTarget, setAddCharTarget] = useState<'create' | 'quick' | 'profile'>('create');
+  const [addCharTarget, setAddCharTarget] = useState<
+    'create' | 'quick' | 'profile' | 'edit-chat' | 'edit-character'
+  >('create');
 
   // Customize dialog: holds the unsaved look while it is open
   const [themeDraft, setThemeDraft] = useState<Theme | null>(null);
   const [isLeavingTheme, setIsLeavingTheme] = useState(false);
+  /** The draft is for the background's own dialog, not for all of Customize. */
+  const [isBackgroundOnly, setIsBackgroundOnly] = useState(false);
   // Background picture sheet (right click on the background, or Customize)
   const [backgroundStep, setBackgroundStep] = useState<PhotoStep>('closed');
 
@@ -123,14 +130,15 @@ export function App() {
   const [selectedPack, setSelectedPack] = useState<GemPack | null>(null);
   const [pendingUnlock, setPendingUnlock] = useState<{ chatId: string; messageId: string } | null>(null);
 
-  // Tile options, delete alert, rename dialog, settings modals, lightbox
-  const [menuTileId, setMenuTileId] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  // Edit chat: the chat it is open for, who will be in it, and the character being changed
+  const [editChatId, setEditChatId] = useState<string | null>(null);
+  const [editCastIds, setEditCastIds] = useState<string[]>([]);
+  const [editCharId, setEditCharId] = useState<string | null>(null);
+
+  // Alerts, settings modals, lightbox
   const [removeChatId, setRemoveChatId] = useState<string | null>(null);
   const [restartChatId, setRestartChatId] = useState<string | null>(null);
   const [duplicateChatId, setDuplicateChatId] = useState<string | null>(null);
-  const [renameChatId, setRenameChatId] = useState<string | null>(null);
-  const [renameOpen, setRenameOpen] = useState(false);
   const [settingsModal, setSettingsModal] = useState<
     'account' | 'language' | 'privacy' | 'help' | 'signout' | null
   >(null);
@@ -238,10 +246,11 @@ export function App() {
     [activeChatId, state.chats],
   );
 
-  const menuTile = useMemo(
-    () => (menuTileId ? state.tiles.find((t) => t.id === menuTileId) ?? null : null),
-    [menuTileId, state.tiles],
+  const editedChat = useMemo(
+    () => (editChatId ? state.chats.find((c) => c.id === editChatId) ?? null : null),
+    [editChatId, state.chats],
   );
+  const editCast = editCastIds.flatMap((id) => charactersById[id] ?? []);
 
   const removeChat = useMemo(
     () => (removeChatId ? state.chats.find((c) => c.id === removeChatId) ?? null : null),
@@ -256,11 +265,6 @@ export function App() {
   const duplicateChat = useMemo(
     () => (duplicateChatId ? state.chats.find((c) => c.id === duplicateChatId) ?? null : null),
     [duplicateChatId, state.chats],
-  );
-
-  const renameChat = useMemo(
-    () => (renameChatId ? state.chats.find((c) => c.id === renameChatId) ?? null : null),
-    [renameChatId, state.chats],
   );
 
   const currentSilhouette = SILHOUETTES[state.silIndex % SILHOUETTES.length];
@@ -618,13 +622,7 @@ export function App() {
           : label);
       const isNameTitle = !customTitle && !sceneText.trim();
 
-      const ownTagline = chars.length === 1 ? chars[0].tagline : undefined;
-      const tagline =
-        ownTagline ||
-        (sceneText.trim() || chars[0].tagline || chars[0].persona || '')
-          .split(/(?<=[.!?])\s/)[0]
-          .trim() ||
-        undefined;
+      const tagline = chatTagline(chars, sceneText);
 
       const newChat: ChatThread = {
         id,
@@ -695,6 +693,8 @@ export function App() {
         setCreateChars((prev) => [...prev, char].slice(0, MAX_CHAT_CHARACTERS));
       } else if (addCharTarget === 'quick') {
         setQuickChatCharId(char.id);
+      } else if (addCharTarget === 'edit-chat') {
+        setEditCastIds((prev) => [...prev, char.id].slice(0, MAX_CHAT_CHARACTERS));
       } else {
         showBanner(`Added ${char.name} to your characters.`);
       }
@@ -705,6 +705,7 @@ export function App() {
 
   // Customize dialog
   const handleOpenCustomize = useCallback(() => {
+    setIsBackgroundOnly(false);
     setThemeDraft(stateRef.current.theme ?? OWN_LOOK);
   }, []);
 
@@ -733,24 +734,19 @@ export function App() {
     setIsLeavingTheme(false);
   }, []);
 
-  const handleBackground = useCallback(
-    (backgroundImage: string | undefined, isPaid = false) => {
-      setBackgroundStep('closed');
-      // From Customize it joins the unsaved look, unless gems were spent on it.
-      // It takes the place of a gradient or an upload.
-      const wear = (from: Theme) => cleanTheme({ ...withoutFill(from, 'background'), backgroundImage });
-      if (themeDraft) setThemeDraft(wear(themeDraft));
-      if (themeDraft && !isPaid) return;
-      setState((prev) => ({ ...prev, theme: wear(prev.theme ?? OWN_LOOK) }));
-      if (!themeDraft) showBanner(backgroundImage ? 'Background changed.' : 'Background picture removed.');
-    },
-    [showBanner, themeDraft],
-  );
+  const handleGeneratedBackground = useCallback((backgroundImage: string) => {
+    setBackgroundStep('closed');
+    // Gems were spent on it, so it is kept at once. It takes the place of a gradient or an upload.
+    const wear = (from: Theme) => cleanTheme({ ...withoutFill(from, 'background'), backgroundImage });
+    setThemeDraft((prev) => prev && wear(prev));
+    setState((prev) => ({ ...prev, theme: wear(prev.theme ?? OWN_LOOK) }));
+  }, []);
 
   const handleContextMenu = (e: React.MouseEvent) => {
     if (!(e.target instanceof Element) || !e.target.matches(BARE_BACKGROUND)) return;
     e.preventDefault();
-    setBackgroundStep('source');
+    setIsBackgroundOnly(true);
+    setThemeDraft(stateRef.current.theme ?? OWN_LOOK);
   };
 
   // Gem purchase completion
@@ -771,7 +767,7 @@ export function App() {
     [handleUnlockMedia, pendingUnlock, showBanner],
   );
 
-  // Home tile actions: Pin, Rename, Delete, Duplicate
+  // Home tile: Pin
   const handleTogglePin = useCallback((tileId: string) => {
     setState((prev) => ({
       ...prev,
@@ -781,123 +777,28 @@ export function App() {
     }));
   }, []);
 
-  const handleConfirmRename = useCallback(
-    (tileId: string, nextLabel: string) => {
-      const formatted = nextLabel.startsWith('"') ? nextLabel : `"${nextLabel}"`;
-      setState((prev) => {
-        const targetTile = prev.tiles.find((t) => t.id === tileId);
-        return {
-          ...prev,
-          tiles: prev.tiles.map((t) =>
-            t.id === tileId
-              ? { ...t, label: formatted, searchNames: `${t.searchNames} ${nextLabel}` }
-              : t,
-          ),
-          chats: targetTile
-            ? prev.chats.map((c) =>
-                c.id === targetTile.chatId ? { ...c, title: formatted } : c,
-              )
-            : prev.chats,
-        };
-      });
-      setRenameOpen(false);
-      setMenuTileId(null);
-      showBanner(`Renamed to ${formatted}.`);
+  // Edit chat
+  const handleOpenEditChat = useCallback((chatId: string) => {
+    const chat = stateRef.current.chats.find((c) => c.id === chatId);
+    if (!chat) return;
+    setEditCastIds(chat.characterIds);
+    setEditChatId(chatId);
+  }, []);
+
+  const handleSaveChat = useCallback(
+    (chatId: string, edit: ChatEdit) => {
+      setState((prev) => editChat(prev, chatId, edit));
+      setEditChatId(null);
+      showBanner('Chat saved.');
     },
     [showBanner],
   );
 
-  const handleConfirmDelete = useCallback(
-    (tileId: string) => {
-      const targetTile = stateRef.current.tiles.find((t) => t.id === tileId);
-      setState((prev) => ({
-        ...prev,
-        tiles: prev.tiles.filter((t) => t.id !== tileId),
-        chats: targetTile
-          ? prev.chats.filter((c) => c.id !== targetTile.chatId)
-          : prev.chats,
-      }));
-      if (targetTile && activeChatId === targetTile.chatId) {
-        setActiveChatId(null);
-      }
-      setConfirmDelete(false);
-      setMenuTileId(null);
-      showBanner('Chat deleted.');
-    },
-    [activeChatId, showBanner],
-  );
-
-  const handleDuplicateTile = useCallback(
-    (tileId: string) => {
-      const sourceTile = stateRef.current.tiles.find((t) => t.id === tileId);
-      if (!sourceTile) return;
-      const sourceChat = stateRef.current.chats.find((c) => c.id === sourceTile.chatId);
-      const newChatId = `chat-dup-${Date.now()}`;
-      const newTileId = `tl-dup-${Date.now()}`;
-
-      const dupTile: HomeTile = {
-        ...sourceTile,
-        id: newTileId,
-        chatId: newChatId,
-        pinned: false,
-      };
-      const dupChat: ChatThread | null = sourceChat
-        ? {
-            ...sourceChat,
-            id: newChatId,
-            homeTileId: newTileId,
-            timestamp: 'Now',
-            section: 'today',
-            messages: sourceChat.messages.map((m, idx) => ({
-              ...m,
-              id: `${newChatId}-m${idx}`,
-            })),
-          }
-        : null;
-
-      setState((prev) => {
-        const idx = prev.tiles.findIndex((t) => t.id === tileId);
-        const nextTiles = [...prev.tiles];
-        nextTiles.splice(idx + 1, 0, dupTile);
-        return {
-          ...prev,
-          tiles: nextTiles,
-          chats: dupChat ? [dupChat, ...prev.chats] : prev.chats,
-        };
-      });
-      setMenuTileId(null);
-      showBanner(`Duplicated ${sourceTile.label}.`);
-    },
-    [showBanner],
-  );
-
-  // Chat header actions: Rename, Restart, Duplicate, Remove
-  const handleConfirmRenameChat = useCallback(
-    (chatId: string, nextLabel: string) => {
-      const targetChat = stateRef.current.chats.find((c) => c.id === chatId);
-      if (!targetChat) return;
-      const useQuotes = !!targetChat.homeTileId || targetChat.isNameTitle;
-      const formatted = useQuotes
-        ? nextLabel.startsWith('"')
-          ? nextLabel
-          : `"${nextLabel}"`
-        : nextLabel;
-      setState((prev) => ({
-        ...prev,
-        chats: prev.chats.map((c) =>
-          c.id === chatId ? { ...c, title: formatted } : c,
-        ),
-        tiles: targetChat.homeTileId
-          ? prev.tiles.map((t) =>
-              t.id === targetChat.homeTileId
-                ? { ...t, label: formatted, searchNames: `${t.searchNames} ${nextLabel}` }
-                : t,
-            )
-          : prev.tiles,
-      }));
-      setRenameOpen(false);
-      setRenameChatId(null);
-      showBanner(`Renamed to ${formatted}.`);
+  const handleSaveCharacter = useCallback(
+    (char: Character) => {
+      setState((prev) => editCharacter(prev, char));
+      setAddCharMode('closed');
+      showBanner(`Saved ${char.name}.`);
     },
     [showBanner],
   );
@@ -922,6 +823,7 @@ export function App() {
         ),
       }));
       setRestartChatId(null);
+      setEditChatId(null);
       showBanner('Chat restarted.');
     },
     [charactersById, showBanner],
@@ -977,8 +879,10 @@ export function App() {
           chats: [dupChat, ...prev.chats],
         };
       });
-      setActiveChatId(newChatId);
+      // From Home the copy joins the tiles; from inside a chat it opens.
+      setActiveChatId((openId) => openId && newChatId);
       setDuplicateChatId(null);
+      setEditChatId(null);
       showBanner('Chat duplicated.');
     },
     [showBanner],
@@ -998,6 +902,7 @@ export function App() {
         setActiveChatId(null);
       }
       setRemoveChatId(null);
+      setEditChatId(null);
       showBanner('Chat removed.');
     },
     [activeChatId, showBanner],
@@ -1015,19 +920,12 @@ export function App() {
         setRestartChatId(null);
       } else if (duplicateChatId) {
         setDuplicateChatId(null);
-      } else if (confirmDelete) {
-        setConfirmDelete(false);
-      } else if (renameOpen) {
-        setRenameOpen(false);
-        setRenameChatId(null);
       } else if (settingsModal) {
         setSettingsModal(null);
       } else if (selectedPack) {
         setSelectedPack(null);
       } else if (shopOpen) {
         setShopOpen(false);
-      } else if (menuTileId) {
-        setMenuTileId(null);
       } else if (backgroundStep !== 'closed') {
         setBackgroundStep('closed');
       } else if (themeDraft) {
@@ -1040,6 +938,8 @@ export function App() {
         setQuickChatCharId(null);
       } else if (createOpen) {
         setCreateOpen(false);
+      } else if (editChatId) {
+        setEditChatId(null);
       } else if (drawerOpen) {
         setDrawerOpen(false);
       }
@@ -1049,16 +949,14 @@ export function App() {
   }, [
     addCharMode,
     backgroundStep,
-    confirmDelete,
     createOpen,
     drawerOpen,
     lightboxItem,
-    menuTileId,
+    editChatId,
     quickChatCharId,
     duplicateChatId,
     handleCancelTheme,
     removeChatId,
-    renameOpen,
     restartChatId,
     selectedPack,
     settingsModal,
@@ -1066,7 +964,9 @@ export function App() {
     themeDraft,
   ]);
 
-  const joinable = state.characters.filter((c) => !createChars.some((p) => p.id === c.id));
+  /** Who is already in the chat a character would be added to. */
+  const joining = addCharTarget === 'edit-chat' ? editCast : createChars;
+  const joinable = state.characters.filter((c) => !joining.some((p) => p.id === c.id));
   const currentSceneTitle = activeChat?.title ?? '';
   const currentSceneSummary = activeChat?.scene ?? '';
   const activeChatDescription = activeChat
@@ -1130,7 +1030,7 @@ export function App() {
           onOpenCreate={handleOpenCreate}
           onOpenShop={() => setShopOpen(true)}
           onOpenTileChat={handleOpenChat}
-          onOpenTileMenu={(tileId) => setMenuTileId(tileId)}
+          onEditChat={handleOpenEditChat}
           onTogglePin={handleTogglePin}
         />
 
@@ -1184,14 +1084,7 @@ export function App() {
           onRequestMedia={handleRequestMedia}
           onUnlockMedia={handleUnlockMedia}
           onOpenLightbox={(item) => setLightboxItem(item)}
-          onRenameChat={(id) => {
-            setMenuTileId(null);
-            setRenameChatId(id);
-            setRenameOpen(true);
-          }}
-          onRestartChat={(id) => setRestartChatId(id)}
-          onDuplicateChat={(id) => setDuplicateChatId(id)}
-          onRemoveChat={(id) => setRemoveChatId(id)}
+          onEditChat={handleOpenEditChat}
         />
 
         {!activeChatId && (
@@ -1246,28 +1139,55 @@ export function App() {
         }}
       />
 
+      <EditChatSheet
+        chat={editedChat}
+        behind={addCharMode !== 'closed'}
+        characters={editCast}
+        onClose={() => setEditChatId(null)}
+        onAddCharacter={() => {
+          setAddCharTarget('edit-chat');
+          setAddCharMode('choose');
+        }}
+        onEditCharacter={(id) => {
+          setEditCharId(id);
+          setAddCharTarget('edit-character');
+          setAddCharMode('form');
+        }}
+        onRemoveCharacter={(id) => setEditCastIds((prev) => prev.filter((x) => x !== id))}
+        onRestart={setRestartChatId}
+        onDuplicate={setDuplicateChatId}
+        onRemove={setRemoveChatId}
+        onSave={handleSaveChat}
+      />
+
       <AddCharacterFlow
         mode={addCharMode}
         isDesktop={isDesktop}
         gems={state.gems}
         silhouette={currentSilhouette}
-        offersExisting={addCharTarget === 'create'}
+        editing={addCharTarget === 'edit-character' && editCharId ? charactersById[editCharId] : undefined}
+        offersExisting={addCharTarget === 'create' || addCharTarget === 'edit-chat'}
         existing={joinable}
-        room={MAX_CHAT_CHARACTERS - createChars.length}
+        room={MAX_CHAT_CHARACTERS - joining.length}
         onModeChange={setAddCharMode}
         onNeedGems={() => setShopOpen(true)}
         onPayForPhoto={() =>
           setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))
         }
         onCreateCharacter={handleCharacterCreated}
+        onSaveCharacter={handleSaveCharacter}
         onPickExisting={(chars) => {
-          setCreateChars((prev) => [...prev, ...chars].slice(0, MAX_CHAT_CHARACTERS));
+          if (addCharTarget === 'edit-chat') {
+            setEditCastIds((prev) => [...prev, ...chars.map((c) => c.id)].slice(0, MAX_CHAT_CHARACTERS));
+          } else {
+            setCreateChars((prev) => [...prev, ...chars].slice(0, MAX_CHAT_CHARACTERS));
+          }
           setAddCharMode('closed');
         }}
       />
 
       <CustomizeSheet
-        open={!!themeDraft}
+        open={!!themeDraft && !isBackgroundOnly}
         isDesktop={isDesktop}
         gems={state.gems}
         character={state.characters[0]}
@@ -1282,8 +1202,20 @@ export function App() {
         onSave={handleSaveTheme}
         onApply={handleApplyStyle}
         onNeedGems={() => setShopOpen(true)}
-        isChoosingBackground={backgroundStep !== 'closed'}
-        onChooseBackground={() => setBackgroundStep('source')}
+        isGenerating={backgroundStep !== 'closed'}
+        onGenerateBackground={() => setBackgroundStep('generate')}
+      />
+
+      <BackgroundSheet
+        open={!!themeDraft && isBackgroundOnly}
+        behind={backgroundStep !== 'closed'}
+        silhouette={currentSilhouette}
+        draft={theme}
+        saved={state.theme ?? OWN_LOOK}
+        onChange={setThemeDraft}
+        onGenerate={() => setBackgroundStep('generate')}
+        onCancel={handleCancelTheme}
+        onSave={handleSaveTheme}
       />
 
       <PhotoSource
@@ -1297,13 +1229,11 @@ export function App() {
         slotArt={<Icon name="image" />}
         maxSide={BACKGROUND_SIDE}
         draw={(description) => drawBackdrop(sceneColors(description))}
-        onStepChange={setBackgroundStep}
+        // Back leads to the dialog Generate was opened from.
+        onStepChange={() => setBackgroundStep('closed')}
         onNeedGems={() => setShopOpen(true)}
         onPay={() => setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))}
-        onPhoto={handleBackground}
-        onRemove={
-          theme.backgroundImage || theme.looks?.background?.fill ? () => handleBackground(undefined) : undefined
-        }
+        onPhoto={handleGeneratedBackground}
       />
 
       <ShopSheets
@@ -1316,40 +1246,20 @@ export function App() {
         onCompletePurchase={handleCompletePurchase}
       />
 
-      <TileMenuModal
-        tile={menuTile}
-        confirmDelete={confirmDelete}
+      <AppDialogs
         removeChat={removeChat}
         restartChat={restartChat}
         duplicateChat={duplicateChat}
-        renameChat={renameChat}
-        renameOpen={renameOpen}
         settingsModal={settingsModal}
         accountProvider={state.account.provider}
         currentLanguage={state.settings.language}
         lightboxItem={lightboxItem}
-        onCloseMenu={() => {
-          setMenuTileId(null);
-          setConfirmDelete(false);
-          setRenameOpen(false);
-        }}
-        onOpenRename={() => setRenameOpen(true)}
-        onCloseRename={() => {
-          setRenameOpen(false);
-          setRenameChatId(null);
-        }}
-        onConfirmRename={handleConfirmRename}
-        onConfirmRenameChat={handleConfirmRenameChat}
-        onOpenDeleteConfirm={() => setConfirmDelete(true)}
-        onCloseDeleteConfirm={() => setConfirmDelete(false)}
-        onConfirmDelete={handleConfirmDelete}
         onCloseRemoveChat={() => setRemoveChatId(null)}
         onConfirmRemoveChat={handleConfirmRemoveChat}
         onCloseRestartChat={() => setRestartChatId(null)}
         onConfirmRestartChat={handleRestartChat}
         onCloseDuplicateChat={() => setDuplicateChatId(null)}
         onConfirmDuplicateChat={handleDuplicateChat}
-        onDuplicateTile={handleDuplicateTile}
         onCloseSettingsModal={() => setSettingsModal(null)}
         onSelectLanguage={(lang) => {
           setState((prev) => ({

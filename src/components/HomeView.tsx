@@ -70,7 +70,7 @@ interface HomeViewProps {
   onOpenCreate: () => void;
   onOpenShop: () => void;
   onOpenTileChat: (chatId: string) => void;
-  onOpenTileMenu: (tileId: string) => void;
+  onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
 }
 
@@ -85,7 +85,7 @@ export function HomeView({
   onOpenCreate,
   onOpenShop,
   onOpenTileChat,
-  onOpenTileMenu,
+  onEditChat,
   onTogglePin,
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
@@ -356,7 +356,7 @@ export function HomeView({
                 eager={cell < lead + 6 || topRow > 0}
                 repeat={cell - lead >= visible.length}
                 onOpenChat={onOpenTileChat}
-                onOpenMenu={onOpenTileMenu}
+                onEditChat={onEditChat}
                 onTogglePin={handleTogglePin}
               />
             ))}

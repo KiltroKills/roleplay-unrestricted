@@ -1,38 +1,23 @@
-import { useEffect, useState } from 'react';
-import type { AuthProvider, ChatThread, HomeTile, MediaItem } from '../types';
+import type { AuthProvider, ChatThread, MediaItem } from '../types';
 import { Icon } from './Icons';
-import { getImageDims } from '../data/assets';
 import { LANGUAGES } from '../data/seed';
 import { AUTH_PROVIDER_NAMES } from '../lib/format';
 import { cn } from '../lib/cn';
 
-interface TileMenuModalProps {
-  tile: HomeTile | null;
-  confirmDelete: boolean;
+interface AppDialogsProps {
   removeChat: ChatThread | null;
   restartChat: ChatThread | null;
   duplicateChat: ChatThread | null;
-  renameChat: ChatThread | null;
-  renameOpen: boolean;
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
   accountProvider: AuthProvider;
   currentLanguage: string;
   lightboxItem: MediaItem | null;
-  onCloseMenu: () => void;
-  onOpenRename: () => void;
-  onCloseRename: () => void;
-  onConfirmRename: (tileId: string, nextLabel: string) => void;
-  onConfirmRenameChat: (chatId: string, nextTitle: string) => void;
-  onOpenDeleteConfirm: () => void;
-  onCloseDeleteConfirm: () => void;
-  onConfirmDelete: (tileId: string) => void;
   onCloseRemoveChat: () => void;
   onConfirmRemoveChat: (chatId: string) => void;
   onCloseRestartChat: () => void;
   onConfirmRestartChat: (chatId: string) => void;
   onCloseDuplicateChat: () => void;
   onConfirmDuplicateChat: (chatId: string) => void;
-  onDuplicateTile: (tileId: string) => void;
   onCloseSettingsModal: () => void;
   onSelectLanguage: (lang: string) => void;
   onResetDemoData: () => void;
@@ -40,157 +25,30 @@ interface TileMenuModalProps {
   onCloseLightbox: () => void;
 }
 
-export function TileMenuModal({
-  tile,
-  confirmDelete,
+/** The questions, settings and pictures that open on top of everything else. */
+export function AppDialogs({
   removeChat,
   restartChat,
   duplicateChat,
-  renameChat,
-  renameOpen,
   settingsModal,
   accountProvider,
   currentLanguage,
   lightboxItem,
-  onCloseMenu,
-  onOpenRename,
-  onCloseRename,
-  onConfirmRename,
-  onConfirmRenameChat,
-  onOpenDeleteConfirm,
-  onCloseDeleteConfirm,
-  onConfirmDelete,
   onCloseRemoveChat,
   onConfirmRemoveChat,
   onCloseRestartChat,
   onConfirmRestartChat,
   onCloseDuplicateChat,
   onConfirmDuplicateChat,
-  onDuplicateTile,
   onCloseSettingsModal,
   onSelectLanguage,
   onResetDemoData,
   onSignOut,
   onCloseLightbox,
-}: TileMenuModalProps) {
-  const [renameValue, setRenameValue] = useState('');
-
-  const isRenameVisible = renameOpen && (!!tile || !!renameChat);
-
-  useEffect(() => {
-    if (renameOpen) {
-      const current = tile?.label ?? renameChat?.title ?? '';
-      setRenameValue(current.replace(/^"|"$/g, ''));
-    }
-  }, [renameOpen, tile, renameChat]);
-
-  const submitRename = () => {
-    const trimmed = renameValue.trim();
-    if (!trimmed) return;
-    if (tile) {
-      onConfirmRename(tile.id, trimmed);
-    } else if (renameChat) {
-      onConfirmRenameChat(renameChat.id, trimmed);
-    }
-  };
-
-  const thumbSrc = tile?.photos[0] || '';
-  const thumbDims = getImageDims(thumbSrc);
-
+}: AppDialogsProps) {
   return (
     <>
-      {/* Home Tile Chat Options Sheet */}
-      <div
-        className={cn('scrim', !!tile && 'on')}
-        style={{ zIndex: 46 }}
-        aria-hidden="true"
-        onClick={onCloseMenu}
-      />
-      <section
-        className={cn('sheet', !!tile && 'open')}
-        style={{ zIndex: 47 }}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Chat options"
-        aria-hidden={!tile}
-        inert={!tile}
-        data-slot="tile-menu-sheet"
-      >
-        <div className="grabber" aria-hidden="true" />
-        <div className="sheet-pad">
-          {tile && (
-            <>
-              <div className="tm-head">
-                <img
-                  src={thumbSrc}
-                  alt=""
-                  width={thumbDims.width}
-                  height={thumbDims.height}
-                />
-                <b>{tile.label}</b>
-              </div>
-
-              <div className="tm-list">
-                <button type="button" className="tm-row" onClick={onOpenRename}>
-                  <Icon name="pencil" />
-                  Rename Chat
-                </button>
-                <button
-                  type="button"
-                  className="tm-row red"
-                  onClick={onOpenDeleteConfirm}
-                >
-                  <Icon name="trash" />
-                  Delete Chat
-                </button>
-                <button
-                  type="button"
-                  className="tm-row"
-                  onClick={() => onDuplicateTile(tile.id)}
-                >
-                  <Icon name="copy" />
-                  Duplicate Chat
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-
-      {/* Apple-Style Delete Chat Alert */}
-      <div
-        className={cn('scrim', confirmDelete && 'on')}
-        style={{ zIndex: 50 }}
-        aria-hidden="true"
-        onClick={onCloseDeleteConfirm}
-      />
-      <div
-        className={cn('alert-dialog', confirmDelete && 'on')}
-        style={{ zIndex: 51 }}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="del-alert-title"
-        aria-hidden={!confirmDelete}
-        inert={!confirmDelete}
-        data-slot="delete-alert"
-      >
-        <h3 id="del-alert-title">{tile ? `Delete ${tile.label}?` : 'Delete chat?'}</h3>
-        <p>This chat and its messages will be deleted. This can't be undone.</p>
-        <div className="al-btns">
-          <button type="button" onClick={onCloseDeleteConfirm}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="red"
-            onClick={() => tile && onConfirmDelete(tile.id)}
-          >
-            Delete
-          </button>
-        </div>
-      </div>
-
-      {/* Remove Chat Confirmation Alert (from Chat header) */}
+      {/* Remove Chat Confirmation Alert */}
       <div
         className={cn('scrim', !!removeChat && 'on')}
         style={{ zIndex: 50 }}
@@ -291,56 +149,6 @@ export function TileMenuModal({
             onClick={() => duplicateChat && onConfirmDuplicateChat(duplicateChat.id)}
           >
             Duplicate
-          </button>
-        </div>
-      </div>
-
-      {/* Rename Chat Dialog */}
-      <div
-        className={cn('scrim', isRenameVisible && 'on')}
-        style={{ zIndex: 50 }}
-        aria-hidden="true"
-        onClick={onCloseRename}
-      />
-      <div
-        className={cn('alert-dialog', isRenameVisible && 'on')}
-        style={{ zIndex: 51 }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rename-alert-title"
-        aria-hidden={!isRenameVisible}
-        inert={!isRenameVisible}
-        data-slot="rename-dialog"
-      >
-        <h3 id="rename-alert-title">Rename Chat</h3>
-        <div className="alert-input-wrap">
-          <label htmlFor="rename-chat-input" className="sr-only">
-            Chat name
-          </label>
-          <input
-            id="rename-chat-input"
-            type="text"
-            className="field-input name-field"
-            value={renameValue}
-            onChange={(e) => setRenameValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                submitRename();
-              }
-            }}
-          />
-        </div>
-        <div className="al-btns">
-          <button type="button" onClick={onCloseRename}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="strong"
-            disabled={renameValue.trim().length === 0}
-            onClick={submitRename}
-          >
-            Save
           </button>
         </div>
       </div>

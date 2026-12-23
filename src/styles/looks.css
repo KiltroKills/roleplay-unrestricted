@@ -919,8 +919,22 @@
   height: 22px;
 }
 
-/* With nothing uploaded yet it takes the whole row. */
-.lk-up:only-child {
+.lk-cost {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: -3px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lk-cost svg.gem {
+  width: 13px;
+  height: 12px;
+}
+
+/* With nothing uploaded yet they take the whole row. */
+.lk-strip:not(:has(> :not(.lk-up))) .lk-up {
   flex: 1;
 }
 
@@ -1257,6 +1271,28 @@
 }
 
 /* ---------- The dialog around them ---------- */
+
+/* The background's options on their own, from a right click. */
+.bg-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0 16px;
+}
+
+.bg-sheet .lk-part.open {
+  margin: 0;
+}
+
+.bg-sheet .lk-levels {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+
+/* In line with the options above it. */
+.bg-body + .sheet-foot,
+.ec-body + .sheet-foot {
+  padding-inline: 16px;
+}
 
 @media (min-width: 840px) and (min-height: 520px) {
   .sheet.page.cz.tall {

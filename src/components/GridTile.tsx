@@ -9,7 +9,7 @@ interface GridTileProps {
   eager: boolean;
   repeat: boolean;
   onOpenChat: (chatId: string) => void;
-  onOpenMenu: (tileId: string) => void;
+  onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
 }
 
@@ -19,7 +19,7 @@ export function GridTile({
   eager,
   repeat,
   onOpenChat,
-  onOpenMenu,
+  onEditChat,
   onTogglePin,
 }: GridTileProps) {
   // Repeats stay out of the tab order, so Tab still gets past the grid.
@@ -83,10 +83,11 @@ export function GridTile({
           type="button"
           className="tile-act-btn ed"
           tabIndex={tabIndex}
-          aria-label={`Options for ${tile.label}`}
+          aria-label={`Edit ${tile.label}`}
+          title="Edit chat"
           onClick={(e) => {
             e.stopPropagation();
-            onOpenMenu(tile.id);
+            onEditChat(tile.chatId);
           }}
         >
           <Icon name="pencil" />

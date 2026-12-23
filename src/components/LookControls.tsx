@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Fill, GradientStop } from '../types';
-import { Icon } from './Icons';
+import { GemIcon, Icon } from './Icons';
+import { COST } from '../data/seed';
 import { cn } from '../lib/cn';
 import { mix } from '../lib/color';
 import { gradientCss, MAX_STOPS } from '../lib/looks';
@@ -260,17 +261,20 @@ export function UploadStrip({
   busy,
   canRemove,
   onUpload,
+  onGenerate,
   onPick,
   onRemove,
 }: {
   kind: 'image' | 'video';
   uploads: Upload[];
   pickedId?: string;
-  /** The photo set by right click, which is kept with the theme. */
+  /** A generated photo, which is kept with the theme. */
   picture?: string;
   busy: boolean;
   canRemove: (id: string) => boolean;
   onUpload: () => void;
+  /** Left out where nothing can be generated. */
+  onGenerate?: () => void;
   onPick: (upload: Upload) => void;
   onRemove: (upload: Upload) => void;
 }) {
@@ -292,6 +296,16 @@ export function UploadStrip({
           </>
         )}
       </button>
+      {onGenerate && (
+        <button type="button" className="lk-tile lk-up" onClick={onGenerate}>
+          <Icon name="wand" />
+          Generate
+          <span className="lk-cost" aria-label={`${COST.generate} gems`}>
+            <GemIcon />
+            {COST.generate}
+          </span>
+        </button>
+      )}
       {picture && (
         <span className="lk-tile on" style={{ backgroundImage: `url("${picture}")` }} role="img" aria-label="Current picture" />
       )}

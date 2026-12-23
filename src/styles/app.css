@@ -130,15 +130,6 @@ svg.gem {
   color: var(--card-text);
 }
 
-.app-shell[data-wallpaper] .ch-act-btn.red {
-  color: var(--danger);
-}
-
-.app-shell[data-wallpaper] .home-layer .empty-state {
-  background: var(--surface);
-  color: var(--card-muted);
-}
-
 .dim {
   position: absolute;
   inset: 0;
@@ -1836,9 +1827,8 @@ svg.gem {
 .ch-act-btn {
   position: relative;
   flex: none;
-  width: 36px;
   height: 36px;
-  padding: 0;
+  padding: 0 14px 0 12px;
   border-radius: var(--r-pill);
   background: var(--fill);
   border: 1px solid var(--line);
@@ -1860,10 +1850,6 @@ svg.gem {
   inset: -4px;
 }
 
-.ch-act-label {
-  display: none;
-}
-
 .ch-act-btn svg.i {
   width: 16px;
   height: 16px;
@@ -1877,16 +1863,6 @@ svg.gem {
 
 .ch-act-btn:active {
   opacity: 0.72;
-}
-
-.ch-act-btn.red {
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 22%, transparent);
-}
-
-.ch-act-btn.red:hover {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
-  border-color: color-mix(in srgb, var(--danger) 36%, transparent);
 }
 
 .msgs {
@@ -2658,11 +2634,6 @@ svg.gem {
 .field-input {
   height: 44px;
   padding: 11px 16px;
-}
-
-.field-input.name-field {
-  font-family: var(--name-font);
-  font-weight: 500;
 }
 
 .field-textarea {
@@ -3626,67 +3597,187 @@ svg.gem {
   justify-content: space-between;
 }
 
-/* Tile Options Menu & Apple Alert */
+/* Edit chat */
 
-.tm-head {
+.ec-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0 16px 4px;
+}
+
+.ec-body .label {
+  margin: 2px 0 6px;
+}
+
+.ec-cast {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 64px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 14px;
+  margin: 16px 0;
 }
 
-.tm-head img {
-  width: 44px;
-  height: 44px;
-  object-fit: cover;
-  object-position: 50% 22%;
-  flex: none;
+.ec-cast li {
+  width: calc((100% - 28px) / 3);
+  text-align: center;
 }
 
-.tm-head b {
-  font-family: var(--name-font);
-  font-size: calc(17px * var(--text-scale));
-  font-weight: 500;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.ec-cast li > span,
+.ec-cast b {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
-.tm-list {
-  display: grid;
-  grid-template-rows: repeat(3, 56px);
+.ec-cast b {
+  margin-top: 21px;
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 600;
+  line-height: calc(18px * var(--text-scale));
+}
+
+.ec-cast li > span {
+  margin-top: 2px;
+  font-size: calc(12px * var(--text-scale));
+  line-height: calc(15px * var(--text-scale));
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.ec-pic {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
   background: var(--fill);
 }
 
-.tm-row {
+.ec-pic img {
   width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  display: block;
+}
+
+.ec-pen {
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 16px;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Room for a finger around the small buttons on a picture. */
+.ec-pen::after,
+.ec-pic .char-remove::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.ec-pen svg.i {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
+}
+
+.ec-add {
+  width: 100%;
+}
+
+.ec-add .ec-pic {
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.ec-add:hover .ec-pic {
+  background: var(--fill-hover);
+}
+
+.ec-add svg.i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -29px 0 0 -25px;
+  color: var(--muted);
+  stroke-width: 1.3;
+}
+
+.ec-add svg.i + svg.i {
+  width: 26px;
+  height: 26px;
+  margin: 0 0 0 4px;
+  color: var(--text);
+  stroke-width: 2.2;
+}
+
+.ec-add b {
+  margin-top: 10px;
+}
+
+.field-textarea.ec-wish {
+  height: 72px;
+}
+
+.ec-rows {
+  margin-top: 16px;
+  border: 1px solid color-mix(in srgb, var(--text) 36%, transparent);
+}
+
+.ec-row {
+  width: 100%;
+  min-height: max(38px, var(--target));
+  padding: 0 12px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-size: calc(16px * var(--text-scale));
   font-weight: 500;
   text-align: left;
   transition: background-color 120ms var(--ease-standard);
 }
 
-.tm-row:hover {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
+.ec-row:hover {
+  background: var(--fill);
 }
 
-.tm-row + .tm-row {
-  border-top: 1px solid var(--line);
+.ec-row:focus-visible {
+  outline-offset: -3px;
 }
 
-.tm-row svg.i {
-  width: 20px;
-  height: 20px;
+.ec-row + .ec-row {
+  border-top: 1px solid color-mix(in srgb, var(--text) 36%, transparent);
 }
 
-.tm-row.red {
+.ec-row span {
+  flex: 1;
+}
+
+.ec-row svg.i {
+  width: 19px;
+  height: 19px;
+}
+
+.ec-row svg.i:last-child {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.ec-row.red {
   color: var(--danger);
 }
+
+/* Apple Alert */
 
 .alert-dialog {
   position: fixed;
@@ -3725,10 +3816,6 @@ svg.gem {
   color: color-mix(in srgb, var(--text) 78%, transparent);
   padding: 4px 16px 18px;
   text-wrap: pretty;
-}
-
-.alert-input-wrap {
-  padding: 12px 16px 16px;
 }
 
 .al-btns {
@@ -5584,20 +5671,13 @@ svg.gem {
   }
 
   .ch-act-btn {
-    flex: none;
-    width: auto;
     height: var(--target);
-    padding: 0 12px;
     font-size: calc(13px * var(--text-scale));
     gap: 6px;
   }
 
   .ch-act-btn::after {
     display: none;
-  }
-
-  .ch-act-label {
-    display: inline;
   }
 
   .ch-act-btn svg.i {

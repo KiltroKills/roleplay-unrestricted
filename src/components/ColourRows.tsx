@@ -45,9 +45,12 @@ interface ColourRowsProps {
   /** Goes up when the dialog closes, so a slow file cannot land in the next visit. */
   visit: RefObject<number>;
   openPart: LookPart | null;
-  onOpenPart: (part: LookPart | null) => void;
+  /** Left out when one part is all there is, which then stays open. */
+  onOpenPart?: (part: LookPart | null) => void;
+  /** Shows this part alone. */
+  only?: LookPart;
   onUpdate: (patch: Partial<Theme>) => void;
-  onChooseBackground: () => void;
+  onGenerateBackground: () => void;
 }
 
 /** The Colours tab: a row for each part, and a dropdown under the open one. */
@@ -59,10 +62,13 @@ export function ColourRows({
   visit,
   openPart,
   onOpenPart,
+  only,
   onUpdate,
-  onChooseBackground,
+  onGenerateBackground,
 }: ColourRowsProps) {
   const uploads = useUploads();
+  // Two sets of rows can be on the page, so each has ids of its own.
+  const ids = only ? 'cz-only' : 'cz';
   /** The kind on show, which runs ahead of the look until a file is added. */
   const [kinds, setKinds] = useState<Partial<Record<LookPart, Kind>>>({});
   const [busyPart, setBusyPart] = useState<LookPart | null>(null);
@@ -147,9 +153,7 @@ export function ColourRows({
   const chooseFile = (part: LookPart, kind: 'image' | 'video') => {
     setProblem('');
     target.current = part;
-    // The background's photo can also be generated, so it has a sheet of its own.
-    if (part === 'background' && kind === 'image') onChooseBackground();
-    else (kind === 'image' ? imageInput : videoInput).current?.click();
+    (kind === 'image' ? imageInput : videoInput).current?.click();
   };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>, kind: 'image' | 'video') => {
@@ -219,7 +223,7 @@ export function ColourRows({
     const saved = draft.looks?.[part];
     const fill = isWorn ? saved?.fill : undefined;
     const picture = part === 'background' && isWorn && kind === 'image' && !fill ? draft.backgroundImage : undefined;
-    // The photo set by right click takes the same options as an uploaded one.
+    // A generated photo takes the same options as an uploaded one.
     const look: Look = picture ? { ...saved, fill: { kind: 'image', id: 'picture', tone: '#000000' } } : { ...saved, fill };
     const choices = PARTS[part].choices.filter((c) => !['style', 'type', 'effect'].includes(c.id) && (c.when?.(look) ?? true));
     const levels = PARTS[part].levels.filter((l) => l.when?.(look) ?? true);
@@ -235,6 +239,7 @@ export function ColourRows({
         busy={busyPart === part}
         canRemove={(id) => !isSavedLook(id)}
         onUpload={() => chooseFile(part, kind)}
+        onGenerate={part === 'background' && kind === 'image' ? onGenerateBackground : undefined}
         onPick={(upload) => wear(part, { kind, id: upload.id, tone: upload.tone })}
         onRemove={handleRemoveUpload}
       />
@@ -249,7 +254,7 @@ export function ColourRows({
     );
 
     return (
-      <div className="lk-body" id={`cz-more-${part}`}>
+      <div className="lk-body" id={`${ids}-more-${part}`}>
         {!LEADS.includes(part) && kindPicker}
         {part === 'background' && kind !== 'colour' && isWorn && (
           <BackgroundPreview
@@ -320,7 +325,7 @@ export function ColourRows({
           <div className="lk-levels">
             {fill?.kind === 'gradient' && (
               <Slider
-                id={`cz-${part}-angle`}
+                id={`${ids}-${part}-angle`}
                 label="Angle"
                 min={0}
                 max={360}
@@ -334,7 +339,7 @@ export function ColourRows({
               return (
                 <Slider
                   key={level.id}
-                  id={`cz-${part}-${level.id}`}
+                  id={`${ids}-${part}-${level.id}`}
                   label={typeof level.label === 'string' ? level.label : level.label(look)}
                   min={level.min}
                   max={level.max}
@@ -370,7 +375,7 @@ export function ColourRows({
         tabIndex={-1}
         onChange={(e) => handleFile(e, 'video')}
       />
-      {LOOK_PARTS.map((part) => {
+      {(only ? [only] : LOOK_PARTS).map((part) => {
         const label = LABELS[part];
         const isOpen = openPart === part;
         const kind = kindOf(part);
@@ -378,14 +383,14 @@ export function ColourRows({
           !!draft[part] || !!draft.looks?.[part] || (part === 'background' && !!draft.backgroundImage);
         const cover = fillCss(draft.looks?.[part]?.fill, false) ??
           (part === 'background' && draft.backgroundImage ? `url("${draft.backgroundImage}")` : null);
-        const toggle = () => onOpenPart(isOpen ? null : part);
+        const toggle = () => onOpenPart?.(isOpen ? null : part);
         return (
           <div key={part} ref={isOpen ? openRow : undefined} className={cn('lk-part', isOpen && 'open')}>
             <div className="cz-row beside">
               <div className="cz-line">
                 <div>
                   <div className="cz-label">
-                    <label className="cz-name" htmlFor={`cz-${part}`}>
+                    <label className="cz-name" htmlFor={`${ids}-${part}`}>
                       {label}
                     </label>
                     <button
@@ -397,7 +402,7 @@ export function ColourRows({
                       onClick={() => {
                         reset(part);
                         // This button turns off now, so focus stays in the row.
-                        document.getElementById(`cz-arrow-${part}`)?.focus({ preventScroll: true });
+                        document.getElementById(`${ids}-${onOpenPart ? 'arrow-' : ''}${part}`)?.focus({ preventScroll: true });
                       }}
                     >
                       <Icon name="replay" />
@@ -411,7 +416,7 @@ export function ColourRows({
                   <div className="lk-split">
                     {cover ? (
                       <button
-                        id={`cz-${part}`}
+                        id={`${ids}-${part}`}
                         type="button"
                         className="cz-swatch lk-swatch"
                         style={{ backgroundImage: cover }}
@@ -420,24 +425,26 @@ export function ColourRows({
                       />
                     ) : (
                       <input
-                        id={`cz-${part}`}
+                        id={`${ids}-${part}`}
                         type="color"
                         className="cz-swatch"
                         value={colors[part]}
                         onChange={(e) => onUpdate({ [part]: e.target.value })}
                       />
                     )}
-                    <button
-                      id={`cz-arrow-${part}`}
-                      type="button"
-                      className="lk-arrow"
-                      aria-label={`More for ${label.toLowerCase()}`}
-                      aria-expanded={isOpen}
-                      aria-controls={isOpen ? `cz-more-${part}` : undefined}
-                      onClick={toggle}
-                    >
-                      <Icon name="chev" />
-                    </button>
+                    {onOpenPart && (
+                      <button
+                        id={`${ids}-arrow-${part}`}
+                        type="button"
+                        className="lk-arrow"
+                        aria-label={`More for ${label.toLowerCase()}`}
+                        aria-expanded={isOpen}
+                        aria-controls={isOpen ? `${ids}-more-${part}` : undefined}
+                        onClick={toggle}
+                      >
+                        <Icon name="chev" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
