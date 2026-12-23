@@ -15,7 +15,7 @@ import { isVideo, MEDIA_TYPES, takeUpload } from '../lib/art';
 import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
 import { pickMedia } from '../lib/fileDrop';
-import { CHAT_PARTS, fillCss, firstGradient, levelOf, lookVars, optionOf, PARTS } from '../lib/looks';
+import { asShown, CHAT_PARTS, fillCss, firstGradient, levelOf, lookVars, optionOf, PARTS } from '../lib/looks';
 import { withoutUpload } from '../lib/own';
 import { resolveColors } from '../lib/theme';
 import { dropUpload, findUpload, isListed, offered, useUploads, type Upload } from '../lib/uploads';
@@ -120,7 +120,9 @@ export function ColourRows({
   const draftRef = useRef(draft);
   draftRef.current = draft;
 
-  const colors = resolveColors(draft);
+  // What follows the background does so as it shows. Its own colour stays, to go back to.
+  const shown = asShown(draft);
+  const colors = { ...resolveColors(shown), background: resolveColors(draft).background };
 
   useEffect(() => {
     setProblem('');
@@ -320,8 +322,8 @@ export function ColourRows({
             onPick={(style) => setOption(part, 'style', style)}
           />
         )}
-        {part === 'text' && <TextPreview theme={draft} name={character?.name ?? 'Your character'} />}
-        {part === 'names' && <NamesPreview theme={draft} name={character?.name ?? 'Your character'} />}
+        {part === 'text' && <TextPreview theme={shown} name={character?.name ?? 'Your character'} />}
+        {part === 'names' && <NamesPreview theme={shown} name={character?.name ?? 'Your character'} />}
         {part === 'buttons' && (
           <ButtonTypes
             theme={draft}

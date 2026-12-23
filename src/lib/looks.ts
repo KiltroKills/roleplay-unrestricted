@@ -1,7 +1,7 @@
 import type { Fill, GradientStop, Look, LookPart, Theme } from '../types';
 import { FONTS } from '../data/fonts';
 import { average, inkOn, luminance, mix } from './color';
-import { findUpload, pictureOf } from './uploads';
+import { findUpload, isLost, pictureOf } from './uploads';
 
 /**
  * What each part can wear on top of its colour: a gradient, an image or a
@@ -220,6 +220,8 @@ export const PARTS: Record<LookPart, { choices: Choice[]; levels: Level[] }> = {
 /* ---------- Reading a look ---------- */
 
 export function optionOf(part: LookPart, look: Look | undefined, id: string): string {
+  // A video cannot be tiled, so what was picked for an image fills instead.
+  if (part === 'background' && id === 'fit' && look?.fill?.kind === 'video' && look.options?.fit === 'tile') return 'fill';
   return look?.options?.[id] ?? PARTS[part].choices.find((c) => c.id === id)?.start ?? '';
 }
 
@@ -252,6 +254,24 @@ export function fillCss(fill: Fill | undefined, moves: boolean, speed = 100): st
 export function menuSurface(look: Look | undefined, color: string): string | null {
   if (!look?.fill) return null;
   return mix(toneOf(look.fill), color, levelOf('menu', look, 'dim') / 100);
+}
+
+/** Whether a gradient, image or video is over the background's colour, which is then out of sight. */
+export const isCovered = ({ backgroundImage, looks }: Theme): boolean => {
+  const fill = looks?.background?.fill;
+  return !!backgroundImage || (!!fill && !isLost(fill));
+};
+
+/**
+ * The look as it shows. A colour that is covered is only kept to go back to: nothing
+ * follows it, and what is around the picture has the colours of the app.
+ */
+export const asShown = (look: Theme, app: Theme = {}): Theme =>
+  isCovered(look) ? { ...look, background: isCovered(app) ? undefined : app.background } : look;
+
+/** What words right on the picture are read against. Null for one whose colour nobody has measured. */
+export function pictureTone(look: Look | undefined, under: string): string | null {
+  return look?.fill ? mix(toneOf(look.fill), under, levelOf('background', look, 'dim') / 100) : null;
 }
 
 export interface Cover {

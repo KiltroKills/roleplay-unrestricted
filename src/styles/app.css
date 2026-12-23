@@ -136,6 +136,31 @@ svg.gem {
   color: var(--card-text);
 }
 
+/* So do the gem packs, whose prices have to be read. */
+.area[data-wallpaper] .group {
+  --text: var(--card-text);
+  --muted: var(--card-muted);
+  --line: color-mix(in srgb, var(--card-text) 8%, transparent);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.area[data-wallpaper] .pf-cell.new {
+  background: var(--surface);
+  color: var(--card-text);
+  --text: var(--card-text);
+}
+
+/* Words right on the picture keep clear of whatever is behind them. */
+.area[data-wallpaper] :is(.tab-head h2, .tab-label, .cl-row, .pf-account, .pf-stats, .empty-state > p, .wordmark) {
+  text-shadow: 0 0 10px var(--halo), 0 1px 3px var(--halo);
+}
+
+/* The bar on phones has the page's own colour behind it. */
+.area[data-wallpaper] .dock {
+  --text: var(--bar-text);
+}
+
 .dim {
   position: absolute;
   inset: 0;
@@ -2309,11 +2334,18 @@ svg.gem {
 /* On a picture these words have nothing behind them but the picture. */
 .area:is([data-wallpaper], [data-chat-page="cover"]) :is(.chat-cast, .m-top, .m-more, .m-redo) {
   --muted: var(--text);
-  text-shadow: 0 0 10px var(--bg), 0 1px 3px var(--bg);
+  text-shadow: 0 0 10px var(--halo, var(--bg)), 0 1px 3px var(--halo, var(--bg));
 }
 
 .area:is([data-wallpaper], [data-chat-page="cover"]) :is(.m-more, .m-redo, .m-pin) svg.i {
-  filter: drop-shadow(0 0 3px var(--bg));
+  filter: drop-shadow(0 0 3px var(--halo, var(--bg)));
+}
+
+.area[data-wallpaper] :is(.ch-you, .m-side .no-face, .chat-tools .mobile-menu-btn) {
+  --text: var(--card-text);
+  --muted: var(--card-muted);
+  background: var(--surface);
+  color: var(--text);
 }
 
 /* Its own blue can be close to the picture's colour, so it gets an edge to stand out by. */

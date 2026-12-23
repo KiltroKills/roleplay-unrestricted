@@ -2,7 +2,7 @@ import type { OwnLook, Theme } from '../types';
 import { fontStack } from '../data/fonts';
 import { inkOn, luminance, mix } from './color';
 import { fillCss, toneOf } from './looks';
-import { chatPageLook, readOwnKey, type OwnPlace, type PartState, type Scope } from './own';
+import { readOwnKey, type OwnPlace, type PartState, type Scope } from './own';
 import type { Part, Piece } from './parts';
 import { effectStyle } from './partStyles';
 
@@ -264,34 +264,20 @@ function rulesOf(look: OwnLook, part: Part, piece: Piece, scope: Scope, state: s
   return css;
 }
 
-/** A chat's own background colours its bars too. A picture there is drawn by Backdrop. */
-function chatPageRules(theme: Theme): string {
-  const look = chatPageLook(theme);
-  if (!look) return '';
-  const surface = surfaceOf(look);
-  return rule('.chat-main', {
-    ...(surface && inkStyle(inkOn(surface), false)),
-    ...(!look.fill && look.color && { '--bg': look.color, background: look.color }),
-  });
-}
-
-/** `chat` is the look in the open chat, which leaves out the background all chats have when it has its own. */
-export function ownCss(theme: Theme, moves: boolean, chat: Theme): string {
+/** The background all chats have is not among them: a chat wears it as its look. See `shownInChat`. */
+export function ownCss(theme: Theme, moves: boolean): string {
   const places = Object.entries(theme.own ?? {}).flatMap(([key, look]) => {
     const place = readOwnKey(key);
     return place && place.part !== 'chat-page' ? [{ ...place, look }] : [];
   });
-  return (
-    chatPageRules(chat) +
-    places
-      .sort((a, b) => rankOf(a) - rankOf(b))
-      .map(({ look, at, inside, scope, state }) => {
-        const css = rulesOf(look, at, inside, scope, STATE_WHERE[state](at), moves);
-        // A finger leaves things pointed at after it is gone.
-        return state === 'hover' && css ? `@media (hover: hover){${css}}\n` : css;
-      })
-      .join('')
-  );
+  return places
+    .sort((a, b) => rankOf(a) - rankOf(b))
+    .map(({ look, at, inside, scope, state }) => {
+      const css = rulesOf(look, at, inside, scope, STATE_WHERE[state](at), moves);
+      // A finger leaves things pointed at after it is gone.
+      return state === 'hover' && css ? `@media (hover: hover){${css}}\n` : css;
+    })
+    .join('');
 }
 
 /** Keeps a part looking pointed at, pressed or open while that look is being changed. */

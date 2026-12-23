@@ -1,5 +1,5 @@
 import type { ChatPlace, ChatThread, Theme } from '../types';
-import { fillCss } from './looks';
+import { asShown, fillCss } from './looks';
 import { chatPageLook, withoutOwn } from './own';
 import { wearBackground } from './pages';
 import { cleanTheme, isSameTheme } from './theme';
@@ -133,10 +133,10 @@ export function shownInChat(app: Theme): Theme {
   const own = fill && fill !== 'none' ? { fill, levels: { dim, blur, speed } } : undefined;
   return cleanTheme({
     ...app,
-    background: color ?? app.background,
+    background: color ?? asShown(app).background,
     backgroundImage: undefined,
     looks: { ...app.looks, background: own },
-  });
+  }, true);
 }
 
 async function ratioOf(src: string): Promise<number | undefined> {
@@ -169,7 +169,7 @@ export const isSamePlaces = (a: PlaceDraft[], b: PlaceDraft[]): boolean =>
   startOf(a) === startOf(b) &&
   a.every((p, i) => {
     const q = b[i];
-    return p === q || (p.id === q.id && p.name.trim() === q.name.trim() && isSameTheme(wearPlace({}, p), wearPlace({}, q)));
+    return p === q || (p.id === q.id && p.name.trim() === q.name.trim() && isSameTheme(asShown(wearPlace({}, p)), asShown(wearPlace({}, q))));
   });
 
 /** A place was once only a picture. */

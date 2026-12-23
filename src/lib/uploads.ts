@@ -78,6 +78,8 @@ async function inStore<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore
 /* ---------- What the page shows ---------- */
 
 let uploads: Upload[] = [];
+/** The saved ones are in. Until then a file that is not there may still come. */
+let isRead = false;
 const movingBlobs = new Map<string, Blob>();
 /** Moving pictures at another speed, by id and speed. */
 const paced = new Map<string, string>();
@@ -130,7 +132,8 @@ export async function loadUploads(usedIds: Set<string>): Promise<void> {
   const added = saved
     .filter((u) => !known.has(u.id) && !isLeftOver(u))
     .sort((a, b) => b.id.localeCompare(a.id));
-  if (added.length > 0) publish([...uploads, ...added.map(show)]);
+  isRead = true;
+  publish([...uploads, ...added.map(show)]);
 }
 
 export const uploadById = (id: string): Upload | undefined => uploads.find((u) => u.id === id);
@@ -138,6 +141,9 @@ export const uploadById = (id: string): Upload | undefined => uploads.find((u) =
 export function findUpload(fill: Fill | undefined): Upload | undefined {
   return fill && fill.kind !== 'gradient' ? uploadById(fill.id) : undefined;
 }
+
+/** Whether this fill's file is gone from this device for good. */
+export const isLost = (fill: Fill): boolean => isRead && fill.kind !== 'gradient' && !findUpload(fill);
 
 /** Whether a picker still has this fill's file to go back to. */
 export const isListed = (fill: Fill | undefined): boolean => {
