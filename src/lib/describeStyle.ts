@@ -213,14 +213,14 @@ const PART_NAMES: Record<keyof Theme, string> = {
   hiddenMenu: 'menu items',
 };
 
-/** "More like this photo" points at the picture; it is not a size or a tile. */
+/** "More like these photos" points at the pictures; it is not a size or a tile. */
 const PICTURE_WORDS =
-  /\b(?:(?:much|way|more|bit)\s+)*(?:like|as|match(?:es|ing)?|from|of|in|on|with|use|using)\s+(?:(?:this|that|the|my|attached|uploaded)\s+)*(?:pictures?|photos?|images?|pics?|screenshots?)\b|\b(?:(?:much|way|more|bit)\s+)*like\s+(?:this|that)\b/g;
+  /\b(?:(?:much|way|more|bit)\s+)*(?:like|as|match(?:es|ing)?|from|of|in|on|with|use|using)\s+(?:(?:this|that|these|those|the|my|all|both|of|attached|uploaded)\s+)*(?:pictures?|photos?|images?|pics?|screenshots?)\b|\b(?:(?:much|way|more|bit)\s+)*like\s+(?:(?:all|both)\s+(?:of\s+)?)?(?:this|that|these|those)\b/g;
 
 /**
  * Turns a typed description into theme changes. It reads colours, sizes,
  * fonts, moods and menu items by keyword, on the device: nothing is sent out.
- * `picture` holds the colours of an attached picture; anything typed wins over it.
+ * `picture` holds the colours of the attached pictures; anything typed wins over them.
  */
 export function describeStyle(
   input: string,

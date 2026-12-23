@@ -3839,12 +3839,45 @@ svg.gem {
   position: relative;
   flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  gap: 8px;
   padding: 0 14px 14px;
+}
+
+/* One row that scrolls sideways and fades where more pictures wait.
+   The padding, taken back by the margin, leaves room for focus rings. */
+.cz-pictures {
+  flex: 1;
+  min-width: 0;
+  margin: -6px 0;
+  padding: 6px 6px 6px 0;
+  display: flex;
+  gap: 8px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding: 0 32px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start, 0px),
+    #000 calc(100% - var(--fade-end, 0px)),
+    transparent
+  );
+}
+
+.cz-pictures::-webkit-scrollbar {
+  display: none;
+}
+
+.cz-pictures li {
+  flex: none;
+  display: flex;
 }
 
 /* Sits on the well, so it takes less ink than a tab to reach the same grey. */
 .cz-picture {
+  flex: none;
   height: 44px;
   margin-left: auto;
   padding: 0 13px 0 10px;
@@ -3878,7 +3911,7 @@ svg.gem {
 .cz-unpick {
   flex: none;
   width: var(--target);
-  height: var(--target);
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4428,7 +4461,7 @@ svg.gem {
   }
 
   .cz-unpick {
-    width: 36px;
+    width: 30px;
     height: 32px;
   }
 

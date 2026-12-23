@@ -42,8 +42,9 @@ function shiftUntil(hex: string, end: string, done: (color: string) => boolean):
 }
 
 /**
- * The look of a picture: its main shade goes behind everything and its
- * strongest colour on the buttons. Both shift until words stay readable.
+ * The look of a picture, or of several read as one: its main shade goes behind
+ * everything and its strongest colour on the buttons. Both shift until words
+ * stay readable.
  * Menu, cards and text follow the background.
  */
 export function colorsFromPixels(data: Uint8ClampedArray): Partial<Theme> {

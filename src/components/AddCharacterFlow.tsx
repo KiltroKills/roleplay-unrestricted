@@ -123,7 +123,13 @@ export function AddCharacterFlow({
     setGenError('');
     const photos = await Promise.all(files.map((file) => readPhoto(file).catch(() => null)));
     const added = photos.flatMap((src) => (src ? [{ id: nextId(), src }] : []));
-    if (added.length < files.length) setGenError('That file could not be opened. Try a JPG or PNG.');
+    // Closed while the files were being read.
+    if (modeRef.current === 'closed') return;
+    const failed = files.length - added.length;
+    if (failed > 0) {
+      const which = files.length === 1 ? 'That file' : `${failed} of ${files.length} files`;
+      setGenError(`${which} could not be opened. Try a JPG or PNG.`);
+    }
     setReferences((prev) => [...prev, ...added].slice(0, MAX_REFERENCES));
   };
 
