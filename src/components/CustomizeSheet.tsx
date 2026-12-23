@@ -119,7 +119,8 @@ export function CustomizeSheet({
   const [text, setText] = useState('');
   const [pictures, setPictures] = useState<Picture[]>([]);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  /** What just happened, for screen readers only: the box itself stays clear. */
+  const [spoken, setSpoken] = useState('');
   const [measured, setMeasured] = useState<CurrentSizes>({
     tileSize: 230,
     tileCorners: 12,
@@ -168,7 +169,7 @@ export function CustomizeSheet({
       setText('');
       visit.current += 1;
       setPictures([]);
-      setNote(null);
+      setSpoken('');
       if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
     };
   }, [open]);
@@ -182,12 +183,10 @@ export function CustomizeSheet({
 
   /** Says what went back, and mentions Save only when there is something to save. */
   const noteReset = (what: string, next: Theme) =>
-    setNote({
-      text: `${what} reset to the original look.${isSameTheme(next, saved) ? '' : ' Press Save to keep it.'}`,
-    });
+    setSpoken(`${what} reset to the original look.${isSameTheme(next, saved) ? '' : ' Press Save to keep it.'}`);
 
   const update = (patch: Partial<Theme>) => {
-    setNote(null);
+    setSpoken('');
     onChange(cleanTheme({ ...draft, ...patch }));
   };
 
@@ -196,7 +195,7 @@ export function CustomizeSheet({
     e.target.value = '';
     if (files.length === 0) return;
     const thisVisit = visit.current;
-    setNote(null);
+    setSpoken('');
     let failed = 0;
     // One at a time: a phone can run out of memory opening many photos at once.
     for (const file of files) {
@@ -211,7 +210,7 @@ export function CustomizeSheet({
     }
     if (failed === 0 || thisVisit !== visit.current) return;
     const which = files.length === 1 ? 'That file' : `${failed} of ${files.length} files`;
-    setNote({ text: `${which} could not be opened. Try a JPG or PNG.`, bad: true });
+    setSpoken(`${which} could not be opened. Try a JPG or PNG.`);
   };
 
   const handleApply = () => {
@@ -222,14 +221,11 @@ export function CustomizeSheet({
     }
     const result = describeStyle(text, draft, sizes, colorsOf(pictures));
     if (result.kind === 'unknown') {
-      setNote({
-        text: 'No style found in that. Name a colour, size, font or mood, like "navy background with pink buttons".',
-        bad: true,
-      });
+      setSpoken('No style found in that. Name a colour, size, font or mood, like "navy background with pink buttons".');
       return;
     }
     if (result.kind === 'same') {
-      setNote({ text: 'The app already looks like that. No gems used.' });
+      setSpoken('The app already looks like that. No gems used.');
       return;
     }
     if (result.kind === 'reset') {
@@ -240,19 +236,19 @@ export function CustomizeSheet({
       return;
     }
     if (gems < COST.style) {
-      setNote({ text: `You need ${COST.style - gems} more gems to apply this.`, bad: true });
+      setSpoken(`You need ${COST.style - gems} more gems to apply this.`);
       onNeedGems();
       return;
     }
     setBusy(true);
-    setNote(null);
+    setSpoken('');
     applyTimer.current = window.setTimeout(() => {
       applyTimer.current = null;
       setBusy(false);
       setText('');
       // A picture still opening when Apply was pressed was not used, so it stays.
       setPictures((prev) => prev.filter((p) => !pictures.includes(p)));
-      setNote({ text: `Changed ${listParts(result.parts)}.` });
+      setSpoken(`Changed ${listParts(result.parts)}.`);
       onApply(result.theme);
     }, 520);
   };
@@ -409,12 +405,12 @@ export function CustomizeSheet({
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value);
-                  setNote(null);
+                  setSpoken('');
                 }}
               />
-              <div role="status">
-                {note && <p className={cn('cz-note', note.bad && 'bad')}>{note.text}</p>}
-              </div>
+              <p className="sr-only" role="status">
+                {spoken}
+              </p>
               <div className="cz-well-foot">
                 {pictures.length > 0 && (
                   <PictureStrip
@@ -422,7 +418,7 @@ export function CustomizeSheet({
                     disabled={busy}
                     onRemove={(id) => {
                       setPictures((prev) => prev.filter((p) => p.id !== id));
-                      setNote(null);
+                      setSpoken('');
                       pictureButtonRef.current?.focus({ preventScroll: true });
                     }}
                   />

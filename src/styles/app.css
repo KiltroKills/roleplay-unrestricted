@@ -4093,19 +4093,6 @@ svg.gem {
   cursor: default;
 }
 
-.cz-note {
-  flex: none;
-  padding: 0 14px 12px;
-  font-size: 14px;
-  line-height: 20px;
-  color: color-mix(in srgb, var(--text) 78%, transparent);
-  text-wrap: pretty;
-}
-
-.cz-note.bad {
-  color: var(--danger);
-}
-
 .cz-btn.btn-primary {
   flex: none;
   height: 48px;
@@ -4781,11 +4768,6 @@ svg.gem {
     padding: 9px 12px;
     font-size: 16px;
     line-height: 22px;
-  }
-
-  .cz-note {
-    padding: 0 12px 8px;
-    line-height: 18px;
   }
 
   .cz-well-foot {
