@@ -1,6 +1,6 @@
-import type { HideableMenuItem, Theme } from '../types';
+import type { HideableMenuItem, Look, LookPart, Theme } from '../types';
 import { FONTS, type FontId } from '../data/fonts';
-import { LOOK_PARTS, withoutFill } from './looks';
+import { LOOK_PARTS, PARTS, withoutFill, type Choice } from './looks';
 import { cleanTheme, inkOn, luminance, mix, type ColorKey, type SizeKey } from './theme';
 
 /** Sizes on screen right now, so "bigger" has something to start from. */
@@ -149,6 +149,67 @@ const MENU_WORDS: [HideableMenuItem, RegExp][] = [
   ['settings', /\bsettings?\b/],
 ];
 
+const LOOK_NOUNS: [LookPart, RegExp][] = [
+  ['buttons', /\bbuttons?\b/g],
+  ['cards', /\b(cards?|tiles?|characters?)\b/g],
+  ['text', /\b(texts?|names?|titles?|headings?|letters?|lettering)\b/g],
+  ['menu', /\b(menus?|side ?bar)\b/g],
+];
+
+/** Other words for an option, by part, choice and option. Its label always works. */
+const LOOK_WORDS: Record<string, string> = {
+  'buttons/type/outline': 'outlined|hollow',
+  'buttons/type/glass': 'glassy|frosted|transparent|see through',
+  'buttons/type/gloss': 'glossy|shiny',
+  'buttons/type/3d': 'raised|chunky',
+  'buttons/type/neon': 'glowing',
+  'buttons/type/pressed': 'sunken|inset',
+  'buttons/type/sticker': 'stickers?',
+  'buttons/shape/square': 'sharp',
+  'buttons/shape/soft': 'rounded',
+  'buttons/shape/pill': 'round',
+  'cards/style/outline': 'outlined',
+  'cards/style/raised': '3d|lifted',
+  'cards/style/glass': 'glassy|frosted',
+  'cards/style/frame': 'framed|frames',
+  'cards/style/print': 'polaroids?|printed',
+  'cards/hover/tilt': 'tilting',
+  'text/effect/shadow': 'shadows|shadowed',
+  'text/effect/outline': 'outlined',
+  'text/effect/glow': 'glowing',
+  'text/effect/raised': '3d|embossed',
+  'text/effect/pressed': 'engraved|sunken',
+  'menu/edge/shadow': 'shadows',
+  'menu/edge/glow': 'glowing',
+};
+
+/** Words too common to stand for an option. "No glow" is how to ask for these. */
+const VAGUE_OPTIONS = ['none', 'line', 'fill', 'still', 'fade'];
+
+interface LookWord {
+  part: LookPart;
+  choice: Choice;
+  option: string;
+  words: RegExp;
+}
+
+/** Read off the dropdowns themselves, so a new option can be asked for at once. */
+const LOOK_OPTIONS: LookWord[] = LOOK_NOUNS.flatMap(([part]) =>
+  PARTS[part].choices
+    .filter((choice) => choice.id !== 'on' && choice.id !== 'mark')
+    .flatMap((choice) =>
+      choice.options
+        .filter((option) => !VAGUE_OPTIONS.includes(option.id))
+        .map((option) => {
+          const others = LOOK_WORDS[`${part}/${choice.id}/${option.id}`];
+          const words = [option.label.toLowerCase(), ...(others ? [others] : [])].join('|');
+          return { part, choice, option: option.id, words: new RegExp(`\\b(?:${words})\\b`) };
+        }),
+    ),
+);
+
+const ON_TOUCH = /\b(?:when|on|if|while)(?: (?:i|you|they are|its?))? ?(?:press|click|tap|hover|touch)\w*(?: (?:them|it|over|on))?\b/;
+
 /** Every font by its own name, longest first, then the kinds people ask for. */
 const FONT_WORDS: [RegExp, FontId][] = [
   ...[...FONTS]
@@ -212,6 +273,65 @@ function findTargets(clause: string): Found<ColorKey>[] {
   }).sort((a, b) => a.at - b.at);
 }
 
+/**
+ * Picks options from the dropdowns: "pill buttons", "glowing names", "framed
+ * cards". Gives back the text without those words, so nothing reads them twice.
+ */
+function readLooks(text: string, wear: (part: LookPart, patch: Look) => void): string {
+  return text
+    .split(/([,.;!?\n]+|\b(?:and|but|plus|then)\b)/)
+    .map((clause) => {
+      const isTouch = ON_TOUCH.test(clause);
+      let rest = clause.replace(ON_TOUCH, ' ');
+      // "Soft pink" is a colour and not a shape, so colours are covered up.
+      const cover = (from: string) => from.replace(COLOR_WORD, (color) => '#'.repeat(color.length));
+      const nouns = LOOK_NOUNS.flatMap(([part, words]) =>
+        [...rest.matchAll(words)].map((m) => ({ part, word: m[0], at: m.index })),
+      );
+      if (nouns.length === 0) return clause;
+      const dressed = new Set<LookPart>();
+
+      for (const { part, choice, option, words } of LOOK_OPTIONS) {
+        const isTouchChoice = choice.id === 'hover' || choice.id === 'press';
+        if (isTouchChoice !== isTouch && option !== 'tilt') continue;
+        const hit = cover(rest).match(words);
+        if (hit?.index === undefined) continue;
+        const at = hit.index;
+        // Between two parts that both have the option, the nearer one gets it.
+        const near = nouns
+          .filter((n) => LOOK_OPTIONS.some((o) => o.part === n.part && o.words.test(hit[0]) && (o.choice.id === 'hover' || o.choice.id === 'press') === isTouchChoice))
+          .sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
+        if (near?.part !== part) continue;
+        const off = rest.slice(0, at).match(/\b(?:no|without|remove|not)\s+(?:\w+\s+)?$/);
+        const picks: Record<string, string> = { [choice.id]: off ? choice.start : option };
+        if (part === 'text' && !off) {
+          picks.on = /name/.test(near.word) ? 'names' : /title|heading/.test(near.word) ? 'titles' : 'all';
+        }
+        wear(part, { options: picks });
+        dressed.add(part);
+        // Spaces keep every other word where it was.
+        const from = off?.index ?? at;
+        const to = at + hit[0].length;
+        rest = rest.slice(0, from) + ' '.repeat(to - from) + rest.slice(to);
+      }
+
+      const clear = cover(rest).match(/\b(?:see through|transparent|glass|glassy|frosted)\b/);
+      if (clear?.index !== undefined && nouns.some((n) => n.part === 'menu')) {
+        wear('menu', { levels: { clear: 60 } });
+        dressed.add('menu');
+        rest = rest.replace(clear[0], ' ');
+      }
+      if (dressed.size === 0) return clause;
+      // With nothing else asked of it, "framed cards" must not go on to share a
+      // colour named for another part.
+      if (cover(rest) === rest && !UP.test(rest) && !DOWN.test(rest)) {
+        for (const [part, words] of LOOK_NOUNS) if (dressed.has(part)) rest = rest.replace(words, ' ');
+      }
+      return rest.replace(/\b(corners?|edges?|effects?|shapes?|style)\b/g, ' ');
+    })
+    .join('');
+}
+
 /** One colour for the whole app: worn as it is when very dark or light, else as the accent. */
 function paletteFrom(color: string): Partial<Palette> {
   const light = luminance(color);
@@ -223,7 +343,7 @@ function paletteFrom(color: string): Partial<Palette> {
 const PART_NAMES: Record<keyof Theme, string> = {
   background: 'background',
   backgroundImage: 'background',
-  looks: 'textures',
+  looks: 'styles',
   menu: 'menu colour',
   cards: 'card colour',
   text: 'text colour',
@@ -292,6 +412,21 @@ export function describeStyle(
   };
 
   if (picture) set(picture);
+
+  // Before the moods: "neon buttons" is a kind of button and not a neon app.
+  text = readLooks(text, (part, patch) => {
+    const look = next.looks?.[part];
+    set({
+      looks: {
+        ...next.looks,
+        [part]: {
+          ...look,
+          options: { ...look?.options, ...patch.options },
+          levels: { ...look?.levels, ...patch.levels },
+        },
+      },
+    });
+  });
 
   // A mood first, so anything named on top of it wins.
   const withoutColors = text.replace(COLOR_WORD, ' ');
