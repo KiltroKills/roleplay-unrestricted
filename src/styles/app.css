@@ -2039,6 +2039,42 @@ svg.gem {
   height: 17px;
 }
 
+/* A character's row: all of it starts a chat, but for its edit button. */
+.dr-row.two {
+  position: relative;
+}
+
+.dr-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.dr-edit {
+  position: relative;
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  margin: 0 -8px 0 auto;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: color 120ms var(--ease-standard);
+}
+
+.dr-edit:hover {
+  color: var(--text);
+}
+
+.dr-edit svg.i {
+  width: 16px;
+  height: 16px;
+}
+
+.dr-edit + .new {
+  margin-left: 0;
+}
+
 .dr-label {
   font-size: calc(13px * var(--text-scale));
   color: var(--muted);
@@ -2310,6 +2346,11 @@ svg.gem {
   --muted: var(--card-muted);
   background: var(--surface);
   color: var(--text);
+}
+
+/* Its own blue can be close to the picture's colour, so it gets an edge to stand out by. */
+.area:is([data-wallpaper], [data-chat-page="cover"]) .m-say svg.i {
+  filter: drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 3px var(--bg));
 }
 
 /* Who the visitor plays as here, under the tagline. */
@@ -2756,17 +2797,20 @@ svg.gem {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted);
-  transition: color 120ms var(--ease-standard);
+  color: var(--play);
+  transition: opacity 120ms var(--ease-standard);
 }
 
 .m-say:hover {
-  color: var(--text);
+  opacity: 0.8;
 }
 
+/* Filled, and the line around it rounds the corners off. */
 .m-say svg.i {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+  stroke-width: 3;
 }
 
 .m-wait {

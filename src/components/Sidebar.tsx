@@ -38,6 +38,7 @@ interface SidebarProps {
   onOpenCreate: () => void;
   onOpenCustomize: () => void;
   onOpenQuickChat: (characterId: string) => void;
+  onEditCharacter: (characterId: string) => void;
   onOpenChat: (chatId: string) => void;
   /** `note` says what moved where. */
   onArrange: (what: keyof Arrangement, order: string[], note: string) => void;
@@ -80,6 +81,7 @@ export function Sidebar({
   onOpenCreate,
   onOpenCustomize,
   onOpenQuickChat,
+  onEditCharacter,
   onOpenChat,
   onArrange,
   onSaveArranged,
@@ -277,24 +279,40 @@ export function Sidebar({
             <div key={id} className="sb-list" {...inList('menu', id)}>
               {title('Characters')}
               {filteredChars.map((ch) => (
-                <button
+                <div
                   key={ch.id}
-                  type="button"
-                  className="dr-row"
+                  className="dr-row two"
                   data-own={ch.id}
                   // Pinned ones stay in front, so each moves only among its own kind.
                   {...inList(ch.pinned ? 'pinned' : 'characters', ch.id)}
-                  onClick={() => {
-                    onCloseDrawer();
-                    onOpenQuickChat(ch.id);
-                  }}
                 >
+                  <button
+                    type="button"
+                    className="dr-open"
+                    aria-label={`Start chat with ${ch.name}`}
+                    onClick={() => {
+                      onCloseDrawer();
+                      onOpenQuickChat(ch.id);
+                    }}
+                  />
                   <Face src={ch.face} videoId={ch.videoId} />
                   <span className="nm">{ch.name}</span>
+                  <button
+                    type="button"
+                    className="dr-edit"
+                    aria-label={`Edit ${ch.name}`}
+                    title="Edit character"
+                    onClick={() => {
+                      onCloseDrawer();
+                      onEditCharacter(ch.id);
+                    }}
+                  >
+                    <Icon name="pencil" part="character-edit" />
+                  </button>
                   <span className="new" aria-hidden="true">
                     <Icon name="square-pen" part="character-rows" />
                   </span>
-                </button>
+                </div>
               ))}
             </div>
           )

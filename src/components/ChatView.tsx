@@ -13,7 +13,7 @@ import { plainName } from '../lib/cast';
 import { formatComposerPlaceholder, formatSeconds, moreGems, parseNarration } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPinned } from '../lib/memories';
-import { CAN_SPEAK, findVoice, useVoice } from '../lib/voice';
+import { CAN_SPEAK, useVoice, voiceOf } from '../lib/voice';
 
 /** What the menu beside a message does with it. Editing happens right there. */
 export type MessageAction = 'remove' | 'new-chat' | 'rewind' | 'pin' | 'report';
@@ -561,7 +561,7 @@ export function ChatView({
                 );
               }
               const ch = msg.characterId ? charactersById[msg.characterId] : undefined;
-              const voice = CAN_SPEAK ? findVoice(ch?.voiceId) : undefined;
+              const voice = CAN_SPEAK && ch ? voiceOf(ch) : undefined;
               const lead = leadOf(msg);
               const isReady = !msg.streaming && !msg.typing && msg.media?.status !== 'generating';
               const isEditing = isReady && editingId === msg.id;
@@ -594,7 +594,7 @@ export function ChatView({
                             {heard === msg.id && isLoading ? (
                               <span className="spin lt" />
                             ) : (
-                              <Icon name={heard === msg.id ? 'stop' : 'vol'} />
+                              <Icon name={heard === msg.id ? 'stop' : 'play-round'} />
                             )}
                           </button>
                         )}

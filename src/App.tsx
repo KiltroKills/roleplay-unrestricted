@@ -1795,6 +1795,7 @@ export function App() {
         onOpenCreate={() => handleNewChat()}
         onOpenCustomize={handleOpenCustomize}
         onOpenQuickChat={handleNewChat}
+        onEditCharacter={handleEditCharacter}
         onOpenChat={handleOpenChat}
         onArrange={handleArrange}
         onSaveArranged={handleSaveArranged}

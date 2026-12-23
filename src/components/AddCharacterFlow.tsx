@@ -5,13 +5,13 @@ import {
   CharacterForm,
   draftOf,
   emptyDraft,
-  plainPersona,
   type CharacterDraft,
 } from './CharacterForm';
 import { Icon, SilhouetteSvg } from './Icons';
 import { Portrait } from './Portrait';
 import { SearchField } from './SearchField';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
+import { plainPersona } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown } from '../lib/dialog';
 import { pickMedia, useFileDrop } from '../lib/fileDrop';

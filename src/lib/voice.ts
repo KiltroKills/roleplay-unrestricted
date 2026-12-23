@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Character } from '../types';
+import { plainPersona } from './cast';
 import { parseNarration } from './format';
 import { CAN_SPEAK, speak, type Listener } from './speech';
 import { VOICES, type CharacterVoice } from '../data/voices';
@@ -11,18 +13,34 @@ export function findVoice(id: string | undefined): CharacterVoice | undefined {
   return VOICES.find((v) => v.id === id);
 }
 
+/** What the form says about a character, for `suggestVoice`. */
+export const aboutOf = (char: { name: string; tagline: string; description: string; tags: string[] }) =>
+  [char.name, char.tagline, char.description, ...char.tags].join(' ').trim();
+
+const SHE = /\b(?:she|her|hers|herself|woman|girl|lady|female|queen|princess|goddess|wife|girlfriend|mother|mom|sister|daughter|witch|miss|mrs|ms)\b/gi;
+const HE = /\b(?:he|him|his|himself|man|boy|guy|gentleman|male|king|prince|god|husband|boyfriend|father|dad|brother|son|wizard|mr)\b/gi;
+
 /**
- * The voice to offer first for what is known of a character. Random for now:
- * the same details keep the same pick, and other details get another one.
- * Leaves out the fantasy voices, which suit few characters.
+ * The voice to offer first for what is known of a character: a woman's or a man's
+ * where the words about them say so, and random within that. The same details keep the
+ * same pick, and other details get another one. Leaves out the fantasy voices, which
+ * suit few characters.
  */
 export function suggestVoice(about: string): CharacterVoice {
   let hash = 2166136261;
   for (const letter of about) hash = Math.imul(hash ^ letter.codePointAt(0)!, 16777619);
   // The last bits alone barely change from one letter to the next.
   hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
-  const fitting = VOICES.filter((v) => v.group !== 'fantasy');
+  const isHer = (about.match(SHE)?.length ?? 0) - (about.match(HE)?.length ?? 0);
+  const other = isHer > 0 ? 'men' : isHer < 0 ? 'women' : undefined;
+  const fitting = VOICES.filter((v) => v.group !== 'fantasy' && v.group !== other);
   return fitting[((hash ^ (hash >>> 13)) >>> 0) % fitting.length];
+}
+
+/** Who a character sounds like: the voice picked for them, else the one their form suggests. */
+export function voiceOf({ voiceId, name, tagline = '', persona, tags = [] }: Character): CharacterVoice {
+  const description = persona === plainPersona(name) ? '' : persona;
+  return findVoice(voiceId) ?? suggestVoice(aboutOf({ name, tagline, description, tags }));
 }
 
 /** What is said aloud: the spoken parts, or the narration when nothing is said. */

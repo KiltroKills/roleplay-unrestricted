@@ -7,9 +7,10 @@ import { TagField } from './TagField';
 import { VoicePicker } from './VoicePicker';
 import { CHARACTER_LIMITS as LIMITS } from '../data/seed';
 import type { Art } from '../lib/art';
+import { plainPersona } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { newGreeting, type GreetingDraft } from '../lib/greetings';
-import { findVoice } from '../lib/voice';
+import { aboutOf, findVoice } from '../lib/voice';
 
 export interface CharacterDraft {
   name: string;
@@ -20,9 +21,6 @@ export interface CharacterDraft {
   voiceId?: string;
   tags: string[];
 }
-
-/** Stands in for a description that was left empty. */
-export const plainPersona = (name: string) => `Expressive, distinct character named ${name}.`;
 
 export function draftOf(char: Character): CharacterDraft {
   const greetings = (char.greetings ?? []).map((text) => newGreeting(text));
@@ -329,7 +327,7 @@ export function CharacterForm({
 
           <VoicePicker
             isOpen={choosingVoice}
-            about={[draft.name, draft.tagline, draft.description, ...draft.tags].join(' ').trim()}
+            about={aboutOf(draft)}
             voiceId={draft.voiceId}
             onPick={(voiceId) => {
               onChange({ voiceId });

@@ -149,11 +149,12 @@ export const PARTS: Part[] = [
     isPressed: true,
   }),
   menu('menu-title', 'Section titles', '.sidebar .dr-label', [words('Words', '', { says: true })], { one: 'Section title' }),
-  menu('character-rows', 'Character rows', '.sidebar .dr-row:has(> .nm)', [box('Row'), picture('Face', ':is(img, canvas)', DIRECT), words('Name', '.nm', DIRECT), icon('Pencil', '.new svg.i', { swaps: true, ...DIRECT })], {
+  menu('character-rows', 'Character rows', '.sidebar .dr-row:has(> .nm)', [box('Row'), picture('Face', ':is(img, canvas)', DIRECT), words('Name', '.nm', DIRECT), icon('New chat icon', '.new svg.i', { swaps: true, ...DIRECT })], {
     one: 'Character row',
     likes: [LIKES.menuRows],
     isPressed: true,
   }),
+  menu('character-edit', 'Edit button of a character row', '.dr-edit', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Title', '.tt', DIRECT), words('Last line', '.pv', { id: 'last', ...DIRECT }), words('Time', '.ts', { id: 'time', ...DIRECT })], {
     one: 'Chat row',
     likes: [LIKES.menuRows],
@@ -211,7 +212,7 @@ export const PARTS: Part[] = [
   chat('who', 'Names above messages', '.m .who', [words('Words')]),
   chat('face', 'Faces beside messages', '.m .av', [picture('Face')]),
   chat('your', 'Your messages', '.m.me .bubble', [box('Bubble'), words('Speech', 'span')], { one: 'Message', likes: [LIKES.messages], sizes: 'text' }),
-  chat('say', 'Read aloud button', '.m-say', [icon('Icon', 'svg.i'), box('Button')], { isPressed: true }),
+  chat('say', 'Play button', '.m-say', [icon('Icon', 'svg.i'), box('Button')], { isPressed: true }),
   chat('refresh', 'Refresh button', '.m-redo', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   chat('more', 'Three dots beside a message', '.m-more', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   chat('pin-mark', 'Pin beside your name', '.m-pin', [icon('Icon', 'svg.i')]),
