@@ -943,7 +943,7 @@ svg.gem {
   opacity: 0.72;
 }
 
-.tile-open > img {
+.tile-open > :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1004,7 +1004,7 @@ svg.gem {
   grid-template-rows: 1fr 1fr;
 }
 
-.tile-col.n3 img:first-child {
+.tile-col.n3 > :first-child {
   grid-column: 1 / -1;
 }
 
@@ -1014,12 +1014,12 @@ svg.gem {
   grid-auto-rows: minmax(0, 1fr);
 }
 
-.tile-col:is(.n5, .n6, .n7, .n8) img {
+.tile-col:is(.n5, .n6, .n7, .n8) > * {
   grid-column: span 3;
 }
 
-.tile-col:is(.n5, .n8) img:nth-child(n + 3),
-.tile-col.n7 img:nth-child(n + 5) {
+.tile-col:is(.n5, .n8) > :nth-child(n + 3),
+.tile-col.n7 > :nth-child(n + 5) {
   grid-column: span 2;
 }
 
@@ -1029,18 +1029,18 @@ svg.gem {
   grid-auto-rows: minmax(0, 1fr);
 }
 
-.tile-col:is(.n9, .n10, .n11, .n12, .n13, .n14, .n15, .n16) img {
+.tile-col:is(.n9, .n10, .n11, .n12, .n13, .n14, .n15, .n16) > * {
   grid-column: span 4;
 }
 
-.tile-col:is(.n11, .n15) img:nth-child(n + 4),
-.tile-col:is(.n10, .n14) img:nth-child(n + 7),
-.tile-col.n13 img:nth-child(n + 10),
-.tile-col.n16 img {
+.tile-col:is(.n11, .n15) > :nth-child(n + 4),
+.tile-col:is(.n10, .n14) > :nth-child(n + 7),
+.tile-col.n13 > :nth-child(n + 10),
+.tile-col.n16 > * {
   grid-column: span 3;
 }
 
-.tile-col img {
+.tile-col > * {
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -1552,7 +1552,7 @@ svg.gem {
   border-radius: inherit;
 }
 
-.pf-cell img {
+.pf-cell :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2794,7 +2794,7 @@ svg.gem {
   background: var(--fill);
 }
 
-.char-card img {
+.char-card :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2802,6 +2802,18 @@ svg.gem {
   object-fit: cover;
   object-position: 50% 22%;
   display: block;
+}
+
+/* A photo of a place keeps its own shape. */
+.char-card.whole {
+  width: auto;
+  max-width: 100%;
+}
+
+.char-card.whole img {
+  position: static;
+  width: auto;
+  max-width: 100%;
 }
 
 .char-card .nm {
@@ -2831,6 +2843,20 @@ svg.gem {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* On the still of a video, which looks like a photo. */
+.is-video {
+  position: absolute;
+  left: 7px;
+  bottom: 5px;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.is-video svg.i {
+  width: 18px;
+  height: 18px;
 }
 
 .char-remove svg.i {
@@ -2864,6 +2890,72 @@ svg.gem {
 
 .field-textarea.short {
   height: 92px;
+}
+
+/* New chat: a lower box, so the backgrounds fit above the button. */
+.field-textarea.nc-scene {
+  height: 68px;
+}
+
+/* A chat's backgrounds: each in the shape of its own picture, all equally high. */
+.place-row {
+  --place-h: 93px;
+  row-gap: 18px;
+  margin-top: 0;
+  padding-bottom: 0;
+}
+
+.place {
+  flex: none;
+  min-width: 108px;
+  max-width: 100%;
+}
+
+.place-pic {
+  width: calc(var(--place-h) * var(--ratio));
+  max-width: 100%;
+  height: var(--place-h);
+  margin: 0 auto;
+}
+
+.place-change {
+  position: absolute;
+  inset: 0;
+}
+
+.place-pic .sil :is(img, video) {
+  object-position: center;
+}
+
+.place-pic .char-remove {
+  z-index: 2;
+}
+
+.place-pic .char-remove::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.place .field-input {
+  width: 0;
+  min-width: 100%;
+  height: 36px;
+  margin-top: 16px;
+  padding: 7px 10px;
+  font-size: calc(14px * var(--text-scale));
+}
+
+.place-add {
+  width: 124px;
+  height: var(--place-h);
+  flex: none;
+}
+
+/* Its shapes overlap, so the drawing is faded as a whole. */
+.place-add .sil svg {
+  color: var(--text);
+  opacity: 0.26;
 }
 
 .field-input::placeholder,
@@ -2923,6 +3015,11 @@ svg.gem {
   height: 16px;
 }
 
+.btn-primary .with-cost {
+  display: inline-flex;
+  align-items: center;
+}
+
 .btn-primary .ok {
   display: inline-flex;
   align-items: center;
@@ -2948,6 +3045,7 @@ svg.gem {
 }
 
 .src-row {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
@@ -3017,6 +3115,23 @@ svg.gem {
   color: var(--muted);
 }
 
+/* A file held over the window: the places it can go stand out. */
+[data-file-over]
+  :is(
+    .addf:not(.pf-cell),
+    .ec-add .ec-pic,
+    .src-row.drop,
+    .lk-strip > .lk-up:first-child,
+    .cz:not(:has(.lk-strip)) .cz-picture,
+    .bg-body:not(:has(.lk-strip)) .lk-seg:first-child
+  ):not([inert] *)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  pointer-events: none;
+}
+
 .src-cancel {
   width: 100%;
   height: 50px;
@@ -3063,7 +3178,7 @@ svg.gem {
   cursor: default;
 }
 
-.pick-tile img {
+.pick-tile :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3193,12 +3308,21 @@ svg.gem {
   fill: none;
 }
 
-.addf .sil img {
+.addf .sil :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 22%;
   display: block;
+}
+
+/* Over the photo while a file is being read. */
+.cf-busy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
 }
 
 .cf .gen-error {
@@ -3588,7 +3712,7 @@ svg.gem {
   cursor: default;
 }
 
-.qs-card img {
+.qs-card :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3931,7 +4055,7 @@ svg.gem {
   background: var(--fill);
 }
 
-.ec-pic img {
+.ec-pic :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -4002,6 +4126,10 @@ svg.gem {
 
 .ec-add b {
   margin-top: 10px;
+}
+
+.ec-body .place-row {
+  margin-bottom: 30px;
 }
 
 .field-textarea.ec-wish {
@@ -4394,6 +4522,7 @@ svg.gem {
 
 /* Sits on the well, so it takes less ink than a tab to reach the same grey. */
 .cz-picture {
+  position: relative;
   flex: none;
   height: 44px;
   margin-left: auto;
@@ -6020,6 +6149,15 @@ svg.gem {
     transition-delay: 0s, 0s, 0s;
   }
 
+  /* Solid from the start, so New chat never shows through it. */
+  .sheet[data-slot^="place-"] {
+    opacity: 1;
+  }
+
+  .sheet[data-slot^="place-"]:not(.open) {
+    transition: none;
+  }
+
   .sheet.page {
     top: 50%;
     bottom: auto;
@@ -6102,6 +6240,11 @@ svg.gem {
   .field-input,
   .field-textarea {
     font-size: max(16px, 1em);
+  }
+
+  .place .field-input {
+    height: 44px;
+    font-size: 16px;
   }
 }
 

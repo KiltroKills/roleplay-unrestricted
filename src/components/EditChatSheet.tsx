@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, ChatThread, HomePage } from '../types';
 import { Icon } from './Icons';
-import { getImageDims } from '../data/assets';
+import { PlaceRow } from './PlaceRow';
+import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
 import { plainName, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
+import type { PlaceDraft } from '../lib/places';
 
 interface EditChatSheetProps {
   /** Null while closed. */
@@ -18,10 +20,14 @@ interface EditChatSheetProps {
   pageId: string;
   /** Who will be in the chat once it is saved. */
   characters: Character[];
+  /** The backgrounds it will have. */
+  places: PlaceDraft[];
   onClose: () => void;
   onAddCharacter: () => void;
   onEditCharacter: (characterId: string) => void;
   onRemoveCharacter: (characterId: string) => void;
+  onPlacePicture: (id?: string) => void;
+  onChangePlaces: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
   /** Both also hand over what was typed, so it is not lost. */
   onRestart: (chatId: string, edit: ChatEdit) => void;
   onDuplicate: (chatId: string, edit: ChatEdit) => void;
@@ -37,10 +43,13 @@ export function EditChatSheet({
   pages,
   pageId,
   characters,
+  places,
   onClose,
   onAddCharacter,
   onEditCharacter,
   onRemoveCharacter,
+  onPlacePicture,
+  onChangePlaces,
   onRestart,
   onDuplicate,
   onRemove,
@@ -79,7 +88,7 @@ export function EditChatSheet({
   }, [chatId, title]);
 
   const canSave = characters.length > 0;
-  const edit = { name, characters, wish, pageId: page };
+  const edit = { name, characters, wish, pageId: page, places };
   const submit = () => {
     if (chatId && canSave) onSave(chatId, edit);
   };
@@ -152,11 +161,10 @@ export function EditChatSheet({
 
           <ul className="ec-cast" aria-label="Characters">
             {characters.map((ch) => {
-              const dims = getImageDims(ch.photo);
               return (
                 <li key={ch.id}>
                   <div className="ec-pic">
-                    <img src={ch.photo} alt="" width={dims.width} height={dims.height} decoding="async" />
+                    <Portrait photo={ch.photo} videoId={ch.videoId} />
                     <button
                       type="button"
                       className="char-remove"
@@ -191,6 +199,16 @@ export function EditChatSheet({
               </li>
             )}
           </ul>
+
+          <span className="label" id="edit-chat-places">
+            Backgrounds
+          </span>
+          <PlaceRow
+            places={places}
+            labelledBy="edit-chat-places"
+            onPicture={onPlacePicture}
+            onChange={onChangePlaces}
+          />
 
           <textarea
             className="field-textarea ec-wish"

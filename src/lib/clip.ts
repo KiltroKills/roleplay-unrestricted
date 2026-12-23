@@ -109,8 +109,14 @@ function film(canvas: HTMLCanvasElement, paint: (at: number) => void, signal: Ab
 /**
  * Makes a short video without a sound: the photo when there is one, else light in
  * the given colours. Takes as long as the clip lasts. Rejects once `signal` says to stop.
+ * The moving picture takes a while more, and only a part of the look has a use for it.
  */
-export async function makeClip(photo: string | undefined, colors: string[], signal: AbortSignal): Promise<Clip> {
+export async function makeClip(
+  photo: string | undefined,
+  colors: string[],
+  signal: AbortSignal,
+  wantsMoving = true,
+): Promise<Clip> {
   const scene = photo
     ? await photoScene(photo)
     : { ...BACKDROP, paint: (ctx: CanvasRenderingContext2D, at: number) => paintBackdrop(ctx, colors, at) };
@@ -134,6 +140,7 @@ export async function makeClip(photo: string | undefined, colors: string[], sign
   const video = await film(big.canvas, big.paint, signal);
   big.paint(0);
   const still = await toBlob(big.canvas, 'image/jpeg', 0.84);
+  if (!wantsMoving) return { still, video };
 
   const small = stage(await movingSide(big.canvas));
   const frames: Blob[] = [];

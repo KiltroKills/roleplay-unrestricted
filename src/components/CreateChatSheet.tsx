@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
-import { getImageDims } from '../data/assets';
+import { PlaceRow } from './PlaceRow';
+import { Portrait } from './Portrait';
 import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 import { useLater } from '../lib/later';
+import type { PlaceDraft } from '../lib/places';
 
 interface CreateChatSheetProps {
   open: boolean;
   behind: boolean;
   selectedCharacters: Character[];
   silhouette: SilhouetteId;
+  places: PlaceDraft[];
   onClose: () => void;
   onOpenAddCharacter: () => void;
   onRemoveCharacter: (characterId: string) => void;
-  onCreateChat: (scene: string) => void;
+  onPlacePicture: (id?: string) => void;
+  onChangePlaces: (update: (now: PlaceDraft[]) => PlaceDraft[]) => void;
+  onCreateChat: (name: string, scene: string) => void;
 }
 
 export function CreateChatSheet({
@@ -22,17 +27,22 @@ export function CreateChatSheet({
   behind,
   selectedCharacters,
   silhouette,
+  places,
   onClose,
   onOpenAddCharacter,
   onRemoveCharacter,
+  onPlacePicture,
+  onChangePlaces,
   onCreateChat,
 }: CreateChatSheetProps) {
+  const [name, setName] = useState('');
   const [scene, setScene] = useState('');
   const [creating, setCreating] = useState(false);
   const later = useLater(open);
 
   useEffect(() => {
     if (!open) {
+      setName('');
       setScene('');
       setCreating(false);
     }
@@ -45,7 +55,7 @@ export function CreateChatSheet({
     setCreating(true);
     later(() => {
       setCreating(false);
-      onCreateChat(scene.trim());
+      onCreateChat(name.trim(), scene.trim());
     }, 520);
   };
 
@@ -79,16 +89,9 @@ export function CreateChatSheet({
         <div className="form-body">
           <div className="char-row">
             {selectedCharacters.map((ch) => {
-              const dims = getImageDims(ch.photo);
               return (
                 <div key={ch.id} className="char-card">
-                  <img
-                    src={ch.photo}
-                    alt={ch.name}
-                    width={dims.width}
-                    height={dims.height}
-                    decoding="async"
-                  />
+                  <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
                   <div className="nm">{ch.name}</div>
                   <button
                     type="button"
@@ -119,15 +122,38 @@ export function CreateChatSheet({
             )}
           </div>
 
+          <label className="label" htmlFor="create-name-input">
+            Scene name
+          </label>
+          <input
+            id="create-name-input"
+            type="text"
+            className="field-input"
+            placeholder="New scene"
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+
           <label className="label" htmlFor="create-scene-input">
             Scene
           </label>
           <textarea
             id="create-scene-input"
-            className="field-textarea"
+            className="field-textarea nc-scene"
             placeholder="Describe where they are and what is happening"
             value={scene}
             onChange={(e) => setScene(e.target.value)}
+          />
+
+          <span className="label" id="create-places-label">
+            Backgrounds
+          </span>
+          <PlaceRow
+            places={places}
+            labelledBy="create-places-label"
+            onPicture={onPlacePicture}
+            onChange={onChangePlaces}
           />
         </div>
 
@@ -145,7 +171,7 @@ export function CreateChatSheet({
             {creating ? (
               <span className="spin" aria-label="Creating chat" />
             ) : (
-              <span>
+              <span className="with-cost">
                 Create chat
                 <span className="cost">
                   <GemIcon />

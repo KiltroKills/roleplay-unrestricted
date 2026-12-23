@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { Icon, SilhouetteSvg } from './Icons';
+import { Portrait } from './Portrait';
 import { TagField } from './TagField';
 import { VoicePicker } from './VoicePicker';
-import { getImageDims } from '../data/assets';
 import { CHARACTER_LIMITS as LIMITS } from '../data/seed';
+import type { Art } from '../lib/art';
 import { cn } from '../lib/cn';
 import { nextId } from '../lib/id';
 import { findVoice } from '../lib/voice';
@@ -58,7 +59,9 @@ type FormTab = (typeof TABS)[number]['id'];
 interface CharacterFormProps {
   /** Changing a character there already is. */
   isEditing: boolean;
-  photo: string;
+  art: Art | null;
+  /** Their photo or video is still being read. */
+  isReading: boolean;
   silhouette: SilhouetteId;
   draft: CharacterDraft;
   photoError: string;
@@ -79,7 +82,8 @@ function Count({ value, max }: { value: string; max: number }) {
 /** The New character form, with the voice list one step to its right. */
 export function CharacterForm({
   isEditing,
-  photo,
+  art,
+  isReading,
   silhouette,
   draft,
   photoError,
@@ -131,9 +135,8 @@ export function CharacterForm({
     requestAnimationFrame(() => addGreetingRef.current?.focus());
   };
 
-  const dims = getImageDims(photo);
   const voice = findVoice(draft.voiceId);
-  const hasName = draft.name.trim().length > 0;
+  const canSubmit = draft.name.trim().length > 0 && !isReading;
 
   return (
     <div className="picker-viewport">
@@ -151,14 +154,16 @@ export function CharacterForm({
             <button
               type="button"
               className="cf-photo addf"
-              aria-label={photo ? 'Change photo' : 'Add a photo'}
+              aria-label={art ? 'Change photo or video' : 'Add a photo or video'}
+              aria-busy={isReading}
               onClick={onChangePhoto}
             >
               <span className="sil">
-                {photo ? (
-                  <img src={photo} alt="" width={dims.width} height={dims.height} />
-                ) : (
-                  <SilhouetteSvg id={silhouette} />
+                {art ? <Portrait {...art} /> : <SilhouetteSvg id={silhouette} />}
+                {isReading && (
+                  <span className="cf-busy">
+                    <span className="spin lt" aria-label="Opening the file" />
+                  </span>
                 )}
               </span>
               <span className="pen">
@@ -356,8 +361,8 @@ export function CharacterForm({
           <div className="sheet-foot">
             <button
               type="button"
-              className={cn('btn-primary', !hasName && 'off')}
-              disabled={!hasName}
+              className={cn('btn-primary', !canSubmit && 'off')}
+              disabled={!canSubmit}
               onClick={onSubmit}
             >
               {isEditing ? 'Save character' : 'Add character'}

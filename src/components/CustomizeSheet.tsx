@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Character, ChatBit, HideableMenuItem, LookPart, SilhouetteId, Theme } from '../types';
-import { ColourRows } from './ColourRows';
+import { ColourRows, type DropPlace } from './ColourRows';
 import { GemIcon, Icon } from './Icons';
 import { FontSheet } from './FontSheet';
 import { MenuRows } from './MenuRows';
@@ -8,14 +8,16 @@ import { PickLayer, type PickPage } from './PickLayer';
 import { PictureStrip, type Picture } from './PictureStrip';
 import { DEFAULT_FONT, fontStack, getFont } from '../data/fonts';
 import { COST } from '../data/seed';
+import { MEDIA_TYPES, readStill } from '../lib/art';
 import { cn } from '../lib/cn';
 import { describeStyle, type CurrentSizes } from '../lib/describeStyle';
 import { focusWhenShown, trapTab, useSheetOnTop } from '../lib/dialog';
+import { useFileDrop } from '../lib/fileDrop';
 import { moreGems } from '../lib/format';
 import { nextId } from '../lib/id';
 import { LOOK_PARTS } from '../lib/looks';
 import type { Pickable } from '../lib/onPage';
-import { readPhoto, readPixels } from '../lib/photo';
+import { readPixels } from '../lib/photo';
 import { colorsFromPixels } from '../lib/pictureColors';
 import {
   cleanTheme,
@@ -200,6 +202,7 @@ export function CustomizeSheet({
   const pictureButtonRef = useRef<HTMLButtonElement>(null);
   /** Goes up on closing, so a slow read cannot land in the next visit. */
   const visit = useRef(0);
+  const dropPlace: DropPlace = useRef(null);
 
   // Read back what the page now shows, so an untouched slider tells the truth.
   useLayoutEffect(() => {
@@ -251,9 +254,7 @@ export function CustomizeSheet({
   };
   const update = (patch: Partial<Theme>) => updateWith(() => patch);
 
-  const handleAddPictures = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])];
-    e.target.value = '';
+  const addPictures = async (files: File[]) => {
     if (files.length === 0) return;
     const thisVisit = visit.current;
     setSpoken('');
@@ -261,7 +262,7 @@ export function CustomizeSheet({
     // One at a time: a phone can run out of memory opening many photos at once.
     for (const file of files) {
       try {
-        const src = await readPhoto(file);
+        const src = await readStill(file);
         const pixels = await readPixels(src);
         if (thisVisit !== visit.current) return;
         setPictures((prev) => [...prev, { id: nextId(), src, pixels }]);
@@ -271,8 +272,15 @@ export function CustomizeSheet({
     }
     if (failed === 0 || thisVisit !== visit.current) return;
     const which = files.length === 1 ? 'That file' : `${failed} of ${files.length} files`;
-    setSpoken(`${which} could not be opened. Try a JPG or PNG.`);
+    setSpoken(`${which} could not be opened. Try a JPG, PNG or MP4.`);
   };
+
+  // Dropped files go to the open colour row when it takes one, else they are pictures to take colours from.
+  useFileDrop(open && !isGenerating, (files) => {
+    if (isPicking || isLeaving || resetOpen || fontFor || busy) return;
+    if (dropPlace.current) dropPlace.current(files);
+    else void addPictures(files);
+  });
 
   const handleApply = () => {
     if (busy) return;
@@ -385,6 +393,7 @@ export function CustomizeSheet({
       character={character}
       silhouette={silhouette}
       visit={visit}
+      dropPlace={dropPlace}
       openPart={openPart}
       onOpenPart={setOpenPart}
       onUpdate={updateWith}
@@ -568,17 +577,21 @@ export function CustomizeSheet({
                   onClick={() => pictureInputRef.current?.click()}
                 >
                   <Icon name="image" />
-                  Add image
+                  Add image or video
                 </button>
                 <input
                   ref={pictureInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={MEDIA_TYPES}
                   multiple
                   className="sr-only"
-                  aria-label="Upload images to take colours from"
+                  aria-label="Upload images or videos to take colours from"
                   tabIndex={-1}
-                  onChange={handleAddPictures}
+                  onChange={(e) => {
+                    const files = [...(e.target.files ?? [])];
+                    e.target.value = '';
+                    void addPictures(files);
+                  }}
                 />
               </div>
             </div>

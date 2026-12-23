@@ -11,6 +11,7 @@ import type {
 } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
+import { Portrait } from './Portrait';
 import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
 import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
@@ -239,7 +240,6 @@ export function TabsView({
           {profilePane === 'chars' ? (
             <div className="pf-pane" role="tabpanel" aria-label="Characters">
               {characters.map((ch) => {
-                const dims = getImageDims(ch.photo);
                 return (
                   <button
                     key={ch.id}
@@ -248,13 +248,7 @@ export function TabsView({
                     aria-label={`Start chat with ${ch.name}`}
                     onClick={() => onOpenQuickChat(ch.id)}
                   >
-                    <img
-                      src={ch.photo}
-                      alt={ch.name}
-                      width={dims.width}
-                      height={dims.height}
-                      decoding="async"
-                    />
+                    <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
                     <span className="nm">{ch.name}</span>
                   </button>
                 );

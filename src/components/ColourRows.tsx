@@ -11,11 +11,13 @@ import {
 } from './LookPreviews';
 import { Icon } from './Icons';
 import { fontStack, getFont } from '../data/fonts';
+import { isVideo, MEDIA_TYPES, tooBig } from '../lib/art';
 import { canMakeClips } from '../lib/clip';
 import { cn } from '../lib/cn';
+import { pickMedia } from '../lib/fileDrop';
 import { CHAT_PARTS, fillCss, firstGradient, levelOf, LOOK_PARTS, lookVars, optionOf, PARTS } from '../lib/looks';
 import { resolveColors } from '../lib/theme';
-import { addUpload, findUpload, MAX_VIDEO_MB, removeUpload, useUploads, type Upload } from '../lib/uploads';
+import { addUpload, findUpload, removeUpload, useUploads, type Upload } from '../lib/uploads';
 
 type Kind = 'colour' | Fill['kind'];
 
@@ -53,6 +55,9 @@ const LEADS: LookPart[] = ['cards', 'buttons'];
 
 const SHAPE_CORNERS: Record<string, number> = { square: 0, soft: 4, pill: 9 };
 
+/** Takes files that were dropped on the page. Empty while the rows have no place for one. */
+export type DropPlace = RefObject<((files: File[]) => void) | null>;
+
 interface ColourRowsProps {
   /** The rows to show, in order. */
   parts?: LookPart[];
@@ -63,6 +68,8 @@ interface ColourRowsProps {
   silhouette: SilhouetteId;
   /** Goes up when the dialog closes, so a slow file cannot land in the next visit. */
   visit: RefObject<number>;
+  /** Filled in here, for the dialog to hand dropped files to. */
+  dropPlace: DropPlace;
   openPart: LookPart | null;
   /** Left out when one part is all there is, which then stays open. */
   onOpenPart?: (part: LookPart | null) => void;
@@ -84,6 +91,7 @@ export function ColourRows({
   character,
   silhouette,
   visit,
+  dropPlace,
   openPart,
   onOpenPart,
   only,
@@ -97,8 +105,7 @@ export function ColourRows({
   const [kinds, setKinds] = useState<Partial<Record<LookPart, Kind>>>({});
   const [busyPart, setBusyPart] = useState<LookPart | null>(null);
   const [problem, setProblem] = useState('');
-  const imageInput = useRef<HTMLInputElement>(null);
-  const videoInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   /** The part a chosen file is for. */
   const target = useRef<LookPart>('background');
   /** The last fill of each kind, to come back to when switching around. */
@@ -171,24 +178,20 @@ export function ColourRows({
     }
   };
 
-  const chooseFile = (part: LookPart, kind: 'image' | 'video') => {
+  const chooseFile = (part: LookPart) => {
     setProblem('');
     target.current = part;
-    (kind === 'image' ? imageInput : videoInput).current?.click();
+    fileInput.current?.click();
   };
 
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>, kind: 'image' | 'video') => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const part = target.current;
+  /** Goes to Image or Video, whichever the file is. */
+  const takeFile = async (part: LookPart, file: File) => {
     const thisVisit = visit.current;
-    if (!file.type.startsWith(`${kind}/`)) {
-      setProblem(kind === 'image' ? 'That is not an image. Try a JPG or PNG.' : 'That is not a video. Try an MP4.');
-      return;
-    }
-    if (kind === 'video' && file.size > MAX_VIDEO_MB * 1024 * 1024) {
-      setProblem(`That video is over ${MAX_VIDEO_MB} MB. Try a shorter one.`);
+    const kind = isVideo(file) ? 'video' : 'image';
+    handleKind(part, kind);
+    const isTooBig = tooBig(file);
+    if (isTooBig) {
+      setProblem(isTooBig);
       return;
     }
     setBusyPart(part);
@@ -201,13 +204,28 @@ export function ColourRows({
       if (thisVisit !== visit.current) return;
       setProblem(
         kind === 'image'
-          ? 'That image could not be opened. Try a JPG or PNG.'
+          ? 'That file could not be opened. Try a JPG, PNG or MP4.'
           : 'That video could not be opened. Try an MP4.',
       );
     } finally {
       setBusyPart(null);
     }
   };
+
+  // A dropped file goes to the open part, once that is on Image or Video. Alone, it takes one at any time.
+  useEffect(() => {
+    const isFile = !!openPart && ['image', 'video'].includes(kinds[openPart] ?? kindOf(openPart));
+    dropPlace.current =
+      openPart && (only || isFile)
+        ? (files) => {
+            if (busyPart) return;
+            void takeFile(openPart, pickMedia(files));
+          }
+        : null;
+    return () => {
+      dropPlace.current = null;
+    };
+  });
 
   const isSavedLook = (id: string) =>
     kept.some(({ looks }) =>
@@ -257,7 +275,7 @@ export function ColourRows({
     const isBox = CHAT_PARTS.includes(part);
     const hasRim = isBox && ['line', 'glow'].includes(optionOf(part, look, 'edge'));
     const isFile = kind === 'image' || kind === 'video';
-    const files = uploads.filter((u) => u.kind === kind);
+    const files = uploads.filter((u) => u.kind === kind && !u.isCharacter && !u.isPlace);
 
     const strip = isFile && (
       <UploadStrip
@@ -267,7 +285,7 @@ export function ColourRows({
         picture={picture}
         busy={busyPart === part}
         canRemove={(id) => !isSavedLook(id)}
-        onUpload={() => chooseFile(part, kind)}
+        onUpload={() => chooseFile(part)}
         onGenerate={
           part === 'background' && (kind === 'image' || canMakeClips) ? () => onGenerateBackground(kind) : undefined
         }
@@ -290,7 +308,7 @@ export function ColourRows({
         {part === 'background' && kind !== 'colour' && isWorn && (
           <BackgroundPreview
             theme={draft}
-            onReplace={isFile ? () => chooseFile(part, kind) : undefined}
+            onReplace={isFile ? () => chooseFile(part) : undefined}
             onRemove={() => handleKind(part, 'colour')}
           />
         )}
@@ -405,22 +423,17 @@ export function ColourRows({
   return (
     <>
       <input
-        ref={imageInput}
+        ref={fileInput}
         type="file"
-        accept="image/*"
+        accept={MEDIA_TYPES}
         className="sr-only"
-        aria-label="Upload an image"
+        aria-label="Upload an image or a video"
         tabIndex={-1}
-        onChange={(e) => handleFile(e, 'image')}
-      />
-      <input
-        ref={videoInput}
-        type="file"
-        accept="video/*"
-        className="sr-only"
-        aria-label="Upload a video"
-        tabIndex={-1}
-        onChange={(e) => handleFile(e, 'video')}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void takeFile(target.current, file);
+        }}
       />
       {(only ? [only] : parts).map((part) => {
         const label = LABELS[part];

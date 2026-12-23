@@ -29,6 +29,8 @@ export function isPageChanged({ name, look, start }: PageDraft): boolean {
 const backgroundOf = ({ background, backgroundImage, looks }: Theme): Theme =>
   cleanTheme({ background, backgroundImage, looks: { background: looks?.background } });
 
+export const isSameBackground = (a: Theme, b: Theme): boolean => isSameTheme(backgroundOf(a), backgroundOf(b));
+
 /** What all pages have in common: a look without its background. */
 const sharedOf = (look: Theme): Theme =>
   cleanTheme(

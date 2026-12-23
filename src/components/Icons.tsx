@@ -1,5 +1,6 @@
 import type { SilhouetteId } from '../types';
 import { ASSETS } from '../data/assets';
+import { SCENERY } from '../data/scenery';
 import { cn } from '../lib/cn';
 
 // Exact SVG symbol sprite (icons, gem heart, and traced character silhouettes) from Any Character AI.
@@ -106,6 +107,20 @@ export function SendPlaneIcon({ className }: { className?: string }) {
     <svg className={cn('gem', className)} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M5 3.6 21 12 5 20.4l2.6-8.4Z" fill="currentColor" />
     </svg>
+  );
+}
+
+/** An outline of a place. Every `turn` shows the next one. */
+export function ScenerySvg({ turn }: { turn: number }) {
+  const { viewBox, shapes } = SCENERY[turn % SCENERY.length];
+  return (
+    <svg
+      viewBox={viewBox}
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+      focusable="false"
+      dangerouslySetInnerHTML={{ __html: shapes }}
+    />
   );
 }
 

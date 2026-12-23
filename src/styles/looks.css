@@ -196,7 +196,7 @@
   height: calc(100% - 2 * var(--in));
 }
 
-.app-shell[data-card] .pf-cell:not(.new) img {
+.app-shell[data-card] .pf-cell:not(.new) :is(img, video) {
   inset: var(--in);
   width: calc(100% - 2 * var(--in));
   height: calc(100% - 2 * var(--in));
@@ -267,7 +267,7 @@
 }
 
 .app-shell[data-card="frame"] .tile:not(.create) .tile-open,
-.app-shell[data-card="frame"] .pf-cell:not(.new) img {
+.app-shell[data-card="frame"] .pf-cell:not(.new) :is(img, video) {
   border-radius: max(0px, calc(var(--r-tile) - var(--in)));
 }
 
@@ -286,8 +286,8 @@
   height: 100%;
 }
 
-.app-shell[data-card="print"] .tile:not(.create) :is(.tile-open > img, .tile-col),
-.app-shell[data-card="print"] .pf-cell:not(.new) img {
+.app-shell[data-card="print"] .tile:not(.create) :is(.tile-open > img, .tile-open > video, .tile-col),
+.app-shell[data-card="print"] .pf-cell:not(.new) :is(img, video) {
   inset: var(--in) var(--in) auto;
   width: calc(100% - 2 * var(--in));
   height: calc(100% - var(--in) - var(--paper));
@@ -318,12 +318,12 @@
   display: none;
 }
 
-.app-shell[data-card-hover] :is(.tile, .pf-cell) img {
+.app-shell[data-card-hover] :is(.tile, .pf-cell) :is(img, video) {
   transition: transform 300ms var(--ease-standard);
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .app-shell[data-card-hover="zoom"] :is(.tile, .pf-cell):hover img {
+  .app-shell[data-card-hover="zoom"] :is(.tile, .pf-cell):hover :is(img, video) {
     transform: scale(1.07);
   }
 
@@ -697,6 +697,7 @@
 }
 
 .lk-seg {
+  position: relative;
   display: flex;
   gap: 1px;
   min-width: 0;
@@ -888,6 +889,7 @@
 }
 
 .lk-tile {
+  position: relative;
   flex: none;
   display: block;
   width: 72px;
@@ -1630,7 +1632,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-shell[data-card-hover] :is(.tile, .pf-cell) img,
+  .app-shell[data-card-hover] :is(.tile, .pf-cell) :is(img, video),
   .app-shell[data-btn] :is(.btn-primary, .sb-create, .tile.create, .empty-action, .fab, .send, .lock .get),
   .lk-btn {
     transition: none;

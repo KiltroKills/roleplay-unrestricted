@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
-import { getImageDims } from '../data/assets';
+import { Portrait } from './Portrait';
 import { COST, MAX_CHAT_CHARACTERS } from '../data/seed';
 import { cn } from '../lib/cn';
 import { cutAtWord } from '../lib/format';
@@ -17,7 +17,7 @@ interface QuickChatSheetProps {
   silhouette: SilhouetteId;
   onClose: () => void;
   onAddCharacter: () => void;
-  onStartChat: (characterIds: string[], scene: string) => void;
+  onStartChat: (characterIds: string[], scene: string, isSameScene: boolean) => void;
 }
 
 export function QuickChatSheet({
@@ -78,7 +78,7 @@ export function QuickChatSheet({
     setLoading(true);
     later(() => {
       setLoading(false);
-      onStartChat(selectedIds, reuseScene ? currentSceneSummary : customScene.trim());
+      onStartChat(selectedIds, reuseScene ? currentSceneSummary : customScene.trim(), reuseScene);
     }, 520);
   };
 
@@ -119,7 +119,6 @@ export function QuickChatSheet({
 
           <div className="qs-row">
             {characters.map((ch) => {
-              const dims = getImageDims(ch.photo);
               const isSel = selectedIds.includes(ch.id);
               return (
                 <button
@@ -130,13 +129,7 @@ export function QuickChatSheet({
                   disabled={isFull && !isSel}
                   onClick={() => toggleChar(ch.id)}
                 >
-                  <img
-                    src={ch.photo}
-                    alt={ch.name}
-                    width={dims.width}
-                    height={dims.height}
-                    decoding="async"
-                  />
+                  <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
                   <span className="nm">{ch.name}</span>
                   <span className="chk" aria-hidden="true">
                     <Icon name="check" />
@@ -217,7 +210,7 @@ export function QuickChatSheet({
             {loading ? (
               <span className="spin" aria-label="Starting chat" />
             ) : (
-              <span>
+              <span className="with-cost">
                 Start chat
                 <span className="cost">
                   <GemIcon />
