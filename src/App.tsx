@@ -24,10 +24,13 @@ import { formatPreview, formatTileLabel } from './lib/format';
 import { clearSavedState, loadState, saveState } from './lib/storage';
 import { sceneColors } from './lib/describeStyle';
 import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
+import { optionOf, withoutFill } from './lib/looks';
 import { cleanTheme, resolveColors, themeAttributes, themeStyle } from './lib/theme';
+import { clearUploads, loadUploads, useUploads } from './lib/uploads';
 import { Icon, IconSprite } from './components/Icons';
 import { Sidebar } from './components/Sidebar';
 import { MobileDock } from './components/MobileDock';
+import { Backdrop, LookContext, MenuCover } from './components/Covers';
 import { HomeView } from './components/HomeView';
 import { ChatView } from './components/ChatView';
 import { TabsView } from './components/TabsView';
@@ -46,8 +49,7 @@ const OWN_LOOK: Theme = {};
 const BARE_BACKGROUND =
   '.home-layer, .home-scroll, .home-grid, .home-topbar, .home-search-wrap, .tab-layer, .tab-inner, .tab-head, .pf-pane, .chat-main, .msgs, .msgs-in, .m, .empty-state';
 
-function useIsDesktop(): boolean {
-  const query = '(min-width: 840px) and (min-height: 520px)';
+function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia(query).matches : false,
   );
@@ -57,8 +59,36 @@ function useIsDesktop(): boolean {
     setMatches(mql.matches);
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
-  }, []);
+  }, [query]);
   return matches;
+}
+
+/** Leans the card under the pointer toward it. */
+function useCardTilt(isOn: boolean) {
+  useEffect(() => {
+    if (!isOn) return;
+    let card: HTMLElement | null = null;
+    const level = () => {
+      card?.style.removeProperty('--tilt-x');
+      card?.style.removeProperty('--tilt-y');
+    };
+    const onMove = (e: PointerEvent) => {
+      const next = e.target instanceof Element ? e.target.closest<HTMLElement>('.tile, .pf-cell') : null;
+      if (next !== card) level();
+      card = next;
+      if (!card || e.pointerType === 'touch') return;
+      const box = card.getBoundingClientRect();
+      const x = (e.clientX - box.left) / box.width - 0.5;
+      const y = (e.clientY - box.top) / box.height - 0.5;
+      card.style.setProperty('--tilt-x', `${(-y * 16).toFixed(1)}deg`);
+      card.style.setProperty('--tilt-y', `${(x * 16).toFixed(1)}deg`);
+    };
+    document.addEventListener('pointermove', onMove);
+    return () => {
+      document.removeEventListener('pointermove', onMove);
+      level();
+    };
+  }, [isOn]);
 }
 
 export function App() {
@@ -110,15 +140,33 @@ export function App() {
   const [bannerText, setBannerText] = useState('');
   const bannerTimerRef = useRef<number | null>(null);
 
-  const isDesktop = useIsDesktop();
+  const isDesktop = useMediaQuery('(min-width: 840px) and (min-height: 520px)');
   const stateRef = useRef(state);
   stateRef.current = state;
 
   const theme = themeDraft ?? state.theme ?? OWN_LOOK;
+  const isStill = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const moves = !isStill && state.settings.autoplayVideos;
+  const uploads = useUploads();
+  // The addresses of uploads come from outside the theme, so they count too.
   const shellTheme = useMemo(
-    () => ({ style: themeStyle(theme), ...themeAttributes(theme) }),
-    [theme],
+    () => ({ style: themeStyle(theme, moves), ...themeAttributes(theme) }),
+    [theme, moves, uploads],
   );
+  const look = useMemo(
+    () => ({
+      theme,
+      moves,
+      front: activeChatId ? ('chat' as const) : activeTab === 'home' ? ('home' as const) : ('tab' as const),
+    }),
+    [activeChatId, activeTab, moves, theme, uploads],
+  );
+  useCardTilt(optionOf('cards', theme.looks?.cards, 'hover') === 'tilt' && !isStill);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('reset')) clearUploads();
+    else void loadUploads();
+  }, []);
 
   // The browser's own bars and the page behind the app take the background too.
   const isSignedIn = !!state.account;
@@ -675,9 +723,11 @@ export function App() {
     (backgroundImage: string | undefined, isPaid = false) => {
       setBackgroundStep('closed');
       // From Customize it joins the unsaved look, unless gems were spent on it.
-      if (themeDraft) setThemeDraft(cleanTheme({ ...themeDraft, backgroundImage }));
+      // It takes the place of a gradient or an upload.
+      const wear = (from: Theme) => cleanTheme({ ...withoutFill(from, 'background'), backgroundImage });
+      if (themeDraft) setThemeDraft(wear(themeDraft));
       if (themeDraft && !isPaid) return;
-      setState((prev) => ({ ...prev, theme: cleanTheme({ ...prev.theme, backgroundImage }) }));
+      setState((prev) => ({ ...prev, theme: wear(prev.theme ?? OWN_LOOK) }));
       if (!themeDraft) showBanner(backgroundImage ? 'Background changed.' : 'Background picture removed.');
     },
     [showBanner, themeDraft],
@@ -1025,12 +1075,16 @@ export function App() {
   }
 
   return (
+    <LookContext value={look}>
     <div className="app-shell" {...shellTheme}>
       <IconSprite />
       <div role="status" aria-live="polite" className="sr-only">
         {liveStatus}
       </div>
 
+      {/* Behind the menu, for when it is see-through. */}
+      {isDesktop && !!theme.looks?.menu?.levels?.clear && <Backdrop place="shell" />}
+      <MenuCover open={drawerOpen} />
       <Sidebar
         open={drawerOpen}
         activeTab={activeTab}
@@ -1065,6 +1119,7 @@ export function App() {
           onTogglePin={handleTogglePin}
         />
 
+        {activeTab !== 'home' && !activeChatId && <Backdrop place="tab" />}
         {activeTab !== 'home' && !activeChatId && (
           <TabsView
             activeTab={activeTab}
@@ -1199,6 +1254,8 @@ export function App() {
         open={!!themeDraft}
         isDesktop={isDesktop}
         gems={state.gems}
+        character={state.characters[0]}
+        silhouette={currentSilhouette}
         draft={theme}
         saved={state.theme ?? OWN_LOOK}
         onChange={setThemeDraft}
@@ -1225,7 +1282,9 @@ export function App() {
         onNeedGems={() => setShopOpen(true)}
         onPay={() => setState((prev) => ({ ...prev, gems: prev.gems - COST.generate }))}
         onPhoto={handleBackground}
-        onRemove={theme.backgroundImage ? () => handleBackground(undefined) : undefined}
+        onRemove={
+          theme.backgroundImage || theme.looks?.background?.fill ? () => handleBackground(undefined) : undefined
+        }
       />
 
       <ShopSheets
@@ -1282,6 +1341,7 @@ export function App() {
         }}
         onResetDemoData={() => {
           clearSavedState();
+          clearUploads();
           const fresh = createInitialState();
           setState((prev) => ({ ...fresh, account: prev.account }));
           setDisplayGems(fresh.gems);
@@ -1306,5 +1366,6 @@ export function App() {
         </div>
       )}
     </div>
+    </LookContext>
   );
 }

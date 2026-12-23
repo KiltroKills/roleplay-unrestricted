@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, ChatMessage, ChatThread, MediaItem } from '../types';
+import { Backdrop } from './Covers';
 import { GemIcon, Icon, SendPlaneIcon } from './Icons';
 import { GemPill } from './GemPill';
 import { getImageDims } from '../data/assets';
@@ -306,6 +307,7 @@ export function ChatView({
       data-slot="chat-view"
     >
       <div className="chat-main">
+        <Backdrop place="chat" />
         <header className="chat-head">
           <button
             type="button"

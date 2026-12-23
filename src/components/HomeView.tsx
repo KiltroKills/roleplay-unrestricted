@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { HomeTile } from '../types';
+import { Backdrop } from './Covers';
 import { Icon } from './Icons';
 import { GemPill } from './GemPill';
 import { GridTile } from './GridTile';
@@ -277,6 +278,7 @@ export function HomeView({
       data-slot="home-view"
       inert={behind}
     >
+      <Backdrop place="home" />
       <div ref={scrollRef} className="home-scroll" onScroll={handleScroll}>
         {/* Pinned gem pill: stays in place while content scrolls beneath */}
         <div className={cn('home-gems-rail', isScrolled && 'stuck')}>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { HideableMenuItem, TabId, Theme } from '../types';
+import type { Character, HideableMenuItem, LookPart, SilhouetteId, TabId, Theme } from '../types';
+import { ColourRows } from './ColourRows';
 import { GemIcon, Icon } from './Icons';
 import { FontSheet } from './FontSheet';
 import { PictureStrip, type Picture } from './PictureStrip';
@@ -15,15 +16,12 @@ import { colorsFromPixels } from '../lib/pictureColors';
 import {
   cleanTheme,
   countChanges,
-  fadedTextOn,
   getMenuOrder,
   HIDEABLE,
   isMenuItemHidden,
   isSameTheme,
-  resolveColors,
   SIZE_RANGE,
   withoutSection,
-  type ColorKey,
   type SizeKey,
   type ThemeSection,
 } from '../lib/theme';
@@ -32,6 +30,9 @@ interface CustomizeSheetProps {
   open: boolean;
   isDesktop: boolean;
   gems: number;
+  /** Shown in the previews: the visitor's first character, if there is one. */
+  character?: Character;
+  silhouette: SilhouetteId;
   /** The look being worn right now: edits show behind the dialog as they are made. */
   draft: Theme;
   /** The look that is kept if the dialog is cancelled. */
@@ -53,20 +54,6 @@ const TABS: { id: ThemeSection; label: string; icon: string; covers: string }[] 
   { id: 'text', label: 'Text', icon: 'type', covers: 'Sizes, font, weight, tile names' },
   { id: 'menu', label: 'Menu', icon: 'menu', covers: 'Order and hidden items' },
 ];
-
-const COLOR_ROWS: { key: ColorKey; label: string }[] = [
-  { key: 'background', label: 'Background' },
-  { key: 'menu', label: 'Menu' },
-  { key: 'cards', label: 'Cards' },
-  { key: 'text', label: 'Text' },
-  { key: 'buttons', label: 'Buttons' },
-];
-
-const PLACE_NAMES: Partial<Record<ColorKey, string>> = {
-  background: 'the background',
-  menu: 'the menu',
-  cards: 'cards',
-};
 
 /** Sizes the app is using on this screen, for the sliders nobody has moved yet. */
 function readSizes(previous: CurrentSizes): CurrentSizes {
@@ -105,6 +92,8 @@ export function CustomizeSheet({
   open,
   isDesktop,
   gems,
+  character,
+  silhouette,
   draft,
   saved,
   onChange,
@@ -129,6 +118,8 @@ export function CustomizeSheet({
     textSize: 16,
     tileNameSize: 16,
   });
+  /** The colour row whose dropdown is open. */
+  const [openPart, setOpenPart] = useState<LookPart | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [fontsOpen, setFontsOpen] = useState(false);
   const fontButtonRef = useRef<HTMLButtonElement>(null);
@@ -163,6 +154,7 @@ export function CustomizeSheet({
       stopFocus();
       setResetOpen(false);
       setFontsOpen(false);
+      setOpenPart(null);
       if (applyTimer.current) window.clearTimeout(applyTimer.current);
       applyTimer.current = null;
       setBusy(false);
@@ -178,8 +170,6 @@ export function CustomizeSheet({
     (Object.keys(measured) as SizeKey[]).map((k) => [k, draft[k] ?? measured[k]]),
   ) as CurrentSizes;
   const font = draft.font ?? DEFAULT_FONT;
-  const colors = resolveColors(draft);
-  const faded = fadedTextOn(draft);
 
   /** Says what went back, and mentions Save only when there is something to save. */
   const noteReset = (what: string, next: Theme) =>
@@ -374,7 +364,11 @@ export function CustomizeSheet({
       />
       <section
         ref={sheetRef}
-        className={cn('sheet page cz default-look', open && 'open')}
+        className={cn(
+          'sheet page cz default-look',
+          open && 'open',
+          tab === 'colours' && openPart && 'tall',
+        )}
         style={{ zIndex: 34 }}
         role="dialog"
         aria-modal="true"
@@ -490,87 +484,19 @@ export function CustomizeSheet({
               aria-labelledby={`cz-tab-${tab}`}
               className={cn('cz-rows', tab === 'menu' && 'items')}
             >
-              {tab === 'colours' &&
-                COLOR_ROWS.map(({ key, label }) => (
-                  <div className="cz-row beside" key={key}>
-                    <div className="cz-line">
-                      <div>
-                        <div className="cz-label">
-                          <label className="cz-name" htmlFor={`cz-${key}`}>
-                            {label}
-                          </label>
-                          <button
-                            type="button"
-                            className="cz-undo"
-                            aria-label={`Reset ${label.toLowerCase()} colour`}
-                            title={`Reset ${label.toLowerCase()} colour`}
-                            disabled={
-                              draft[key] === undefined && !(key === 'background' && draft.backgroundImage)
-                            }
-                            onClick={() => {
-                              update(
-                                key === 'background'
-                                  ? { background: undefined, backgroundImage: undefined }
-                                  : { [key]: undefined },
-                              );
-                              // This button turns off now, so focus stays in the row.
-                              document.getElementById(`cz-${key}`)?.focus();
-                            }}
-                          >
-                            <Icon name="replay" />
-                          </button>
-                        </div>
-                        {key === 'text' && faded.length > 0 && (
-                          <p className="cz-hint">
-                            Too faint on {listParts(faded.map((k) => PLACE_NAMES[k] ?? k))}, so black
-                            or white shows there.
-                          </p>
-                        )}
-                      </div>
-                      <div className="cz-color">
-                        {key === 'background' && (
-                          <button
-                            type="button"
-                            className="cz-wall"
-                            aria-label={
-                              draft.backgroundImage
-                                ? 'Change the background picture'
-                                : 'Use a picture as the background'
-                            }
-                            title={draft.backgroundImage ? 'Change picture' : 'Use a picture'}
-                            aria-haspopup="dialog"
-                            onClick={onChooseBackground}
-                          >
-                            {draft.backgroundImage ? (
-                              <img src={draft.backgroundImage} alt="" />
-                            ) : (
-                              <Icon name="image" />
-                            )}
-                          </button>
-                        )}
-                        <span className="cz-value">
-                          {key === 'background' && draft.backgroundImage
-                            ? 'Picture'
-                            : colors[key].slice(1).toUpperCase()}
-                        </span>
-                        <input
-                          id={`cz-${key}`}
-                          type="color"
-                          className="cz-swatch"
-                          value={colors[key]}
-                          onChange={(e) =>
-                            update(
-                              // A colour takes the place of a picture.
-                              key === 'background'
-                                ? { background: e.target.value, backgroundImage: undefined }
-                                : { [key]: e.target.value },
-                            )
-                          }
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
+              {tab === 'colours' && (
+                <ColourRows
+                  draft={draft}
+                  saved={saved}
+                  character={character}
+                  silhouette={silhouette}
+                  visit={visit}
+                  openPart={openPart}
+                  onOpenPart={setOpenPart}
+                  onUpdate={update}
+                  onChooseBackground={onChooseBackground}
+                />
+              )}
 
               {tab === 'layout' && (
                 <>

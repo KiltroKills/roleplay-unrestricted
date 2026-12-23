@@ -119,36 +119,6 @@ svg.gem {
   overflow: hidden;
 }
 
-/* A picture as the background. Each page lays a veil of the background colour
-   over it: a thin one on Home, where words sit on tiles and cards, and a thick
-   one where they sit on the page itself, so they stay readable on any picture. */
-.app-shell[data-wallpaper] :is(.home-layer, .tab-layer, .chat-main) {
-  --veil: color-mix(in srgb, var(--bg) 84%, transparent);
-  background: linear-gradient(var(--veil), var(--veil)), var(--bg) var(--wallpaper) center / cover no-repeat;
-}
-
-.app-shell[data-wallpaper] .home-layer {
-  --veil: color-mix(in srgb, var(--bg) 16%, transparent);
-}
-
-.app-shell[data-wallpaper] :is(.chat-head, .composer-wrap) {
-  background: none;
-}
-
-.app-shell[data-wallpaper] .home-layer .empty-state {
-  background: var(--surface);
-  color: var(--card-muted);
-}
-
-/* The wordmark at the top of Home on phones. */
-@media (max-width: 839px), (max-height: 519px) {
-  .app-shell[data-wallpaper] .home-layer {
-    background:
-      linear-gradient(color-mix(in srgb, var(--bg) 76%, transparent) 64px, var(--veil) 150px),
-      var(--bg) var(--wallpaper) center / cover no-repeat;
-  }
-}
-
 .dim {
   position: absolute;
   inset: 0;

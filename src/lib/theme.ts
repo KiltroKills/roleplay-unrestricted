@@ -1,6 +1,10 @@
 import type { CSSProperties } from 'react';
 import type { HideableMenuItem, TabId, Theme } from '../types';
 import { DEFAULT_FONT, FONTS, fontStack, type FontId } from '../data/fonts';
+import { contrast, inkOn, mix } from './color';
+import { cleanLooks, LOOK_PARTS, lookAttributes, lookVars, menuSurface } from './looks';
+
+export { contrast, inkOn, luminance, mix } from './color';
 
 export type ColorKey = 'background' | 'menu' | 'cards' | 'text' | 'buttons';
 export type SizeKey =
@@ -28,49 +32,13 @@ export const HIDEABLE: HideableMenuItem[] = ['chat', 'profile', 'shop', 'search'
 /** Names the first version saved, before the fonts had a list of their own. */
 const RENAMED_FONTS: Record<string, FontId> = { serif: 'merriweather', mono: 'geist-mono' };
 
-const WHITE = '#ffffff';
 const BLACK = '#000000';
 const HEX = /^#[0-9a-f]{6}$/;
 
-/* ---------- Colour maths ---------- */
-
-function rgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-/** `amount` of `over` laid on `base`, 0 to 1. */
-export function mix(base: string, over: string, amount: number): string {
-  const a = rgb(base);
-  const b = rgb(over);
-  return (
-    '#' +
-    a
-      .map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, '0'))
-      .join('')
-  );
-}
-
-export function luminance(hex: string): number {
-  const [r, g, b] = rgb(hex).map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/** Black or white, whichever reads better on `hex`. */
-export function inkOn(hex: string): string {
-  return contrast(WHITE, hex) >= contrast(BLACK, hex) ? WHITE : BLACK;
-}
+/* ---------- Colours in use ---------- */
 
 /** Keeps a text colour unless it would be too faint to read on `surface`. */
-function readable(text: string, surface: string): string {
+export function readable(text: string, surface: string): string {
   return contrast(text, surface) >= 3 ? text : inkOn(surface);
 }
 
@@ -104,8 +72,11 @@ export function isMenuItemHidden(theme: Theme, id: TabId | 'search'): boolean {
   return !!theme.hiddenMenu?.includes(id as HideableMenuItem);
 }
 
-/** Custom properties for the app shell. Tokens the theme leaves alone are not set. */
-export function themeStyle(theme: Theme): CSSProperties {
+/**
+ * Custom properties for the app shell. Tokens the theme leaves alone are not
+ * set. `moves` is false where the visitor wants things to stay still.
+ */
+export function themeStyle(theme: Theme, moves = true): CSSProperties {
   const vars: Record<string, string> = {};
 
   if (COLOR_KEYS.some((k) => theme[k])) {
@@ -129,7 +100,18 @@ export function themeStyle(theme: Theme): CSSProperties {
     if (inkOn(c.cards) === BLACK) vars['--danger'] = '#b3261e';
   }
 
-  if (theme.backgroundImage) vars['--wallpaper'] = `url("${theme.backgroundImage}")`;
+  if (theme.looks) {
+    const c = resolveColors(theme);
+    Object.assign(vars, lookVars(theme.looks, c, moves));
+    // Words on the menu follow what the menu is covered with.
+    const surface = menuSurface(theme.looks.menu, c.menu);
+    if (surface) {
+      const onMenu = readable(c.text, surface);
+      vars['--menu-text'] = onMenu;
+      vars['--menu-muted'] = mix(surface, onMenu, 0.74);
+      vars['--sidebar-bg'] = c.menu;
+    }
+  }
   if (theme.tileSize !== undefined) vars['--tile-size'] = `${theme.tileSize}px`;
   if (theme.tileCorners !== undefined) vars['--r-tile'] = `${theme.tileCorners}px`;
   if (theme.tileSpacing !== undefined) vars['--tile-gap'] = `${theme.tileSpacing}px`;
@@ -150,7 +132,8 @@ export function themeStyle(theme: Theme): CSSProperties {
 /** Switches the stylesheet reads where a custom property alone cannot do it. */
 export function themeAttributes(theme: Theme): Record<string, string | undefined> {
   return {
-    'data-wallpaper': theme.backgroundImage ? 'set' : undefined,
+    ...lookAttributes(theme.looks),
+    'data-wallpaper': theme.backgroundImage || theme.looks?.background?.fill ? 'set' : undefined,
     'data-tile-size': theme.tileSize !== undefined ? 'set' : undefined,
     'data-tile-gap': theme.tileSpacing !== undefined ? 'set' : undefined,
     'data-name-size': theme.tileNameSize !== undefined ? 'set' : undefined,
@@ -164,7 +147,7 @@ export function themeAttributes(theme: Theme): Record<string, string | undefined
 export type ThemeSection = 'colours' | 'layout' | 'text' | 'menu';
 
 const SECTION_KEYS: Record<ThemeSection, (keyof Theme)[]> = {
-  colours: ['background', 'backgroundImage', 'menu', 'cards', 'text', 'buttons'],
+  colours: ['background', 'backgroundImage', 'menu', 'cards', 'text', 'buttons', 'looks'],
   layout: ['tileSize', 'tileCorners', 'tileSpacing', 'menuWidth', 'menuSide'],
   text: ['textSize', 'tileNameSize', 'font', 'boldText', 'hideTileNames'],
   menu: ['menuOrder', 'hiddenMenu'],
@@ -175,6 +158,16 @@ export function countChanges(theme: Theme, section?: ThemeSection): number {
   const keys = section ? SECTION_KEYS[section] : Object.values(SECTION_KEYS).flat();
   return keys.reduce((sum, key) => {
     if (key === 'hiddenMenu') return sum + (theme.hiddenMenu?.length ?? 0);
+    // A part with its own colour is counted already.
+    if (key === 'looks') {
+      return (
+        sum +
+        LOOK_PARTS.filter(
+          (part) =>
+            theme.looks?.[part] && !theme[part] && !(part === 'background' && theme.backgroundImage),
+        ).length
+      );
+    }
     return sum + (theme[key] !== undefined ? 1 : 0);
   }, 0);
 }
@@ -209,6 +202,8 @@ export function cleanTheme(input: unknown): Theme {
   if (typeof image === 'string' && image.startsWith('data:image/jpeg;base64,') && !/["\\\n]/.test(image)) {
     out.backgroundImage = image;
   }
+  const looks = cleanLooks(raw.looks);
+  if (looks) out.looks = looks;
   for (const key of Object.keys(SIZE_RANGE) as SizeKey[]) {
     const value = raw[key];
     if (typeof value === 'number' && Number.isFinite(value)) {

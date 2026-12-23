@@ -1,5 +1,6 @@
 import type { HideableMenuItem, Theme } from '../types';
 import { FONTS, type FontId } from '../data/fonts';
+import { LOOK_PARTS, withoutFill } from './looks';
 import { cleanTheme, inkOn, luminance, mix, type ColorKey, type SizeKey } from './theme';
 
 /** Sizes on screen right now, so "bigger" has something to start from. */
@@ -220,6 +221,7 @@ function paletteFrom(color: string): Partial<Palette> {
 const PART_NAMES: Record<keyof Theme, string> = {
   background: 'background',
   backgroundImage: 'background',
+  looks: 'textures',
   menu: 'menu colour',
   cards: 'card colour',
   text: 'text colour',
@@ -271,6 +273,10 @@ export function describeStyle(
   const set = (patch: Partial<Theme>) => {
     // A background colour takes the place of a background picture.
     if ('background' in patch) next.backgroundImage = undefined;
+    // Any other colour does the same for a gradient, image or video.
+    for (const part of LOOK_PARTS) {
+      if (part in patch) next.looks = withoutFill(next, part).looks;
+    }
     Object.assign(next, patch);
     understood = true;
   };

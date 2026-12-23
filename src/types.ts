@@ -101,11 +101,33 @@ export interface GemPack {
 /** Menu parts a visitor can hide. Home and Settings always stay reachable. */
 export type HideableMenuItem = 'chat' | 'profile' | 'shop' | 'search';
 
+/** The parts of the app that have a colour, and a dropdown under Customize. */
+export type LookPart = 'background' | 'menu' | 'cards' | 'text' | 'buttons';
+
+/** A colour and where it sits along a gradient, 0 to 100. */
+export type GradientStop = [color: string, at: number];
+
+/** What covers a part in place of its plain colour. */
+export type Fill =
+  | { kind: 'gradient'; stops: GradientStop[]; angle: number }
+  /** `id` names one of the visitor's uploads; `tone` is its average colour. */
+  | { kind: 'image' | 'video'; id: string; tone: string };
+
+export interface Look {
+  fill?: Fill;
+  /** Picked options by name, such as the button type. See PARTS in lib/looks.ts. */
+  options?: Record<string, string>;
+  /** Slider values by name. */
+  levels?: Record<string, number>;
+}
+
 /**
  * What the visitor changed under Customize. A missing key means the app's own
  * look for that part, which still adapts to the screen.
  */
 export interface Theme {
+  /** What each part wears on top of its colour, from its dropdown. */
+  looks?: Partial<Record<LookPart, Look>>;
   background?: string;
   /** A picture behind every page, as a data URL. `background` then tints it. */
   backgroundImage?: string;
