@@ -12,6 +12,17 @@ export function mergeOrder<T>(all: T[], some: T[]): T[] {
   return all.map((id) => (moving.has(id) ? some[at++] : id));
 }
 
+/** The same for the items themselves, by their ids. An id that is not among them is left out. */
+export function arrangeSome<T extends { id: string }>(all: T[], order: string[]): T[] {
+  const byId = new Map(all.map((item) => [item.id, item]));
+  return mergeOrder(all, order.flatMap((id) => byId.get(id) ?? []));
+}
+
+export const pinnedFirst = <T extends { pinned?: boolean }>(items: T[]): T[] => [
+  ...items.filter((item) => item.pinned),
+  ...items.filter((item) => !item.pinned),
+];
+
 export function moveItem<T>(list: T[], from: number, to: number): T[] {
   const next = [...list];
   next.splice(to, 0, ...next.splice(from, 1));

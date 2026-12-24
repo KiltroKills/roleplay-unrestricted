@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { moveItem } from './arrange';
+import { glide, settle } from './glide';
 import { DRAG_START, HOLD_MS, HOLD_SLACK, QUIET_MS } from './tileDrag';
 
 /** The strip at the top and bottom of the menu that scrolls it, and its top speed per frame. */
@@ -77,6 +78,7 @@ export function useMenuDrag(options: MenuDragOptions) {
     refocus.current = null;
     if (focused) (focused.matches('button') ? focused : focused.querySelector('button'))?.focus();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    settle(all);
     const shifts = new Map<Element, number>(
       all.map((el) => {
         const { top } = el.getBoundingClientRect();
@@ -89,10 +91,7 @@ export function useMenuDrag(options: MenuDragOptions) {
       const by = (shifts.get(el) ?? 0) - ((outer && shifts.get(outer)) ?? 0);
       if (Math.abs(by) < 1) continue;
       const zIndex = keyOf(el) === before.held ? 3 : 0;
-      el.animate([{ translate: `0px ${by}px`, zIndex }, { translate: '0px 0px', zIndex }], {
-        duration: 200,
-        easing: 'cubic-bezier(0.2, 0, 0, 1)',
-      });
+      glide(el, [{ translate: `0px ${by}px`, zIndex }, { translate: '0px 0px', zIndex }]);
     }
   });
 

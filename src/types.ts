@@ -145,6 +145,10 @@ export interface MediaItem {
   thumb: string;
   alt: string;
   duration?: string;
+  /** In front of the others in Profile. */
+  pinned?: boolean;
+  /** The eye on its card is on. */
+  isBlurred?: boolean;
   characterName: string;
 }
 

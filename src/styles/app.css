@@ -910,22 +910,27 @@ svg.gem {
 }
 
 /* A long press lifts a tile, so it must not select the name or open the picture. */
-.home-grid .tile {
+.home-grid .tile,
+.pf-cell[data-tile] {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
 .home-scroll.dragging,
-.home-scroll.dragging button {
+.home-scroll.dragging button,
+.tab-layer:has(.pf-pane.dragging),
+.tab-layer:has(.pf-pane.dragging) button {
   cursor: grabbing;
 }
 
-.home-scroll.dragging .home-grid .tile {
+.home-scroll.dragging .home-grid .tile,
+.pf-pane.dragging .pf-cell[data-tile] {
   transition: translate 200ms var(--ease-standard);
 }
 
-.home-scroll.dragging .home-grid .tile.held {
+.home-scroll.dragging .home-grid .tile.held,
+.pf-pane.dragging .pf-cell[data-tile].held {
   z-index: 7;
   scale: 1.04;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
@@ -939,7 +944,7 @@ svg.gem {
   transform: translateY(calc(var(--hold-y) + 80px));
 }
 
-.tile.held .tile-open:active {
+:is(.tile, .pf-cell).held .tile-open:active {
   opacity: 1;
 }
 
@@ -1587,6 +1592,7 @@ svg.gem {
 }
 
 .pf-pane {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
@@ -1672,6 +1678,11 @@ svg.gem {
   font-weight: 600;
   color: #ffffff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* Blurred by the eye in its corner. */
+.pf-cell.veiled img {
+  filter: blur(16px);
 }
 
 .pf-cell .dur svg.i {
@@ -7472,7 +7483,9 @@ svg.gem {
   .cz-items.dragging .cz-item:not(.held),
   .home-pages.dragging .pg,
   .home-scroll.dragging .home-grid .tile,
-  .home-scroll.dragging .home-grid .tile.held {
+  .home-scroll.dragging .home-grid .tile.held,
+  .pf-pane.dragging .pf-cell[data-tile],
+  .pf-pane.dragging .pf-cell[data-tile].held {
     transition: none;
   }
 }

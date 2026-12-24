@@ -24,7 +24,7 @@ import {
   openingLines,
   SILHOUETTES,
 } from './data/seed';
-import { arrangeBy } from './lib/arrange';
+import { arrangeBy, arrangeSome, pinnedFirst } from './lib/arrange';
 import {
   allCharacters,
   chatName,
@@ -459,10 +459,7 @@ export function App() {
   const listedChats = useMemo(() => arrangeBy(recentChats, theme.chatOrder), [recentChats, theme.chatOrder]);
   /** The visitor's own, as every list shows them: pinned ones first. */
   const listCharacters = useCallback(
-    (order: string[] | undefined) => {
-      const all = arrangeBy(state.characters, order);
-      return [...all.filter((c) => c.pinned), ...all.filter((c) => !c.pinned)];
-    },
+    (order: string[] | undefined) => pinnedFirst(arrangeBy(state.characters, order)),
     [state.characters],
   );
   const listedCharacters = useMemo(() => listCharacters(theme.characterOrder), [listCharacters, theme.characterOrder]);
@@ -1373,6 +1370,22 @@ export function App() {
     setLiveStatus(`${label} is now ${order.indexOf(movedId) + 1} of ${order.length}.`);
   };
 
+  /** Kept as soon as one is dropped, as tiles are. An order from the menu that waits for Save is part of what was on show. */
+  const handleReorderCharacters = (order: string[], movedId: string) => {
+    setState((prev) => ({ ...prev, theme: { ...prev.theme, characterOrder: order } }));
+    setArranged(({ characterOrder: _, ...rest }) => rest);
+    setLiveStatus(`${charactersById[movedId]?.name} is now ${order.indexOf(movedId) + 1} of ${order.length}.`);
+  };
+
+  // Media in Profile
+  const changeMedia = (id: string, change: Partial<MediaItem>) =>
+    setState((prev) => ({ ...prev, media: prev.media.map((m) => (m.id === id ? { ...m, ...change } : m)) }));
+  const handleReorderMedia = (order: string[], movedId: string) => {
+    setState((prev) => ({ ...prev, media: arrangeSome(prev.media, order) }));
+    const alt = state.media.find((m) => m.id === movedId)?.alt;
+    setLiveStatus(`${alt} is now ${order.indexOf(movedId) + 1} of ${order.length}.`);
+  };
+
   // The menu. What is dragged there is only kept with Save.
   const handleArrange = (what: keyof Arrangement, order: string[], note: string) => {
     const kept = state.theme ?? OWN_LOOK;
@@ -1844,7 +1857,10 @@ export function App() {
             characters={listedCharacters}
             charactersById={charactersById}
             chats={listedChats}
-            media={state.media}
+            media={pinnedFirst(state.media)}
+            onTogglePinMedia={(id) => changeMedia(id, { pinned: !state.media.find((m) => m.id === id)?.pinned || undefined })}
+            onBlurMedia={(id, isBlurred) => changeMedia(id, { isBlurred: isBlurred || undefined })}
+            onReorderMedia={handleReorderMedia}
             settings={state.settings}
             accountProvider={state.account.provider}
             silhouette={currentSilhouette}
@@ -1859,6 +1875,8 @@ export function App() {
             onEditCharacter={handleEditCharacter}
             onTogglePinCharacter={handleTogglePinCharacter}
             onRemoveCharacter={setRemoveCharId}
+            canReorder={!themeDraft}
+            onReorderCharacters={handleReorderCharacters}
             personas={state.personas}
             defaultPersonaId={state.defaultPersonaId}
             onNewPersona={() => askPersona({ for: 'form' })}

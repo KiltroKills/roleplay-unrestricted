@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type {
   AppSettings,
   AuthProvider,
@@ -13,11 +13,12 @@ import type {
 import { LookContext } from './Covers';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
+import { CharacterShelf } from './CharacterShelf';
 import { CornerActions } from './CornerActions';
+import { MediaShelf } from './MediaShelf';
 import { ChatFaces, Portrait } from './Portrait';
 import { Says } from './Says';
 import { SearchField } from './SearchField';
-import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
 import { splitByDay } from '../lib/chats';
 import { AUTH_PROVIDER_NAMES, plainName, splitPreviewSpeaker } from '../lib/format';
@@ -53,6 +54,13 @@ interface TabsViewProps {
   onEditCharacter: (characterId: string) => void;
   onTogglePinCharacter: (characterId: string) => void;
   onRemoveCharacter: (characterId: string) => void;
+  /** Not while a look is being picked, which has an order of its own. */
+  canReorder: boolean;
+  onReorderCharacters: (order: string[], movedId: string) => void;
+  onTogglePinMedia: (mediaId: string) => void;
+  /** The eye on a photo or a video. */
+  onBlurMedia: (mediaId: string, isBlurred: boolean) => void;
+  onReorderMedia: (order: string[], movedId: string) => void;
   personas: Persona[];
   defaultPersonaId?: string;
   onNewPersona: () => void;
@@ -88,6 +96,11 @@ export function TabsView({
   onEditCharacter,
   onTogglePinCharacter,
   onRemoveCharacter,
+  canReorder,
+  onReorderCharacters,
+  onTogglePinMedia,
+  onBlurMedia,
+  onReorderMedia,
   personas,
   defaultPersonaId,
   onNewPersona,
@@ -108,6 +121,7 @@ export function TabsView({
   const isCustomizeHidden = isPartHidden(theme, 'customize') && !isCustomizeKept(theme);
   const [profilePane, setProfilePane] = useState<(typeof PANES)[number]['id']>('chars');
   const [isScrolled, setIsScrolled] = useState(false);
+  const profileRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setIsScrolled(false);
@@ -225,6 +239,7 @@ export function TabsView({
     return (
       <section
         key="profile"
+        ref={profileRef}
         className="tab-layer"
         aria-label="Profile"
         data-slot="tab-profile"
@@ -295,36 +310,17 @@ export function TabsView({
               </button>
             </div>
           ) : profilePane === 'chars' ? (
-            <div className="pf-pane" role="tabpanel" aria-label="Characters">
-              {filteredChars.map((ch) => {
-                return (
-                  <div key={ch.id} className={cn('pf-cell', ch.pinned && 'pinned')} data-own={ch.id}>
-                    <button
-                      type="button"
-                      className="tile-open"
-                      aria-label={`Start chat with ${ch.name}`}
-                      onClick={() => onOpenQuickChat(ch.id)}
-                    >
-                      <Portrait photo={ch.photo} videoId={ch.videoId} alt={ch.name} />
-                      <span className="nm">{ch.name}</span>
-                    </button>
-                    <CornerActions
-                      label={ch.name}
-                      what="character"
-                      isPinned={!!ch.pinned}
-                      onEdit={() => onEditCharacter(ch.id)}
-                      onTogglePin={() => {
-                        const pin = document.activeElement;
-                        onTogglePinCharacter(ch.id);
-                        // The card moves to its new place, and focus goes along.
-                        requestAnimationFrame(() => pin instanceof HTMLElement && pin.focus({ preventScroll: true }));
-                      }}
-                      onRemove={() => onRemoveCharacter(ch.id)}
-                    />
-                  </div>
-                );
-              })}
-
+            <CharacterShelf
+              characters={filteredChars}
+              scroll={profileRef}
+              // A search shows only some of them, so there is no order to change.
+              canReorder={canReorder && !paneQ}
+              onOpenQuickChat={onOpenQuickChat}
+              onEdit={onEditCharacter}
+              onTogglePin={onTogglePinCharacter}
+              onRemove={onRemoveCharacter}
+              onReorder={onReorderCharacters}
+            >
               {!paneQ && (
                 <button
                   type="button"
@@ -340,7 +336,7 @@ export function TabsView({
                   </span>
                 </button>
               )}
-            </div>
+            </CharacterShelf>
           ) : profilePane === 'personas' ? (
             <div role="tabpanel" aria-label="Personas">
               {!paneQ && (
@@ -415,34 +411,15 @@ export function TabsView({
               </button>
             </div>
           ) : (
-            <div className="pf-pane" role="tabpanel" aria-label="Media">
-              {filteredMedia.map((item) => {
-                const dims = getImageDims(item.thumb);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="pf-cell"
-                    aria-label={`Open ${item.kind}: ${item.alt}`}
-                    onClick={() => onOpenLightbox(item)}
-                  >
-                    <img
-                      src={item.thumb}
-                      alt={item.alt}
-                      width={dims.width}
-                      height={dims.height}
-                      decoding="async"
-                    />
-                    {item.kind === 'video' && item.duration && (
-                      <span className="dur">
-                        <Icon name="play" />
-                        {item.duration}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <MediaShelf
+              media={filteredMedia}
+              scroll={profileRef}
+              canReorder={canReorder && !paneQ}
+              onOpen={onOpenLightbox}
+              onTogglePin={onTogglePinMedia}
+              onBlur={onBlurMedia}
+              onReorder={onReorderMedia}
+            />
           )}
         </div>
       </section>

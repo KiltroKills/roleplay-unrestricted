@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import type { HomeTile } from '../types';
 import { moveItem } from './arrange';
+import { glide, settle } from './glide';
 
 /** How far a mouse goes before a press counts as a drag. */
 export const DRAG_START = 5;
@@ -9,6 +10,8 @@ export const HOLD_MS = 280;
 export const HOLD_SLACK = 10;
 /** A click this soon after a drop belongs to the drag, not to the tile under it. */
 export const QUIET_MS = 350;
+/** How much further than halfway to the next place a tile has to go, so that one held in between does not keep changing its mind. */
+const STICK = 0.1;
 /** The strip at the top and bottom of the grid that scrolls it, and its top speed per frame. */
 const SCROLL_EDGE = 64;
 const SCROLL_SPEED = 16;
@@ -48,30 +51,34 @@ interface Press {
   at: { x: number; y: number };
   timer: number;
   drag: TileDrag | null;
+  /** The place in the grid it is over. */
+  over: { col: number; row: number };
 }
 
 interface TileDragOptions {
-  scroll: RefObject<HTMLDivElement | null>;
+  scroll: RefObject<HTMLElement | null>;
   grid: RefObject<HTMLDivElement | null>;
   /** Null until the grid is measured. */
   layout: TileGrid | null;
   /** The run of tiles as shown, pinned ones first. */
-  tiles: HomeTile[];
+  tiles: Pick<HomeTile, 'id' | 'pinned'>[];
   isOn: boolean;
-  /** The page on show, whose own tab takes no drops. */
-  page: string;
+  /** On Home: the page on show, whose own tab takes no drops. */
+  page?: string;
   indexAt: (cell: number) => number;
   onReorder: (order: string[], movedId: string) => void;
-  onDropOnTab: (tileId: string, tab: string) => void;
+  onDropOnTab?: (tileId: string, tab: string) => void;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const stay = (was: number, wanted: number) => (Math.abs(wanted - was) <= 0.5 + STICK ? was : Math.round(wanted));
 const middle = (box: DOMRect) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
 
 /**
- * Moves tiles around the grid. A mouse drags one straight away, a finger after
- * a short hold, so a swipe still scrolls. Shift and an arrow key do the same
- * one step at a time. Dropped on a page's tab, a tile moves to that page.
+ * Moves tiles around the grid, on Home and in Profile. A mouse drags one
+ * straight away, a finger after a short hold, so a swipe still scrolls. Shift
+ * and an arrow key do the same one step at a time. Dropped on a page's tab, a
+ * tile moves to that page.
  */
 export function useTileDrag(options: TileDragOptions) {
   const [drag, setDrag] = useState<TileDrag | null>(null);
@@ -106,22 +113,21 @@ export function useTileDrag(options: TileDragOptions) {
     seen.current = null;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const { held } = before;
-    const glide = (el: HTMLElement, from: DOMRect, extra: { start?: Keyframe; end?: Keyframe } = {}) => {
+    const all = tilesInGrid();
+    settle(all);
+    const glideFrom = (el: HTMLElement, from: DOMRect, extra: { start?: Keyframe; end?: Keyframe } = {}) => {
       const a = middle(from);
       const b = middle(el.getBoundingClientRect());
       if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1 && !extra.start) return;
-      el.animate(
-        [
-          { translate: `${a.x - b.x}px ${a.y - b.y}px`, ...extra.start },
-          { translate: '0px 0px', ...extra.end },
-        ],
-        { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-      );
+      glide(el, [
+        { translate: `${a.x - b.x}px ${a.y - b.y}px`, ...extra.start },
+        { translate: '0px 0px', ...extra.end },
+      ]);
     };
     // In a grid that repeats, the tile that was in hand lands where it was let go.
     let landing: HTMLElement | undefined;
     let nearest = Infinity;
-    for (const el of tilesInGrid()) {
+    for (const el of all) {
       if (held && el.dataset.tile === held.id) {
         const a = middle(held.box);
         const b = middle(el.getBoundingClientRect());
@@ -130,9 +136,9 @@ export function useTileDrag(options: TileDragOptions) {
         continue;
       }
       const spot = before.spots.get(el);
-      if (spot) glide(el, spot);
+      if (spot) glideFrom(el, spot);
     }
-    if (held && landing) glide(landing, held.box, { start: { scale: 1.04, zIndex: 3 }, end: { scale: 1, zIndex: 3 } });
+    if (held && landing) glideFrom(landing, held.box, { start: { scale: 1.04, zIndex: 3 }, end: { scale: 1, zIndex: 3 } });
   });
 
   /** Puts the tile under the pointer, and works out where it would land. */
@@ -152,8 +158,9 @@ export function useTileDrag(options: TileDragOptions) {
     const under = document.elementFromPoint(at.x, at.y);
     const overTab = under?.closest<HTMLElement>('[data-tab]')?.dataset.tab ?? null;
     const tab = overTab === now.current.page ? null : overTab;
-    const col = clamp(Math.floor((left + last.pitchX / 2 - last.x0) / last.pitchX), 0, cols - 1);
-    const row = Math.max(0, Math.floor((top + pitch / 2) / pitch));
+    const col = stay(held.over.col, clamp((left - last.x0) / last.pitchX, 0, cols - 1));
+    const row = stay(held.over.row, Math.max(0, top / pitch));
+    held.over = { col, row };
     const cell = loops ? row * cols + col : Math.min(cells - 1, row * cols + col);
     // Over the row of tabs it is not on its way to a place in the grid.
     const to =
@@ -167,17 +174,21 @@ export function useTileDrag(options: TileDragOptions) {
   const scrollAtEdge = () => {
     const held = press.current;
     const scroll = now.current.scroll.current;
-    if (!held || !scroll) return;
+    const grid = now.current.grid.current;
+    if (!held || !scroll || !grid) return;
     // Lifting a tile that is already near an edge does not set it off.
     if (Math.hypot(held.at.x - held.start.x, held.at.y - held.start.y) < 16) return;
     const box = scroll.getBoundingClientRect();
     const tabs = scroll.querySelector('.home-pages')?.getBoundingClientRect();
     const top = Math.max(box.top, tabs?.bottom ?? 0);
     // Phones have the dock at the bottom, and the padding makes room for it.
-    const bottom = box.bottom - parseFloat(getComputedStyle(scroll).paddingBottom);
+    const padding = parseFloat(getComputedStyle(scroll).paddingBottom);
+    const bottom = box.bottom - padding;
     const { y } = held.at;
     const pull = y > bottom ? y - bottom : y >= top - 4 && y < top + SCROLL_EDGE ? y - top - SCROLL_EDGE : 0;
-    if (pull) scroll.scrollTop += clamp(pull / SCROLL_EDGE, -1, 1) * SCROLL_SPEED;
+    // The tile in hand makes room to scroll below the last row, where there is nothing to drop it on.
+    const left = now.current.layout?.loops ? Infinity : Math.max(0, grid.getBoundingClientRect().bottom + padding - box.bottom);
+    if (pull) scroll.scrollTop += Math.min(left, clamp(pull / SCROLL_EDGE, -1, 1) * SCROLL_SPEED);
   };
 
   const lift = () => {
@@ -186,7 +197,10 @@ export function useTileDrag(options: TileDragOptions) {
     if (!held || held.drag || !grid.current || !layout) return;
     window.clearTimeout(held.timer);
     const { tile, start } = held;
+    // One that is taken up again right after it was dropped would first go on to its place.
+    settle(tilesInGrid());
     const cell = Number(tile.dataset.cell);
+    held.over = { col: cell % layout.cols, row: Math.floor(cell / layout.cols) };
     const from = indexAt(cell);
     const box = grid.current.getBoundingClientRect();
     const gap = parseFloat(getComputedStyle(grid.current).columnGap) || 0;
@@ -218,7 +232,7 @@ export function useTileDrag(options: TileDragOptions) {
     held.tile.style.translate = '';
     setDrag(null);
     if (!isDropped) return;
-    if (last.tab !== null) now.current.onDropOnTab(last.id, last.tab);
+    if (last.tab !== null) now.current.onDropOnTab?.(last.id, last.tab);
     else if (last.to !== last.from) reorder(last.from, last.to);
   };
 
@@ -319,6 +333,7 @@ export function useTileDrag(options: TileDragOptions) {
           at: start,
           timer: isMouse ? 0 : window.setTimeout(() => live.current.lift(), HOLD_MS),
           drag: null,
+          over: { col: 0, row: 0 },
         };
       },
       onClickCapture(e: React.MouseEvent) {

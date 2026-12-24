@@ -1,5 +1,6 @@
 import type { AppState, ChatThread, HomePage, HomeTile, TabId, Theme } from '../types';
 import { FIRST_PAGE } from '../data/seed';
+import { arrangeSome } from './arrange';
 import { asShown } from './looks';
 import { withoutPicksFor, type Scope } from './own';
 import { cleanTheme, isSameTheme, resolveColors } from './theme';
@@ -151,13 +152,7 @@ export function arrangePages(pages: HomePage[], order: string[]): HomePage[] {
 }
 
 /** Puts these tiles in this order. They share out the places they had, so other pages stay as they are. */
-export function arrangeTiles(tiles: HomeTile[], order: string[]): HomeTile[] {
-  const byId = new Map(tiles.map((t) => [t.id, t]));
-  const next = order.flatMap((id) => byId.get(id) ?? []);
-  const moving = new Set(next.map((t) => t.id));
-  let at = 0;
-  return tiles.map((t) => (moving.has(t.id) ? next[at++] : t));
-}
+export const arrangeTiles = (tiles: HomeTile[], order: string[]): HomeTile[] => arrangeSome(tiles, order);
 
 /**
  * Makes saved pages safe to use. A tile whose page is gone shows on the first one.

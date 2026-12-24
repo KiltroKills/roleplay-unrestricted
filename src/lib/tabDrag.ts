@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { moveItem } from './arrange';
+import { glide, settle } from './glide';
 import { DRAG_START, HOLD_MS, HOLD_SLACK, QUIET_MS } from './tileDrag';
 
 /** The strip at each end of the row that scrolls it, and its speed per frame. */
@@ -76,13 +77,12 @@ export function useTabDrag(options: TabDragOptions) {
     refocus.current?.focus();
     refocus.current = null;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    for (const tab of tabs()) {
+    const all = tabs();
+    settle(all);
+    for (const tab of all) {
       const by = (before.get(tab.dataset.tab ?? '') ?? NaN) - tab.getBoundingClientRect().left;
       if (!(Math.abs(by) >= 1)) continue;
-      tab.animate([{ translate: `${by}px 0px` }, { translate: '0px 0px' }], {
-        duration: 180,
-        easing: 'cubic-bezier(0.2, 0, 0, 1)',
-      });
+      glide(tab, [{ translate: `${by}px 0px` }, { translate: '0px 0px' }], 180);
     }
   });
 
@@ -139,6 +139,7 @@ export function useTabDrag(options: TabDragOptions) {
     const tab = tabs()[held?.from ?? -1];
     if (!held || held.drag || !row || !tab) return;
     window.clearTimeout(held.timer);
+    settle(tabs());
     const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
     held.drag = { from: held.from, to: held.from, by: 0, room: tab.offsetWidth + gap };
     setDrag(held.drag);
