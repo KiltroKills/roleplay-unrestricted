@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Character } from '../types';
 import { plainPersona } from './cast';
-import { parseNarration } from './format';
 import { CAN_SPEAK, speak, type Listener } from './speech';
 import { VOICES, type CharacterVoice } from '../data/voices';
 
@@ -43,11 +42,15 @@ export function voiceOf({ voiceId, name, tagline = '', persona, tags = [] }: Cha
   return findVoice(voiceId) ?? suggestVoice(aboutOf({ name, tagline, description, tags }));
 }
 
-/** What is said aloud: the spoken parts, or the narration when nothing is said. */
+/** What is read aloud: all of a message, narration too, without the marks around it. A line that ends in nothing gets a full stop, for the pause. */
 function spokenText(text: string): string {
-  const parts = parseNarration(text);
-  const said = parts.filter((p) => !p.italic).map((p) => p.text).join(' ').trim();
-  return said || parts.map((p) => p.text).join(' ').trim();
+  return text
+    .replaceAll('*', '')
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => (/[\p{P}\p{S}]$/u.test(line) ? line : `${line}.`))
+    .join('\n');
 }
 
 /** Plays the recorded sample of a voice, so choosing one downloads next to nothing. */
