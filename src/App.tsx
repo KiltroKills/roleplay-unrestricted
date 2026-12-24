@@ -1831,7 +1831,6 @@ export function App() {
           behind={createOpen || (!!themeDraft && !isPicking) || !!pageDraft}
           layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${cardHeight}`}
           scrollTopKey={homeTopKey}
-          pushed={!!activeChatId}
           onOpenCreate={() => handleNewChat()}
           onOpenShop={() => setShopOpen(true)}
           onOpenTileChat={handleOpenChat}

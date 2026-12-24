@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Character, ChatMessage, ChatThread, MediaItem, Persona } from '../types';
 import { Backdrop } from './Covers';
 import { GemIcon, Icon, SendPlaneIcon } from './Icons';
@@ -287,6 +287,7 @@ export function ChatView({
   const [menu, setMenu] = useState<{ messageId: string; anchor: HTMLElement } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const { heard, isLoading, say, stop } = useVoice();
+  const mainRef = useRef<HTMLDivElement>(null);
   const msgsRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -338,6 +339,15 @@ export function ChatView({
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [mediaMenuOpen]);
+
+  // On a phone the open menu pushes the page aside. Another chat picked in it is there at once, and does not slide in.
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    main.style.transition = 'none';
+    void main.offsetWidth;
+    main.style.transition = '';
+  }, [chat?.id]);
 
   // Auto-size textarea
   useEffect(() => {
@@ -432,7 +442,7 @@ export function ChatView({
       inert={!chat}
       data-slot="chat-view"
     >
-      <div className="chat-main">
+      <div ref={mainRef} className="chat-main">
         <Backdrop place="chat" />
         <div className={cn('chat-tools', isScrolled && 'stuck')}>
           <button

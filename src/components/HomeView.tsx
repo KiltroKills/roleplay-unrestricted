@@ -105,7 +105,6 @@ interface HomeViewProps {
   gems: number;
   gemPulseKey: number;
   behind: boolean;
-  pushed: boolean;
   /** Changes when a theme gives the tiles another size or spacing. */
   layoutKey: string;
   /** Each change scrolls the grid back to the top. */
@@ -135,7 +134,6 @@ export function HomeView({
   gems,
   gemPulseKey,
   behind,
-  pushed,
   layoutKey,
   scrollTopKey,
   onOpenCreate,
@@ -381,7 +379,7 @@ export function HomeView({
 
   return (
     <section
-      className={cn('home-layer', behind && 'behind', pushed && 'pushed')}
+      className={cn('home-layer', behind && 'behind')}
       aria-label={pages.find((p) => p.id === pageId)?.name ?? 'Home'}
       data-slot="home-view"
       inert={behind}
