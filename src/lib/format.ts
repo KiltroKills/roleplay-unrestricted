@@ -61,6 +61,11 @@ export function formatTileLabel(names: string[]): string {
   return quoted.length === 2 ? quoted.join(' & ') : quoted.join(', ');
 }
 
+/** The same name without the quotes, and with a slash between the characters: Nari / Mia. Only a tile on Home has the quotes. */
+export function plainName(title: string): string {
+  return title.replace(/"( & |, )"/g, ' / ').replace(/"/g, '').trim();
+}
+
 /** "1 more gem", "12 more gems". */
 export function moreGems(count: number): string {
   return `${count.toLocaleString()} more ${count === 1 ? 'gem' : 'gems'}`;

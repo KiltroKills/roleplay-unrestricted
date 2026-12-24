@@ -1455,8 +1455,7 @@ svg.gem {
   margin-top: 2px;
 }
 
-.cl-pv .who,
-.dr-chat .pv .who {
+.cl-pv .who {
   font-family: var(--name-font);
   font-weight: 500;
   color: color-mix(in srgb, var(--text) 72%, transparent);
@@ -2124,44 +2123,14 @@ svg.gem {
   background: var(--surface);
 }
 
-.dr-chat .avs :is(img, canvas) {
-  width: 30px;
-  height: 30px;
-}
-
-.dr-chat .tx {
-  flex: 1;
-  min-width: 0;
-}
-
 .dr-chat .tt {
-  font-size: calc(15px * var(--text-scale));
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dr-chat .tt.nm {
+  min-width: 0;
   font-family: var(--name-font);
+  font-size: calc(15px * var(--text-scale));
   font-weight: 500;
-}
-
-.dr-chat .pv {
-  font-size: calc(13px * var(--text-scale));
-  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 2px;
-}
-
-.dr-chat .ts {
-  font-size: calc(12px * var(--text-scale));
-  color: var(--muted);
-  align-self: flex-start;
-  margin-top: 2px;
-  flex: none;
 }
 
 /* ==================== Chat View ==================== */
@@ -2248,18 +2217,37 @@ svg.gem {
   opacity: 0.6;
 }
 
+/* Two faces take the room of one, so every name starts at the same place. */
 .avs {
+  --face: 30px;
   display: flex;
   flex: none;
+  min-width: var(--face);
+  min-height: var(--face);
 }
 
 .avs :is(img, canvas) {
-  width: 34px;
-  height: 34px;
+  width: var(--face);
+  height: var(--face);
   border-radius: 50%;
   object-fit: cover;
   object-position: 50% 22%;
-  border: 2px solid var(--bg);
+}
+
+.avs.two :is(img, canvas) {
+  width: calc(var(--face) * 0.7);
+  height: calc(var(--face) * 0.7);
+}
+
+/* A gap around the front face, cut out of the one behind it: the menu can have any background. */
+.avs.two > :first-child {
+  --at: calc(var(--face) * 0.65);
+  mask-image: radial-gradient(circle at var(--at) var(--at), transparent calc(var(--face) * 0.35 + 1.5px), #000 calc(var(--face) * 0.35 + 2px));
+}
+
+.avs.two > * + * {
+  align-self: flex-end;
+  margin-left: calc(var(--face) * -0.4);
 }
 
 /* Nobody is in the chat. */
@@ -2288,17 +2276,13 @@ svg.gem {
 }
 
 .dr-chat .no-face {
-  width: 30px;
-  height: 30px;
+  width: var(--face);
+  height: var(--face);
 }
 
 .cl-av .no-face {
   width: 100%;
   height: 100%;
-}
-
-.avs > * + * {
-  margin-left: -14px;
 }
 
 /* Who is in the chat, above its first message */
@@ -6901,20 +6885,16 @@ svg.gem {
   }
 
   .sidebar .dr-chat {
+    gap: 8px;
     padding: 7px 10px;
   }
 
-  .sidebar .dr-chat .avs :is(img, canvas, .no-face) {
-    width: 26px;
-    height: 26px;
+  .sidebar .dr-chat .avs {
+    --face: 28px;
   }
 
   .sidebar .dr-chat .tt {
     font-size: calc(14px * var(--text-scale));
-  }
-
-  .sidebar .dr-chat .pv {
-    font-size: calc(12.5px * var(--text-scale));
   }
 
   .main-area {

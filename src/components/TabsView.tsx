@@ -20,7 +20,7 @@ import { SearchField } from './SearchField';
 import { getImageDims } from '../data/assets';
 import { GEM_PACKS } from '../data/seed';
 import { splitByDay } from '../lib/chats';
-import { AUTH_PROVIDER_NAMES, splitPreviewSpeaker } from '../lib/format';
+import { AUTH_PROVIDER_NAMES, plainName, splitPreviewSpeaker } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPartHidden } from '../lib/own';
 import { MAX_PERSONAS } from '../lib/personas';
@@ -196,7 +196,7 @@ export function TabsView({
                     </div>
                     <div className="cl-tx">
                       <div className={cn('cl-tt', chat.isNameTitle && 'nm')}>
-                        {chat.title}
+                        {plainName(chat.title)}
                       </div>
                       <div className="cl-pv">
                         {speaker && <span className="who">{speaker}</span>}

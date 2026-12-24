@@ -5,7 +5,7 @@ import { Icon, SilhouetteSvg } from './Icons';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
-import { greetingDraftsOf, keptTagline, plainName, type ChatEdit } from '../lib/cast';
+import { greetingDraftsOf, keptTagline, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown, onEnter, trapTab } from '../lib/dialog';
 import { UNNAMED } from '../lib/format';
@@ -46,7 +46,7 @@ interface EditChatSheetProps {
 /** Everything there is to change about one chat. */
 export function EditChatSheet({
   chat,
-  name: shownName,
+  name: title,
   behind,
   pages,
   pageId,
@@ -79,7 +79,7 @@ export function EditChatSheet({
 
   useEffect(() => {
     if (!chatId) return;
-    setName(plainName(shownName));
+    setName(title);
     setTagline(undefined);
     setGreetings(undefined);
     setPage(pageId);
@@ -93,7 +93,6 @@ export function EditChatSheet({
 
   // A name made from the characters changes when one of them is renamed from
   // here. The box follows, unless another name was typed.
-  const title = plainName(shownName);
   const givenName = useRef('');
   useEffect(() => {
     if (!chatId) return;

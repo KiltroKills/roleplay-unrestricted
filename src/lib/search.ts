@@ -1,4 +1,5 @@
 import type { Character, ChatThread, HomeTile, MediaItem } from '../types';
+import { plainName } from './format';
 
 /** By name or tag. `q` is trimmed and in lower case. */
 export function characterMatches(char: Character, q: string): boolean {
@@ -22,10 +23,10 @@ export function mediaMatches(item: MediaItem, characters: Character[], q: string
   );
 }
 
-/** By title, description, last line, or anyone in the chat. */
+/** By name as the lists show it, description, last line, or anyone in the chat. */
 export function chatMatches(chat: ChatThread, characters: Character[], q: string): boolean {
   return (
-    chat.title.toLowerCase().includes(q) ||
+    plainName(chat.title).toLowerCase().includes(q) ||
     !!chat.tagline?.toLowerCase().includes(q) ||
     chat.preview.toLowerCase().includes(q) ||
     characters.some((c) => chat.characterIds.includes(c.id) && characterMatches(c, q))

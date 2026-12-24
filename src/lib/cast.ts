@@ -1,5 +1,5 @@
 import type { AppState, Character, ChatThread, HomeTile } from '../types';
-import { formatPreview, formatTileLabel } from './format';
+import { formatPreview, formatTileLabel, plainName } from './format';
 import { filled, type GreetingDraft } from './greetings';
 import { forgetPicks } from './pages';
 import { placesFor, type PlaceDraft } from './places';
@@ -80,14 +80,9 @@ export function withOpening(chat: ChatThread, text: string, characters: Characte
   return { ...chat, messages, preview };
 }
 
-/** What a chat is called where it is open or edited: the name on its tile. */
+/** What a chat is called where it is open, edited or asked about: the name on its tile, without the quotes. */
 export function chatName(chat: ChatThread, tiles: HomeTile[]): string {
-  return tiles.find((t) => t.id === chat.homeTileId)?.label ?? chat.title;
-}
-
-/** A chat's name without the quotes it is shown in. */
-export function plainName(title: string): string {
-  return title.replace(/"/g, '').trim();
+  return plainName(tiles.find((t) => t.id === chat.homeTileId)?.label ?? chat.title);
 }
 
 /** A name that was typed, in the quotes it is shown in. */
@@ -101,6 +96,22 @@ export function copyName(name: string, taken: string[]): string {
     const shown = name.startsWith('"') ? `"${copy}"` : copy;
     if (!taken.includes(shown)) return shown;
   }
+}
+
+/** Copies were once named with their characters joined as they are on a tile: "Nari & Mia (Copy)". */
+export function withCopyNames(state: AppState): AppState {
+  const known = allCharacters(state);
+  const renamed = (name: string, ids: string[]) => {
+    const names = castOf(ids, known).map((c) => c.name);
+    const [, was, copy] = name.match(/^"(.+)( \(Copy(?: \d+)?\))"$/) ?? [];
+    const isMade = names.length > 1 && was === names.join(names.length === 2 ? ' & ' : ', ');
+    return isMade ? `"${names.join(' / ')}${copy}"` : name;
+  };
+  return {
+    ...state,
+    chats: state.chats.map((c) => ({ ...c, title: renamed(c.title, c.characterIds) })),
+    tiles: state.tiles.map((t) => ({ ...t, label: renamed(t.label, t.characterIds) })),
+  };
 }
 
 /** A name made from the cast is made again for the new cast. One that was typed stays, and so does any when nobody is left. */
@@ -152,7 +163,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
   const after = characters.map((c) => c.name);
   const ids = characters.map((c) => c.id);
   const typed = edit.name.trim();
-  const isRenamed = plainName(typed) !== plainName(chatName(chat, state.tiles));
+  const isRenamed = plainName(typed) !== chatName(chat, state.tiles);
   const nameFor = (label: string) => {
     if (!isRenamed) return relabel(label, before, after);
     // Without a name a chat goes by its characters again.

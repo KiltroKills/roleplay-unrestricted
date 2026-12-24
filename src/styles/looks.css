@@ -393,7 +393,7 @@
 .app-shell:is([data-text-on="titles"], [data-text-on="all"])
   :is(.wordmark, .tab-head h2, .sheet-nav h2, .dr-label, .empty-state p):not(.default-look *),
 .app-shell[data-text-on="all"]
-  :is(.dr-row > span:not(.new), .dr-chat .pv, .cl-pv, .tile-tag, .set-row > span, .pf-account, .pf-stat b):not(
+  :is(.dr-row > span:not(.new), .cl-pv, .tile-tag, .set-row > span, .pf-account, .pf-stat b):not(
     .default-look *
   ),
 .lk-sample b {
@@ -410,7 +410,7 @@
 .app-shell[data-text-fill]:is([data-text-on="titles"], [data-text-on="all"])
   :is(.wordmark, .tab-head h2, .sheet-nav h2, .dr-label, .empty-state p):not(.default-look *),
 .app-shell[data-text-fill][data-text-on="all"]
-  :is(.dr-row > span:not(.new), .dr-chat .pv, .cl-pv, .tile-tag, .set-row > span, .pf-account, .pf-stat b):not(
+  :is(.dr-row > span:not(.new), .cl-pv, .tile-tag, .set-row > span, .pf-account, .pf-stat b):not(
     .default-look *
   ),
 .app-shell[data-text-fill] .lk-sample b {
@@ -430,7 +430,7 @@
   text-shadow: none;
 }
 
-.app-shell[data-text-fill] :is(.dr-chat .pv, .cl-pv) .who {
+.app-shell[data-text-fill] .cl-pv .who {
   -webkit-text-fill-color: inherit;
 }
 

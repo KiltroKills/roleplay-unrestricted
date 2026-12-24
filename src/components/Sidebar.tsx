@@ -6,7 +6,7 @@ import { Says } from './Says';
 import { SearchField } from './SearchField';
 import { mergeOrder } from '../lib/arrange';
 import { splitByDay } from '../lib/chats';
-import { splitPreviewSpeaker } from '../lib/format';
+import { plainName } from '../lib/format';
 import { cn } from '../lib/cn';
 import { inList, useMenuDrag } from '../lib/menuDrag';
 import { isPartHidden } from '../lib/own';
@@ -19,7 +19,7 @@ import {
   isPage,
   type Arrangement,
 } from '../lib/theme';
-import { formatWhen, useNow } from '../lib/time';
+import { useNow } from '../lib/time';
 
 interface SidebarProps {
   open: boolean;
@@ -117,7 +117,7 @@ export function Sidebar({
         onArrange('characterOrder', mergeOrder(ids, order), `${charactersById[movedId]?.name} ${place}`);
       } else {
         const ids = chats.map((c) => c.id);
-        onArrange('chatOrder', mergeOrder(ids, order), `${chats.find((c) => c.id === movedId)?.title} ${place}`);
+        onArrange('chatOrder', mergeOrder(ids, order), `${plainName(chats.find((c) => c.id === movedId)?.title ?? '')} ${place}`);
       }
     },
   });
@@ -161,7 +161,7 @@ export function Sidebar({
 
   const renderChatRow = (chat: ChatThread, list: 'today' | 'earlier') => {
     const isActive = activeChatId === chat.id;
-    const { speaker, rest } = splitPreviewSpeaker(chat.preview);
+    const name = plainName(chat.title);
     return (
       <button
         key={chat.id}
@@ -169,23 +169,18 @@ export function Sidebar({
         className={cn('dr-chat', isActive && 'active')}
         aria-current={isActive ? 'page' : undefined}
         data-own={chat.id}
+        // A long name is cut off.
+        title={name}
         {...inList(list, chat.id)}
         onClick={() => {
           onOpenChat(chat.id);
           onCloseDrawer();
         }}
       >
-        <div className="avs">
+        <span className={cn('avs', chat.avatars.length > 1 && 'two')}>
           <ChatFaces chat={chat} charactersById={charactersById} />
-        </div>
-        <div className="tx">
-          <div className={cn('tt', chat.isNameTitle && 'nm')}>{chat.title}</div>
-          <div className="pv">
-            {speaker && <span className="who">{speaker}</span>}
-            {speaker ? ' ' + rest : rest}
-          </div>
-        </div>
-        <span className="ts">{formatWhen(chat.updatedAt, now)}</span>
+        </span>
+        <span className="tt">{name}</span>
       </button>
     );
   };

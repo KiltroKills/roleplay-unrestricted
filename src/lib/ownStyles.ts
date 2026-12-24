@@ -243,6 +243,8 @@ function pictureStyle({ shape, size, ring, ringColor, light, contrast, vivid, wa
   if (ring) style.border = `${ring}px solid ${ringColor ?? '#ffffff'}`;
   if (zoom !== undefined) style.scale = String(zoom / 100);
   if (up !== undefined) style['object-position'] = `50% ${up}%`;
+  // Two faces in a chat row have a gap between them that fits only their usual size and shape.
+  if (shape || size !== undefined || zoom !== undefined) style['mask-image'] = 'none';
   return style;
 }
 

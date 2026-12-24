@@ -156,7 +156,7 @@ export const PARTS: Part[] = [
   }),
   menu('character-edit', 'Edit button of a character row', '.dr-edit', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
   menu('character-remove', 'Delete button of a character row', '.dr-remove', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
-  menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Title', '.tt', DIRECT), words('Last line', '.pv', { id: 'last', ...DIRECT }), words('Time', '.ts', { id: 'time', ...DIRECT })], {
+  menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Title', '.tt', DIRECT)], {
     one: 'Chat row',
     likes: [LIKES.menuRows],
     isPressed: true,

@@ -9,7 +9,6 @@ import { Face } from './Portrait';
 import { Says, useSays } from './Says';
 import { getImageDims } from '../data/assets';
 import { COST } from '../data/seed';
-import { plainName } from '../lib/cast';
 import { formatComposerPlaceholder, formatSeconds, moreGems, parseNarration } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPinned } from '../lib/memories';
@@ -504,7 +503,7 @@ export function ChatView({
                     </span>
                   )}
                 </div>
-                {name && <h2 className="ch-name">{plainName(name)}</h2>}
+                {name && <h2 className="ch-name">{name}</h2>}
                 {/* Made from the scene, it would only say the first line of the intro twice. */}
                 {chat.tagline && (chat.isTaglineSet || !intro.startsWith(chat.tagline)) && (
                   <p className="ch-tag">{chat.tagline}</p>
