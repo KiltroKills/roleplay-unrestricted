@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
+import { Advanced } from './Advanced';
 import { Icon, SilhouetteSvg } from './Icons';
 import { Portrait } from './Portrait';
 import { SearchField } from './SearchField';
@@ -37,6 +38,7 @@ export function QuickChatSheet({
   const [sceneMode, setSceneMode] = useState<'same' | 'new'>('same');
   const [customScene, setCustomScene] = useState('');
   const [query, setQuery] = useState('');
+  const [isAdvanced, setIsAdvanced] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   // With no scene to carry over from an open chat, there is only a new one.
   const canReuseScene = currentSceneSummary.length > 0;
@@ -51,6 +53,7 @@ export function QuickChatSheet({
       setSceneMode('same');
       setCustomScene('');
       setQuery('');
+      setIsAdvanced(false);
     }
     wasOpenRef.current = open;
   }, [open, initialCharacterId, characters]);
@@ -167,47 +170,49 @@ export function QuickChatSheet({
             )}
           </div>
 
-          <div className="qs-head">
-            <span className="label">Scene</span>
-          </div>
-
-          {canReuseScene && (
-            <div className={cn('seg', sceneMode === 'new' && 'right')} role="tablist">
-              <i className="seg-indicator" aria-hidden="true" />
-              <button
-                type="button"
-                role="tab"
-                aria-selected={sceneMode === 'same'}
-                className={cn('seg-btn', sceneMode === 'same' && 'on')}
-                onClick={() => setSceneMode('same')}
-              >
-                Same scene
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={sceneMode === 'new'}
-                className={cn('seg-btn', sceneMode === 'new' && 'on')}
-                onClick={() => setSceneMode('new')}
-              >
-                New scene
-              </button>
+          <Advanced isOpen={isAdvanced} note={reuseScene ? 'Same scene' : undefined} onToggle={() => setIsAdvanced((is) => !is)}>
+            <div className="qs-head">
+              <span className="label">Scene</span>
             </div>
-          )}
 
-          {reuseScene ? (
-            <div className="qs-same">
-              {cutAtWord(currentSceneSummary, 82)}
-            </div>
-          ) : (
-            <textarea
-              className="field-textarea short"
-              aria-label="Describe the new scene"
-              placeholder="Describe the new scene"
-              value={customScene}
-              onChange={(e) => setCustomScene(e.target.value)}
-            />
-          )}
+            {canReuseScene && (
+              <div className={cn('seg', sceneMode === 'new' && 'right')} role="tablist">
+                <i className="seg-indicator" aria-hidden="true" />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sceneMode === 'same'}
+                  className={cn('seg-btn', sceneMode === 'same' && 'on')}
+                  onClick={() => setSceneMode('same')}
+                >
+                  Same scene
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sceneMode === 'new'}
+                  className={cn('seg-btn', sceneMode === 'new' && 'on')}
+                  onClick={() => setSceneMode('new')}
+                >
+                  New scene
+                </button>
+              </div>
+            )}
+
+            {reuseScene ? (
+              <div className="qs-same">
+                {cutAtWord(currentSceneSummary, 82)}
+              </div>
+            ) : (
+              <textarea
+                className="field-textarea short"
+                aria-label="Describe the new scene"
+                placeholder="Describe the new scene"
+                value={customScene}
+                onChange={(e) => setCustomScene(e.target.value)}
+              />
+            )}
+          </Advanced>
 
           <button
             type="button"

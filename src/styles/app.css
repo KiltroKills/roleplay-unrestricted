@@ -4710,6 +4710,59 @@ svg.gem {
   }
 }
 
+/* What a window can do besides, folded away */
+
+.adv {
+  margin-top: 8px;
+}
+
+.adv-row {
+  min-height: 48px;
+  padding-left: 16px;
+}
+
+.adv-row svg.i.end {
+  transform: rotate(90deg);
+}
+
+.adv-row[aria-expanded="true"] svg.i.end {
+  transform: rotate(-90deg);
+}
+
+.adv-note {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.adv-note + svg.i.end {
+  margin-left: 0;
+}
+
+.adv-body {
+  padding-top: 4px;
+  animation: adv-in 200ms var(--ease-standard);
+}
+
+@keyframes adv-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adv-body {
+    animation: none;
+  }
+}
+
+/* New chat with only who it is with: the window is as tall as that. */
+.sheet.page.is-short {
+  top: auto;
+}
+
 /* Quick New Chat Sheet */
 
 .qs-head {
@@ -7291,6 +7344,11 @@ svg.gem {
   /* Tall enough for all of its boxes, down to the backgrounds. */
   .sheet.page[data-slot="create-chat-sheet"] {
     height: min(850px, calc(100dvh - 48px));
+  }
+
+  .sheet.page.is-short[data-slot="create-chat-sheet"] {
+    top: 50%;
+    height: auto;
   }
 
   .sheet.behind {

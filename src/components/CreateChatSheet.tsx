@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, SilhouetteId } from '../types';
+import { Advanced } from './Advanced';
 import { GreetingList } from './GreetingList';
 import { Icon, SilhouetteSvg } from './Icons';
 import { PlaceRow } from './PlaceRow';
@@ -16,6 +17,8 @@ interface CreateChatSheetProps {
   selectedCharacters: Character[];
   silhouette: SilhouetteId;
   places: PlaceDraft[];
+  /** Everything in it is up to pick from, so nothing is folded away. */
+  showsAll: boolean;
   onClose: () => void;
   onOpenAddCharacter: () => void;
   onRemoveCharacter: (characterId: string) => void;
@@ -26,12 +29,14 @@ interface CreateChatSheetProps {
   onNext: (chat: { name: string; tagline: string; scene: string; greetings: string[] }) => void;
 }
 
+/** New chat: who it is with. The scene and all else about it is under Advanced. */
 export function CreateChatSheet({
   open,
   behind,
   selectedCharacters,
   silhouette,
   places,
+  showsAll,
   onClose,
   onOpenAddCharacter,
   onRemoveCharacter,
@@ -43,6 +48,7 @@ export function CreateChatSheet({
   const [tagline, setTagline] = useState('');
   const [scene, setScene] = useState('');
   const [greetings, setGreetings] = useState(() => [newGreeting()]);
+  const [isAdvanced, setIsAdvanced] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,10 +57,12 @@ export function CreateChatSheet({
       setTagline('');
       setScene('');
       setGreetings([newGreeting()]);
+      setIsAdvanced(false);
     }
   }, [open]);
 
   const canGoOn = selectedCharacters.length > 0;
+  const isWhole = isAdvanced || showsAll;
 
   return (
     <>
@@ -65,7 +73,7 @@ export function CreateChatSheet({
         onClick={onClose}
       />
       <section
-        className={cn('sheet page', open && 'open', behind && 'behind')}
+        className={cn('sheet page', open && 'open', behind && 'behind', !isWhole && 'is-short')}
         style={{ zIndex: 30 }}
         role="dialog"
         aria-modal="true"
@@ -119,67 +127,69 @@ export function CreateChatSheet({
             )}
           </div>
 
-          <label className="label" htmlFor="create-name-input">
-            Scene name
-          </label>
-          <input
-            id="create-name-input"
-            type="text"
-            className="field-input"
-            placeholder="New scene"
-            autoComplete="off"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
+          <Advanced isOpen={isWhole} onToggle={() => setIsAdvanced((is) => !is)}>
+            <label className="label" htmlFor="create-name-input">
+              Scene name
+            </label>
+            <input
+              id="create-name-input"
+              type="text"
+              className="field-input"
+              placeholder="New scene"
+              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
 
-          <label className="label" htmlFor="create-tagline-input">
-            Tagline
-          </label>
-          <input
-            id="create-tagline-input"
-            type="text"
-            className="field-input"
-            // What it will say when nothing is typed.
-            placeholder={chatTagline(selectedCharacters, scene) ?? 'Shown under the name'}
-            autoComplete="off"
-            maxLength={MAX_CHAT_TAGLINE}
-            value={tagline}
-            onChange={(e) => setTagline(e.target.value)}
-          />
+            <label className="label" htmlFor="create-tagline-input">
+              Tagline
+            </label>
+            <input
+              id="create-tagline-input"
+              type="text"
+              className="field-input"
+              // What it will say when nothing is typed.
+              placeholder={chatTagline(selectedCharacters, scene) ?? 'Shown under the name'}
+              autoComplete="off"
+              maxLength={MAX_CHAT_TAGLINE}
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+            />
 
-          <label className="label" htmlFor="create-scene-input">
-            Scene
-          </label>
-          <textarea
-            id="create-scene-input"
-            className="field-textarea two-lines"
-            placeholder="Describe where they are and what is happening"
-            value={scene}
-            onChange={(e) => setScene(e.target.value)}
-          />
+            <label className="label" htmlFor="create-scene-input">
+              Scene
+            </label>
+            <textarea
+              id="create-scene-input"
+              className="field-textarea two-lines"
+              placeholder="Describe where they are and what is happening"
+              value={scene}
+              onChange={(e) => setScene(e.target.value)}
+            />
 
-          <label className="label" htmlFor={`create-greeting-${greetings[0].id}`}>
-            Greeting
-          </label>
-          <GreetingList
-            ids="create-greeting"
-            greetings={greetings}
-            root={bodyRef}
-            placeholder="The first thing they say to you"
-            hint={CHAT_GREETINGS_HINT}
-            onChange={setGreetings}
-          />
+            <label className="label" htmlFor={`create-greeting-${greetings[0].id}`}>
+              Greeting
+            </label>
+            <GreetingList
+              ids="create-greeting"
+              greetings={greetings}
+              root={bodyRef}
+              placeholder="The first thing they say to you"
+              hint={CHAT_GREETINGS_HINT}
+              onChange={setGreetings}
+            />
 
-          <span className="label" id="create-places-label">
-            Backgrounds
-          </span>
-          <PlaceRow
-            places={places}
-            labelledBy="create-places-label"
-            takesDrops={open && !behind}
-            onOpen={onOpenPlace}
-            onChange={onChangePlaces}
-          />
+            <span className="label" id="create-places-label">
+              Backgrounds
+            </span>
+            <PlaceRow
+              places={places}
+              labelledBy="create-places-label"
+              takesDrops={open && !behind}
+              onOpen={onOpenPlace}
+              onChange={onChangePlaces}
+            />
+          </Advanced>
         </div>
 
         <div className="sheet-foot">

@@ -1953,6 +1953,7 @@ export function App() {
         selectedCharacters={createChars}
         silhouette={currentSilhouette}
         places={createPlaces}
+        showsAll={isPicking}
         onClose={() => setCreateOpen(false)}
         onOpenAddCharacter={() => {
           setAddCharTarget('create');

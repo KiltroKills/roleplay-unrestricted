@@ -1,9 +1,11 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SilhouetteId } from '../types';
+import { Advanced } from './Advanced';
 import { ColourRows } from './ColourRows';
 import { Icon } from './Icons';
 import { LookSheet } from './LookSheet';
 import { onEnter } from '../lib/dialog';
+import { pickMedia } from '../lib/fileDrop';
 import { isPageChanged, PAGE_NAME_LIMIT, withDraftLook, type PageDraft } from '../lib/pages';
 import { cleanTheme } from '../lib/theme';
 
@@ -27,7 +29,7 @@ interface PageSheetProps {
   onSave: () => void;
 }
 
-/** Makes a page, or changes one: its name and its background. */
+/** Makes a page, or changes one: its name and its background. A new one only asks for the name, and has the rest under Advanced. */
 export function PageSheet({
   draft,
   behind,
@@ -45,22 +47,38 @@ export function PageSheet({
   const lastDraft = useRef(draft);
   if (draft) lastDraft.current = draft;
   const shown = lastDraft.current;
+  const isNew = shown?.isNew !== false;
+  const [isAdvanced, setIsAdvanced] = useState(false);
+  /** Dropped while its background was folded away, which it opens. */
+  const [dropped, setDropped] = useState<File>();
+  const isOpen = !!draft;
+  useEffect(() => {
+    if (!isOpen) return;
+    setIsAdvanced(false);
+    setDropped(undefined);
+  }, [isOpen]);
   const canSave = !!draft && (draft.isNew || (isPageChanged(draft) && !!draft.name.trim()));
 
   return (
     <LookSheet
-      open={!!draft}
+      open={isOpen}
       behind={behind}
       name="page"
-      title={shown?.isNew === false ? 'Edit page' : 'New page'}
-      action={shown?.isNew === false ? 'Save' : 'Create page'}
+      title={isNew ? 'New page' : 'Edit page'}
+      action={isNew ? 'Create page' : 'Save'}
       canSave={canSave}
       onCancel={onCancel}
       onSave={onSave}
+      onDrop={(files) => {
+        if (!isNew || isAdvanced) return false;
+        setDropped(pickMedia(files));
+        setIsAdvanced(true);
+        return true;
+      }}
       aboveAction={
-        shown?.isNew === false && (
+        !isNew && (
           <div className="ec-rows">
-            <button type="button" className="ec-row red" onClick={() => onRemove(shown.id)}>
+            <button type="button" className="ec-row red" onClick={() => shown && onRemove(shown.id)}>
               <Icon name="trash" />
               <span>Remove Page</span>
               <Icon name="chev" />
@@ -69,8 +87,27 @@ export function PageSheet({
         )
       }
     >
-      {(round, visit, dropPlace) =>
-        shown && (
+      {(round, visit, dropPlace) => {
+        if (!shown) return null;
+        const background = (
+          <ColourRows
+            key={round}
+            only="background"
+            ids="cz-page"
+            follows={{ isOwn: shown.isOwn, onFollow: onFollowApp }}
+            startFile={dropped}
+            draft={shown.look}
+            silhouette={silhouette}
+            visit={visit}
+            dropPlace={dropPlace}
+            openPart="background"
+            onUpdate={(change) =>
+              onChange((now) => withDraftLook(now, (look) => cleanTheme({ ...look, ...change(look) })))
+            }
+            onGenerateBackground={onGenerate}
+          />
+        );
+        return (
           <div className="bg-body page-body">
             {note && <p className="page-note">{note}</p>}
             <label className="label" htmlFor="page-name">
@@ -80,7 +117,7 @@ export function PageSheet({
               id="page-name"
               type="text"
               className="field-input"
-              placeholder={shown.isNew ? spareName : 'Name this page'}
+              placeholder={isNew ? spareName : 'Name this page'}
               autoComplete="off"
               maxLength={PAGE_NAME_LIMIT}
               value={shown.name}
@@ -91,24 +128,23 @@ export function PageSheet({
               onKeyDown={onEnter(() => canSave && onSave())}
             />
 
-            <ColourRows
-              key={round}
-              only="background"
-              ids="cz-page"
-              follows={{ isOwn: shown.isOwn, onFollow: onFollowApp }}
-              draft={shown.look}
-              silhouette={silhouette}
-              visit={visit}
-              dropPlace={dropPlace}
-              openPart="background"
-              onUpdate={(change) =>
-                onChange((now) => withDraftLook(now, (look) => cleanTheme({ ...look, ...change(look) })))
-              }
-              onGenerateBackground={onGenerate}
-            />
+            {isNew ? (
+              <Advanced
+                isOpen={isAdvanced}
+                onToggle={() => {
+                  // That file is on by now, and is not to be put on again.
+                  setDropped(undefined);
+                  setIsAdvanced((is) => !is);
+                }}
+              >
+                {background}
+              </Advanced>
+            ) : (
+              background
+            )}
           </div>
-        )
-      }
+        );
+      }}
     </LookSheet>
   );
 }
