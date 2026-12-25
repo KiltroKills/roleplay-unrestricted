@@ -29,6 +29,8 @@ interface ChatViewProps {
   gemPulseKey: number;
   drawerOpen: boolean;
   autoplayVideos: boolean;
+  /** To the page the chat was opened from. */
+  onBack: () => void;
   onOpenDrawer: () => void;
   onOpenShop: () => void;
   onSendMessage: (chatId: string, text: string) => void;
@@ -264,6 +266,7 @@ export function ChatView({
   gemPulseKey,
   drawerOpen,
   autoplayVideos,
+  onBack,
   onOpenDrawer,
   onOpenShop,
   onSendMessage,
@@ -445,6 +448,12 @@ export function ChatView({
       <div ref={mainRef} className="chat-main">
         <Backdrop place="chat" />
         <div className={cn('chat-tools', isScrolled && 'stuck')}>
+          <button type="button" className="ch-back" onClick={onBack}>
+            <Icon name="arrow-left" part="back" />
+            <span>
+              <Says part="back">Back</Says>
+            </span>
+          </button>
           <button
             type="button"
             className="icon-btn mobile-menu-btn"

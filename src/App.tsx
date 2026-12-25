@@ -834,6 +834,12 @@ export function App() {
     setDrawerOpen(false);
   }, []);
 
+  // Back from a chat: what it was opened from is still there under it, scrolled as it was.
+  const handleCloseChat = useCallback(() => {
+    setActiveChatId(null);
+    setDrawerOpen(false);
+  }, []);
+
   // Select top-level tab. Home has no bottom, so tapping it again goes to the top.
   const handleSelectTab = useCallback((tab: TabId) => {
     if (tab === 'home' && activeTab === 'home' && !activeChatId) {
@@ -1910,6 +1916,7 @@ export function App() {
           gemPulseKey={gemPulseKey}
           drawerOpen={drawerOpen}
           autoplayVideos={state.settings.autoplayVideos}
+          onBack={handleCloseChat}
           onOpenDrawer={() => setDrawerOpen(true)}
           onOpenShop={() => setShopOpen(true)}
           onSendMessage={handleSendMessage}

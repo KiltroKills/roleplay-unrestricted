@@ -188,6 +188,7 @@ export const PARTS: Part[] = [
 
   chat('chat-page', 'Chat background', '.chat-main', [box('Page')], { sizes: 'none', stays: true }),
   chat('chat-top', 'Top of the chat', '.chat-cast', [picture('Faces', '.ch-faces :is(img, canvas)', DIRECT), words('Name', '.ch-name', DIRECT), words('Tagline', '.ch-tag', { id: 'tagline', ...DIRECT })]),
+  chat('back', 'Back button', '.ch-back', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], { isPressed: true, stays: true }),
   chat('edit-chat', 'Edit Chat button', '.ch-act-btn:not(.ch-behavior, .ch-memories, .ch-reset)', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
     likes: [LIKES.buttons],
     isPressed: true,
@@ -299,7 +300,7 @@ export const partById = (id: string): Part | undefined => BY_ID.get(id);
 /** Icons to choose from, by their names in Icons.tsx. */
 export const SWAP_ICONS = [
   'sliders', 'palette', 'wand', 'plus', 'house', 'msg', 'user', 'users', 'bag', 'gear', 'search', 'image',
-  'video', 'pencil', 'square-pen', 'pin', 'bell', 'globe', 'shield', 'help', 'play', 'check', 'menu', 'grip', 'smile', 'brain', 'dots', 'refresh',
+  'video', 'pencil', 'square-pen', 'pin', 'bell', 'globe', 'shield', 'help', 'play', 'check', 'menu', 'grip', 'smile', 'brain', 'dots', 'refresh', 'arrow-left',
 ];
 
 /* ---------- Finding them ---------- */
