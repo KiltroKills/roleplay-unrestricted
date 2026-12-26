@@ -8,7 +8,7 @@ import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
 import { greetingDraftsOf, keptTagline, type ChatEdit } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown, onEnter, trapTab } from '../lib/dialog';
-import { UNNAMED } from '../lib/format';
+import { nameByCast } from '../lib/format';
 import { CHAT_GREETINGS_HINT, type GreetingDraft } from '../lib/greetings';
 import type { PlaceDraft } from '../lib/places';
 
@@ -144,7 +144,7 @@ export function EditChatSheet({
             id="edit-chat-name"
             type="text"
             className="field-input"
-            placeholder={characters.map((c) => c.name).join(', ') || UNNAMED}
+            placeholder={nameByCast(characters)}
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}

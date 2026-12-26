@@ -66,6 +66,9 @@ export function plainName(title: string): string {
   return title.replace(/"( & |, )"/g, ' / ').replace(/"/g, '').trim();
 }
 
+/** What a chat with these characters is called when no name is typed. */
+export const nameByCast = (cast: { name: string }[]) => plainName(formatTileLabel(cast.map((c) => c.name)));
+
 /** "1 more gem", "12 more gems". */
 export function moreGems(count: number): string {
   return `${count.toLocaleString()} more ${count === 1 ? 'gem' : 'gems'}`;

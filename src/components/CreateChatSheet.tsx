@@ -8,7 +8,7 @@ import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
 import { chatTagline } from '../lib/cast';
 import { cn } from '../lib/cn';
-import { formatTileLabel, plainName } from '../lib/format';
+import { nameByCast } from '../lib/format';
 import { CHAT_GREETINGS_HINT, newGreeting, textsOf } from '../lib/greetings';
 import type { PlaceDraft } from '../lib/places';
 
@@ -136,7 +136,7 @@ export function CreateChatSheet({
             type="text"
             className="field-input"
             // What it will be called when nothing is typed.
-            placeholder={selectedCharacters.length > 0 ? plainName(formatTileLabel(selectedCharacters.map((c) => c.name))) : 'New chat'}
+            placeholder={nameByCast(selectedCharacters)}
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}
