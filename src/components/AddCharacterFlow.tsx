@@ -15,6 +15,7 @@ import { plainPersona } from '../lib/cast';
 import { cn } from '../lib/cn';
 import { focusWhenShown } from '../lib/dialog';
 import { pickMedia, useFileDrop } from '../lib/fileDrop';
+import { addToChat } from '../lib/format';
 import { textsOf } from '../lib/greetings';
 import { drawPortrait } from '../lib/photo';
 import { characterMatches } from '../lib/search';
@@ -36,6 +37,8 @@ interface AddCharacterFlowProps {
   editing?: Character;
   /** Opened for a chat, so the form goes back to the new-or-existing choice. */
   offersExisting: boolean;
+  /** That chat is being made. Else it is one that is there. */
+  isNewChat: boolean;
   /** Characters that can still join the chat, and how many of them it has room for. */
   existing: Character[];
   room: number;
@@ -59,6 +62,7 @@ export function AddCharacterFlow({
   silhouette,
   editing,
   offersExisting,
+  isNewChat,
   existing,
   room,
   onModeChange,
@@ -333,7 +337,7 @@ export function AddCharacterFlow({
             disabled={pickedIds.length === 0}
             onClick={handlePickExisting}
           >
-            <span>{pickedIds.length > 1 ? `Add ${pickedIds.length} to chat` : 'Add to chat'}</span>
+            <span>{addToChat(pickedIds.length, isNewChat)}</span>
           </button>
         </div>
       </section>

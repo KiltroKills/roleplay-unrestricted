@@ -5,26 +5,28 @@ import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS, SILHOUETTES } from '../data/seed';
 import { cn } from '../lib/cn';
 import { focusWhenShown, trapTab } from '../lib/dialog';
-import { formatTileLabel } from '../lib/format';
+import { addToChat, formatTileLabel } from '../lib/format';
 import { introOf, PULL_COUNT, pullCharacters } from '../lib/ideas';
 
 interface IdeasSheetProps {
   open: boolean;
   /** Those of the characters the visitor has. */
   names: string[];
-  /** How many more the chat has room for that they are added to. Without one, each gets a chat of their own. */
-  room?: number;
+  /** They are for a chat that is being made. Else they join one that is there. */
+  isNewChat: boolean;
+  /** How many more that chat has room for. */
+  room: number;
   /** To the other ways to add a character. */
   onBack: () => void;
   onClose: () => void;
-  onCreate: (picked: Character[]) => void;
+  onAdd: (picked: Character[]) => void;
 }
 
 /** How long after one another the cards turn over, in ms. */
 const DEAL = 260;
 
-/** Get some ideas: three characters are dealt, and the ones that are picked are kept. */
-export function IdeasSheet({ open, names, room, onBack, onClose, onCreate }: IdeasSheetProps) {
+/** Get some ideas: three characters are dealt, and the ones that are picked go into the chat. */
+export function IdeasSheet({ open, names, isNewChat, room, onBack, onClose, onAdd }: IdeasSheetProps) {
   const [ideas, setIdeas] = useState<Character[]>([]);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
   const sheetRef = useRef<HTMLElement>(null);
@@ -55,7 +57,7 @@ export function IdeasSheet({ open, names, room, onBack, onClose, onCreate }: Ide
   }, [open]);
 
   const count = pickedIds.length;
-  const isFull = room !== undefined && count >= room;
+  const isFull = count >= room;
   const toggle = (id: string) =>
     setPickedIds((prev) => (prev.includes(id) ? prev.filter((other) => other !== id) : [...prev, id]));
 
@@ -143,22 +145,14 @@ export function IdeasSheet({ open, names, room, onBack, onClose, onCreate }: Ide
         </div>
 
         <div className="sheet-foot">
-          <p className="ideas-hint">
-            {isFull && room < PULL_COUNT ? `A chat has up to ${MAX_CHAT_CHARACTERS} characters.` : 'Pick the ones you want. The others are not kept.'}
-          </p>
+          {isFull && room < PULL_COUNT && <p className="ideas-hint">{`A chat has up to ${MAX_CHAT_CHARACTERS} characters.`}</p>}
           <button
             type="button"
             className={cn('btn-primary', count === 0 && 'off')}
             disabled={count === 0}
-            onClick={() => onCreate(ideas.filter((one) => pickedIds.includes(one.id)))}
+            onClick={() => onAdd(ideas.filter((one) => pickedIds.includes(one.id)))}
           >
-            {room !== undefined
-              ? count > 1
-                ? `Add ${count} to chat`
-                : 'Add to chat'
-              : count === 0
-                ? 'Create'
-                : `Create ${count} ${count === 1 ? 'character' : 'characters'}`}
+            {addToChat(count, isNewChat)}
           </button>
         </div>
       </section>

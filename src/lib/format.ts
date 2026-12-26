@@ -66,6 +66,10 @@ export function plainName(title: string): string {
   return title.replace(/"( & |, )"/g, ' / ').replace(/"/g, '').trim();
 }
 
+/** On the button that puts those who are picked into a chat: "Add 2 characters to new chat". */
+export const addToChat = (count: number, isNewChat: boolean) =>
+  `Add ${count > 1 ? `${count} characters` : 'character'} to ${isNewChat ? 'new chat' : 'chat'}`;
+
 /** What a chat with these characters is called when no name is typed. */
 export const nameByCast = (cast: { name: string }[]) => plainName(formatTileLabel(cast.map((c) => c.name)));
 

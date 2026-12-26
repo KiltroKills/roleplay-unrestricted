@@ -1846,29 +1846,16 @@ export function App() {
       setCreateChars((prev) => [...prev, ...chars].slice(0, MAX_CHAT_CHARACTERS));
     }
   };
-  /** Get some ideas adds to a chat that is edited or has somebody in it. Else each one gets a chat of their own. */
-  const ideasJoin = addCharTarget === 'edit-chat' || createChars.length > 0;
-  const handleCreateIdeas = async (picked: Character[]) => {
+  /** The ones that were picked under Get some ideas join that chat, which is not made before Next. */
+  const handleAddIdeas = async (picked: Character[]) => {
     setAddCharMode('closed');
-    if (!ideasJoin) setCreateOpen(false);
     const chars = await keepIdeas(picked);
     if (chars.length === 0) {
       showBanner('The photo did not load. Try again.');
       return;
     }
-    if (ideasJoin) {
-      setState((prev) => withCharacters(prev, chars));
-      joinChat(chars);
-      return;
-    }
-    const { chats, tiles } = chatsWith(chars, openPage.id);
-    setState((prev) => {
-      const next = { ...withCharacters(prev, chars), chats: [...chats, ...prev.chats], tiles: [...tiles, ...prev.tiles] };
-      return madeIn ? putInFolder(next, tiles.map((t) => t.id), madeIn.id, true) : next;
-    });
-    const names = chars.map((c) => c.name);
-    const listed = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
-    showBanner(`Added ${listed} to ${madeIn?.title ?? openPage.name}.`);
+    setState((prev) => withCharacters(prev, chars));
+    joinChat(chars);
   };
 
   /**
@@ -2246,6 +2233,7 @@ export function App() {
         silhouette={currentSilhouette}
         editing={addCharTarget === 'edit-character' && editCharId ? charactersById[editCharId] : undefined}
         offersExisting={addCharTarget === 'create' || addCharTarget === 'edit-chat'}
+        isNewChat={addCharTarget !== 'edit-chat'}
         existing={joinable}
         room={MAX_CHAT_CHARACTERS - joining.length}
         takesDrops={!isPicking && !isPersonaOpen}
@@ -2271,10 +2259,11 @@ export function App() {
       <IdeasSheet
         open={addCharMode === 'ideas'}
         names={state.characters.map((c) => c.name)}
-        room={ideasJoin ? MAX_CHAT_CHARACTERS - joining.length : undefined}
+        isNewChat={addCharTarget !== 'edit-chat'}
+        room={MAX_CHAT_CHARACTERS - joining.length}
         onBack={() => setAddCharMode('choose')}
         onClose={() => setAddCharMode('closed')}
-        onCreate={(picked) => void handleCreateIdeas(picked)}
+        onAdd={(picked) => void handleAddIdeas(picked)}
       />
 
       <CustomizeSheet
