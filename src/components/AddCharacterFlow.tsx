@@ -219,7 +219,8 @@ export function AddCharacterFlow({
                 <Icon name="plus" />
               </span>
               <span className="src-tx">
-                <b>Make new</b>              </span>
+                <b>Make new</b>
+              </span>
               <Icon name="chev" />
             </button>
 
