@@ -68,6 +68,7 @@ import {
   type PageDraft,
   type Spot,
 } from './lib/pages';
+import { pageNameFor } from './lib/pageNames';
 import {
   draftsOf,
   editPlacesOf,
@@ -1330,10 +1331,8 @@ export function App() {
     setPageDraft(draftSpot(pageId, page.name));
   };
 
-  /** For a new page without a name: the first number that is free. */
-  let pageNumber = pages.length + 1;
-  while (pages.some((p) => p.name === `Page ${pageNumber}`)) pageNumber += 1;
-  const sparePageName = `Page ${pageNumber}`;
+  /** For a new page without a name. */
+  const sparePageName = pageNameFor(pages, openPage.id);
 
   const pageNote =
     pages.length > 0
