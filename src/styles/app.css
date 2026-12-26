@@ -978,7 +978,7 @@ svg.gem {
 }
 
 /* Keeps the white tile icons readable on bright photos. */
-.tile:not(.create)::before,
+.tile:not(.create, .roll)::before,
 .pf-cell .tile-open::before {
   content: "";
   position: absolute;
@@ -1043,19 +1043,44 @@ svg.gem {
   stroke-width: 1.2;
 }
 
+/* One card in two halves: Create above, Roll below. */
+.tile-split {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  aspect-ratio: 119.3 / 160;
+}
+
+.tile-split > .tile {
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
 .tile.create {
+  border-radius: var(--r-tile) var(--r-tile) 0 0;
   background: var(--accent);
   color: var(--on-accent);
 }
 
-.tile.create .tile-open {
+/* Like the outlined buttons of the menu. */
+.tile.roll {
+  border-radius: 0 0 var(--r-tile) var(--r-tile);
+  background: var(--bg);
+}
+
+.tile.roll::after {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.tile:is(.create, .roll) .tile-open {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
   padding-top: 6px;
-  color: var(--on-accent);
+  color: inherit;
   transition: opacity 120ms var(--ease-standard);
 }
 
@@ -1063,17 +1088,76 @@ svg.gem {
   opacity: 0.9;
 }
 
-.tile.create svg.i {
-  width: 46px;
-  height: 46px;
-  stroke-width: 1.5;
-  color: var(--on-accent);
+.tile.roll .tile-open:hover {
+  background: var(--fill);
 }
 
-.tile.create span {
+.tile:is(.create, .roll) svg.i {
+  flex: none;
+  width: clamp(20px, 24cqi, 46px);
+  height: clamp(20px, 24cqi, 46px);
+  stroke-width: 1.5;
+  color: inherit;
+}
+
+.tile:is(.create, .roll) span {
   font-size: calc(17px * var(--text-scale));
   letter-spacing: -0.2px;
-  color: var(--on-accent);
+  color: inherit;
+}
+
+/* The dice is not ready yet, and says for how long. */
+:is(.sb-roll, .tile.roll .tile-open)[aria-disabled="true"] {
+  background: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
+  cursor: default;
+}
+
+/* Has the place of a card that is being rolled, in the look of Get some ideas: an outline, and bars for
+   what will be told. It is gone as the card is there, with nothing in between. */
+.tile.coming {
+  display: flex;
+  flex-direction: column;
+  padding: var(--in, 0px);
+  /* Clear of the bar at the bottom of a phone when it is scrolled to. */
+  scroll-margin-bottom: 96px;
+}
+
+.tile.coming::before {
+  content: none;
+}
+
+.tile.coming .tile-nobody {
+  position: relative;
+  flex: 1;
+}
+
+/* The picture is lower than wide there, so a smaller head keeps clear of its top. */
+@container (max-width: 180px) {
+  .tile.coming .tile-nobody svg {
+    left: 4%;
+    width: 92%;
+  }
+}
+
+.tile.coming .tile-foot {
+  position: static;
+  display: block;
+  padding: clamp(6px, 3.6cqi, 12px) clamp(8px, 4.2cqi, 18px) clamp(8px, 4.4cqi, 14px);
+  background: none;
+}
+
+.tile.coming i {
+  display: block;
+  height: 10px;
+  margin: 5px 0;
+  background: var(--fill-hover);
+}
+
+.tile.coming i:last-child {
+  width: 60%;
 }
 
 .tile-col {
@@ -1169,7 +1253,7 @@ svg.gem {
 }
 
 /* It changes places at once, and only settles in after that. */
-.app-shell .home-grid .deck > .tile:not(.create) {
+.app-shell .home-grid .deck > .tile:not(.create, .roll) {
   transition: translate 120ms var(--ease-emphasized-decelerate), rotate 120ms var(--ease-emphasized-decelerate),
     scale 120ms var(--ease-emphasized-decelerate), transform 160ms ease-out;
 }
@@ -7170,8 +7254,19 @@ svg.gem {
     padding: 4px 6px 0;
   }
 
+  /* One above the other where the menu is too narrow for both. */
+  .sb-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sb-pair > button {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+
   .sb-create {
-    width: 100%;
     height: 40px;
     border-radius: var(--r-card);
     background: var(--accent);
@@ -7180,7 +7275,7 @@ svg.gem {
     align-items: center;
     justify-content: flex-start;
     gap: 8px;
-    padding: 0 14px;
+    padding: 0 8px 0 14px;
     font-size: calc(15px * var(--text-scale));
     font-weight: 600;
     transition: opacity 120ms var(--ease-standard);
@@ -7199,23 +7294,38 @@ svg.gem {
 
   .sb-customize {
     width: 100%;
+    padding: 0 14px 0 10px;
+  }
+
+  /* As much padding in all as Create, so that both are as wide. */
+  .sb-roll {
+    justify-content: center;
+    padding: 0 11px;
+  }
+
+  .sb-roll svg.i {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.8;
+  }
+
+  :is(.sb-roll, .sb-customize) {
     height: 40px;
     border-radius: var(--r-card);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 0 14px 0 10px;
     font-size: calc(15px * var(--text-scale));
     font-weight: 600;
     transition: background-color 120ms var(--ease-standard);
   }
 
-  .sb-customize:hover {
+  :is(.sb-roll, .sb-customize):hover {
     background: var(--fill);
   }
 
-  .sb-customize:active {
+  :is(.sb-roll, .sb-customize):active {
     background: var(--fill-hover);
   }
 
@@ -7335,8 +7445,13 @@ svg.gem {
     gap: 12px;
   }
 
-  .tile {
+  .tile,
+  .tile-split {
     aspect-ratio: 152 / 203;
+  }
+
+  .tile-split > .tile {
+    aspect-ratio: auto;
   }
 
 
@@ -7772,6 +7887,7 @@ svg.gem {
 
 @media (min-width: 840px) and (min-height: 520px) and (pointer: coarse) {
   .sb-create,
+  .sb-roll,
   .sb-customize,
   .sb-nav-desk .dr-row,
   .sidebar .dr-row {
@@ -7845,7 +7961,7 @@ svg.gem {
   [data-dragging] .gr-item:not([data-held]),
   .cz-items.dragging .cz-item:not(.held),
   .home-pages.dragging .pg,
-  .app-shell .home-grid .deck > .tile:not(.create),
+  .app-shell .home-grid .deck > .tile:not(.create, .roll),
   .home-scroll.dragging .home-grid > :is(.tile, .deck),
   .home-scroll.dragging .home-grid > :is(.tile, .deck).held,
   .pf-pane.dragging .pf-cell[data-tile],

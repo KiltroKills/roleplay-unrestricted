@@ -2,6 +2,7 @@ import { Fragment, useRef, useState, type ReactNode } from 'react';
 import type { Character, ChatThread, HomeTile, MenuPart, TabId, Theme, TileFolder } from '../types';
 import { Icon } from './Icons';
 import { ChatFaces } from './Portrait';
+import { RollButton } from './RollButton';
 import { RowActions } from './RowActions';
 import { Says } from './Says';
 import { SearchField } from './SearchField';
@@ -39,6 +40,9 @@ interface SidebarProps {
   onCloseDrawer: () => void;
   onSelectTab: (tab: TabId) => void;
   onOpenCreate: () => void;
+  /** When the dice can be rolled again. */
+  rollReadyAt: number;
+  onRoll: () => void;
   onOpenCustomize: () => void;
   onOpenChat: (chatId: string) => void;
   /** The icons in a chat's row. */
@@ -82,6 +86,8 @@ export function Sidebar({
   onCloseDrawer,
   onSelectTab,
   onOpenCreate,
+  rollReadyAt,
+  onRoll,
   onOpenCustomize,
   onOpenChat,
   rowActions,
@@ -278,13 +284,16 @@ export function Sidebar({
         if (!isDesktop) return drawerRow(id, 'new-chat', 'square-pen', 'New chat', onOpenCreate);
         return block(
           id,
-          isPartHidden(theme, 'create'),
-          <button type="button" className="sb-create" onClick={onOpenCreate}>
-            <Icon name="plus" part="create" />
-            <span>
-              <Says part="create">Create</Says>
-            </span>
-          </button>,
+          isPartHidden(theme, 'create') && isPartHidden(theme, 'roll'),
+          <div className="sb-pair">
+            <button type="button" className="sb-create" onClick={onOpenCreate}>
+              <Icon name="plus" part="create" />
+              <span>
+                <Says part="create">Create</Says>
+              </span>
+            </button>
+            <RollButton className="sb-roll" part="roll" readyAt={rollReadyAt} onRoll={onRoll} />
+          </div>,
         );
       case 'customize':
         if (!isDesktop) return drawerRow(id, 'customize', 'sliders', 'Customize', onOpenCustomize);

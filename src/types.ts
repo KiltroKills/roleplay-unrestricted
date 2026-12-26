@@ -348,6 +348,8 @@ export interface AppState {
    */
   theme?: Theme;
   silIndex: number;
+  /** When the dice was rolled last. */
+  rolledAt?: number;
   /** Missing while signed out: the app then opens on the login screen. */
   account?: { provider: AuthProvider };
   /** Version of the clean-up this saved state has already been through. */

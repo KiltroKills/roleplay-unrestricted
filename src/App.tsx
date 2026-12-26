@@ -38,7 +38,7 @@ import {
 import { copyText } from './lib/copy';
 import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/format';
 import { nextId } from './lib/id';
-import { chatsWith, keepIdeas, withCharacters } from './lib/ideas';
+import { cardToCome, chatsWith, keepIdeas, PULL_COUNT, pullCharacters, ROLL_EVERY, withCharacters } from './lib/ideas';
 import { memoriesWith, rememberFrom, togglePin } from './lib/memories';
 import { copiedChatId, copyChat, editMessage, removeMessage, rewindChat } from './lib/messages';
 import { INCOGNITO, personaOf, removePersona, savePersona } from './lib/personas';
@@ -164,6 +164,8 @@ interface NewChatDetails {
 
 /** How long a sent behavior takes to be applied. */
 const APPLYING_MS = 3200;
+/** How long a roll takes at least, so that its card does not only flash up. */
+const ROLL_MS = 1100;
 
 const NOBODY = 'Nobody is in this chat. Add a character in Edit Chat to get a reply.';
 const NOT_KEPT = 'This browser has no room to keep it. It lasts until you close the page.';
@@ -261,7 +263,9 @@ export function App() {
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const [folderAsk, setFolderAsk] = useState<FolderAsk | null>(null);
   /** A chat that was asked for while there was no page to put it on. It opens once there is one. */
-  const [waitingChat, setWaitingChat] = useState<{ characterId?: string } | null>(null);
+  const [waitingChat, setWaitingChat] = useState<{ characterId?: string; isRoll?: boolean } | null>(null);
+  /** The card of Home that is being rolled. */
+  const [rolling, setRolling] = useState<HomeTile | null>(null);
 
   // Quick Chat sheet (launched from a character in Profile)
   const [quickChatCharId, setQuickChatCharId] = useState<string | null>(null);
@@ -1370,7 +1374,8 @@ export function App() {
     setState((prev) => savePage(prev, draft));
     setPageDraft(null);
     if (draft.isNew) handleSelectPage(draft.id);
-    if (waitingChat) openNewChat(waitingChat);
+    if (waitingChat?.isRoll) void roll(draft.id);
+    else if (waitingChat) openNewChat(waitingChat);
     setWaitingChat(null);
     showBanner(draft.isNew ? `${draft.name} is ready.` : draft.isBackgroundOnly ? 'Background saved.' : 'Page saved.');
   };
@@ -1865,6 +1870,50 @@ export function App() {
     const listed = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
     showBanner(`Added ${listed} to ${madeIn?.title ?? openPage.name}.`);
   };
+
+  /**
+   * Rolls one of the app's own characters, who has a chat on that page right away. A card with nobody
+   * on it has the place until the photo can be shown, and then the chat is there at once.
+   */
+  const roll = async (pageId: string, folderId?: string) => {
+    const at = Date.now();
+    const card = cardToCome(pageId, folderId, at);
+    const pause = new Promise((resolve) => window.setTimeout(resolve, ROLL_MS));
+    bumpSilhouette();
+    setRolling(card);
+    setState((prev) => ({ ...prev, rolledAt: at }));
+    const [char] = await keepIdeas(pullCharacters(state.characters.map((c) => c.name), 1), at);
+    if (char) await Object.assign(new Image(), { src: char.photo }).decode().catch(() => undefined);
+    await pause;
+    setRolling(null);
+    if (!char) {
+      // Nobody came, so that was no roll.
+      setState((prev) => ({ ...prev, rolledAt: undefined }));
+      showBanner('The photo did not load. Try again.');
+      return;
+    }
+    setState((prev) => {
+      // Its page can be removed meanwhile.
+      const { chats, tiles } = chatsWith([char], pageOf(prev.pages, pageId).id, at);
+      const next = { ...withCharacters(prev, [char]), chats: [...chats, ...prev.chats], tiles: [...tiles, ...prev.tiles] };
+      return folderId ? putInFolder(next, [card.id], folderId, true) : next;
+    });
+    setLiveStatus(`${char.name} is here.`);
+  };
+  const rollReadyAt = (state.rolledAt ?? 0) + ROLL_EVERY * 1000;
+
+  /** It comes on Home, in the folder that is open there. */
+  const handleRoll = () => {
+    setActiveChatId(null);
+    setDrawerOpen(false);
+    setActiveTab('home');
+    if (pages.length > 0) {
+      void roll(openPage.id, openFolder?.id);
+      return;
+    }
+    setWaitingChat({ isRoll: true });
+    handleNewPage();
+  };
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
   /** From the menu on phones a window opens in its place. */
@@ -1925,6 +1974,8 @@ export function App() {
         onCloseDrawer={() => setDrawerOpen(false)}
         onSelectTab={handleSelectTab}
         onOpenCreate={() => handleNewChat()}
+        rollReadyAt={rollReadyAt}
+        onRoll={handleRoll}
         onOpenCustomize={handleOpenCustomize}
         onOpenChat={handleOpenChat}
         rowActions={rowActions}
@@ -1937,6 +1988,9 @@ export function App() {
         <Area place="home">
         <HomeView
           tiles={state.tiles}
+          rolling={rolling}
+          // One of those in Get some ideas, another one each time.
+          silhouette={SILHOUETTES[(state.silIndex % PULL_COUNT) * 2]}
           folders={state.folders}
           pages={pages}
           pageId={openPage.id}
@@ -1949,6 +2003,8 @@ export function App() {
           layoutKey={`${theme.tileSize}/${theme.tileSpacing}/${cardHeight}`}
           scrollTopKey={homeTopKey}
           onOpenCreate={() => handleNewChat()}
+          rollReadyAt={rollReadyAt}
+          onRoll={handleRoll}
           onOpenShop={() => setShopOpen(true)}
           onOpenTileChat={handleOpenChat}
           onOpenFolder={setOpenFolderId}

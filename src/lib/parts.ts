@@ -65,10 +65,10 @@ export interface Part {
 }
 
 export const BUTTONS =
-  '.btn-primary, .sb-create, .sb-customize, .empty-action, .ch-act-btn, .lock .get, .pack .price';
+  '.btn-primary, .sb-create, .sb-roll, .sb-customize, .empty-action, .ch-act-btn, .lock .get, .pack .price';
 
 const LIKES = {
-  menuButtons: { label: 'Menu buttons', where: '.sb-create, .sb-customize' },
+  menuButtons: { label: 'Menu buttons', where: '.sb-create, .sb-roll, .sb-customize' },
   buttons: { label: 'All buttons', where: BUTTONS },
   menuRows: { label: 'Every row', where: '.sidebar .dr-row, .sidebar .dr-chat' },
   searches: { label: 'All search boxes', where: '.dr-search, .search' },
@@ -129,6 +129,13 @@ export const PARTS: Part[] = [
     aligns: true,
     only: 'desktop',
   }),
+  // It stands beside Create, and is dragged along with it.
+  menu('roll', 'Roll button', '.sb-roll', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
+    likes: [LIKES.menuButtons, LIKES.buttons],
+    isPressed: true,
+    aligns: true,
+    only: 'desktop',
+  }),
   menu('customize', 'Customize button', '.sb-customize', [box('Button'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], {
     likes: [LIKES.menuButtons, LIKES.buttons],
     isPressed: true,
@@ -171,7 +178,8 @@ export const PARTS: Part[] = [
   }),
   home('new-tab', 'New page tab', '.pg.new', [box('Tab'), words('Words', '.pg-name span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], { likes: [LIKES.tabs], isPressed: true }),
   home('create-tile', 'Create tile', '.tile.create', [box('Tile'), words('Words', 'span', { says: true }), icon('Plus', 'svg.i', { swaps: true })], { isPressed: true, sizes: 'none' }),
-  home('card', 'Cards', '.home-grid .tile:not(.create)', [box('Card'), picture('Photo', '.tile-open :is(img, video)', { id: 'photo' }), words('Name', '.tile-name', DIRECT), words('Tagline', '.tile-tag', { id: 'tagline', ...DIRECT }), box('Shade', '.tile-foot', { id: 'shade' }), icon('Corner icons', '.tile-act-btn svg.i', DIRECT)], {
+  home('roll-tile', 'Roll tile', '.tile.roll', [box('Tile'), words('Words', 'span', { says: true }), icon('Icon', 'svg.i', { swaps: true })], { isPressed: true, sizes: 'none' }),
+  home('card', 'Cards', '.home-grid .tile:not(.create, .roll)', [box('Card'), picture('Photo', '.tile-open :is(img, video)', { id: 'photo' }), words('Name', '.tile-name', DIRECT), words('Tagline', '.tile-tag', { id: 'tagline', ...DIRECT }), box('Shade', '.tile-foot', { id: 'shade' }), icon('Corner icons', '.tile-act-btn svg.i', DIRECT)], {
     one: 'Card',
     isOnPages: true,
     isPressed: true,

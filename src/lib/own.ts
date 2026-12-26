@@ -297,7 +297,7 @@ const SAME: [change: (theme: Theme) => unknown, places: string[], options: reado
   [(t) => t.faceSize, ['face|all|face|normal'], ['size']],
   [(t) => t.faceShape, ['face|all|face|normal'], ['shape']],
   [(t) => t.hiddenChat, ['face|all|face|normal', 'edit-chat|all|box|normal', 'change-behavior|all|box|normal', 'edit-memories|all|box|normal', 'reset-chat|all|box|normal'], ['hide']],
-  [(t) => t.tileCorners, ['card|all|box|normal', 'create-tile|all|box|normal', 'character-card|all|box|normal'], ['corners']],
+  [(t) => t.tileCorners, ['card|all|box|normal', 'create-tile|all|box|normal', 'roll-tile|all|box|normal', 'character-card|all|box|normal'], ['corners']],
   [(t) => t.tileNameSize, ['card|all|words|normal', 'character-card|all|words|normal'], ['size']],
   [(t) => t.hideTileNames, ['card|all|words|normal', 'character-card|all|words|normal'], ['hide']],
 ];

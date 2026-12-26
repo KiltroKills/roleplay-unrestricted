@@ -7,6 +7,8 @@ import { aboutOf, suggestVoice } from './voice';
 
 /** How many are dealt at a time. */
 export const PULL_COUNT = 3;
+/** How many seconds there are from one roll to the next. */
+export const ROLL_EVERY = 60;
 
 /** Said of each of them, so that whoever plays them knows. */
 const AGE = 'She is 24 years old.';
@@ -40,9 +42,9 @@ function characterOf({ id, photo, preset }: HeartLook): Character {
 }
 
 /** Characters to pick from. `names` are those the visitor has, who come last. */
-export function pullCharacters(names: string[]): Character[] {
+export function pullCharacters(names: string[], count = PULL_COUNT): Character[] {
   const pulled: HeartLook[] = [];
-  while (pulled.length < PULL_COUNT) {
+  while (pulled.length < count) {
     if (deck.length === 0) deck = mixed(HEART_LOOKS.filter((look) => !pulled.includes(look)));
     const next = deck.find(({ preset }) => !names.includes(preset.name)) ?? deck[0];
     deck = deck.filter((look) => look !== next);
@@ -52,8 +54,7 @@ export function pullCharacters(names: string[]): Character[] {
 }
 
 /** The ones that were picked, as characters of the visitor: each with an id and a photo of their own, like one that was uploaded. Without those whose photo did not load. */
-export async function keepIdeas(picked: Character[]): Promise<Character[]> {
-  const now = Date.now();
+export async function keepIdeas(picked: Character[], now = Date.now()): Promise<Character[]> {
   const kept = await Promise.all(
     picked.map(async (idea, i): Promise<Character | undefined> => {
       try {
@@ -74,9 +75,20 @@ export const withCharacters = (state: AppState, chars: Character[]): AppState =>
   previousUploads: [...chars, ...state.previousUploads],
 });
 
+/** The card that has the place of the one `chatsWith` makes for the same `now`, until that is there. */
+export const cardToCome = (pageId: string, folderId: string | undefined, now: number): HomeTile => ({
+  id: `tl-${now}`,
+  chatId: '',
+  characterIds: [],
+  photos: [],
+  label: '',
+  isGroup: false,
+  pageId,
+  folderId,
+});
+
 /** Gives each of them a chat of their own that has begun already, and its card on this page. */
-export function chatsWith(chars: Character[], pageId: string): { chats: ChatThread[]; tiles: HomeTile[] } {
-  const now = Date.now();
+export function chatsWith(chars: Character[], pageId: string, now = Date.now()): { chats: ChatThread[]; tiles: HomeTile[] } {
   const made = chars.map((char, i) => {
     const at = `${now + i}`;
     const [greeting] = openingLines(char, '', false);

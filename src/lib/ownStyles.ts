@@ -172,10 +172,10 @@ function boxRules(look: OwnLook, part: Part, piece: Piece, scope: Scope, where: 
   if (look.corners !== undefined && part.id === 'window-character' && isMain) {
     css += rule(`${where} :is(img, video)`, { 'border-radius': 'inherit' });
   }
-  // The Create tile stands in the same rows as the cards.
+  // Create and Roll stand in the same rows as the cards, as one of them.
   if (look.tall !== undefined && part.id === 'card' && !scope.startsWith('one:')) {
     const page = scope.startsWith('page:') ? `[data-page="${scope.slice(5)}"]` : '';
-    css += rule(`.home-grid .tile.create${page}`, { 'aspect-ratio': `100 / ${look.tall}` });
+    css += rule(`.home-grid .tile-split${page}`, { 'aspect-ratio': `100 / ${look.tall}` });
   }
   if (part.id === 'profile-tabs' && piece.id === 'mark' && surface) css += rule('.seg-btn.on', { color: inkOn(surface) });
   if (look.move) css += `@media (prefers-reduced-motion: no-preference){${rule(where, { animation: MOVES[look.move] })}}\n`;

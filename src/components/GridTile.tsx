@@ -11,7 +11,7 @@ interface GridTileProps {
   tile: HomeTile;
   /** The video each of its characters has, in the order of their photos. */
   videoIds: (string | undefined)[];
-  /** Its place in the grid, counted from the Create tile. */
+  /** Its place in the grid, counted from the card of Create and Roll. */
   cell: number;
   /** In hand, and whether it is over a page's tab. */
   isHeld: boolean;

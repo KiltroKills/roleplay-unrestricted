@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Character, ChatThread, HomePage, HomeTile, TileFolder } from '../types';
+import type { Character, ChatThread, HomePage, HomeTile, SilhouetteId, TileFolder } from '../types';
 import { Backdrop } from './Covers';
 import { FolderTile } from './FolderTile';
-import { Icon } from './Icons';
+import { Icon, SilhouetteSvg } from './Icons';
+import { RollButton } from './RollButton';
 import { Says } from './Says';
 import { SearchField } from './SearchField';
 import { GemPill } from './GemPill';
@@ -27,6 +28,9 @@ interface GridLayout {
 interface HomeViewProps {
   /** Every tile, on whichever page. */
   tiles: HomeTile[];
+  /** The card that is being rolled. It has its place until its chat takes it, and this outline on it. */
+  rolling: HomeTile | null;
+  silhouette: SilhouetteId;
   /** Those of every page. */
   folders?: TileFolder[];
   pages: HomePage[];
@@ -43,6 +47,9 @@ interface HomeViewProps {
   /** Each change scrolls the grid back to the top. */
   scrollTopKey: number;
   onOpenCreate: () => void;
+  /** When the dice can be rolled again. */
+  rollReadyAt: number;
+  onRoll: () => void;
   onOpenShop: () => void;
   onOpenTileChat: (chatId: string) => void;
   /** Without one it is the page again. */
@@ -68,6 +75,8 @@ interface HomeViewProps {
 
 export function HomeView({
   tiles,
+  rolling,
+  silhouette,
   folders,
   pages,
   pageId,
@@ -80,6 +89,8 @@ export function HomeView({
   layoutKey,
   scrollTopKey,
   onOpenCreate,
+  rollReadyAt,
+  onRoll,
   onOpenShop,
   onOpenTileChat,
   onOpenFolder,
@@ -103,7 +114,10 @@ export function HomeView({
   const charactersById = new Map(characters.map((c) => [c.id, c]));
 
   const openFolder = openFolderId ? foldersOn(pageId, tiles, folders).find((f) => f.id === openFolderId) : undefined;
-  const cards = openFolder ? pinnedFirst(openFolder.tiles).map(cardOf) : cardsOn(pageId, tiles, folders);
+  const kept = openFolder ? pinnedFirst(openFolder.tiles).map(cardOf) : cardsOn(pageId, tiles, folders);
+  const coming = rolling?.pageId === pageId && rolling.folderId === openFolder?.id ? [cardOf(rolling)] : [];
+  // Where the chat will be: in front, but after the pinned ones.
+  const cards = [...kept.filter((card) => card.pinned), ...coming, ...kept.filter((card) => !card.pinned)];
 
   const isHere = (t: HomeTile) => t.pageId === pageId;
   const nameOfFolder = (t: HomeTile) => folders?.find((f) => f.id === t.folderId)?.name?.toLowerCase() ?? '';
@@ -117,7 +131,7 @@ export function HomeView({
   const place = `${pageId}/${openFolder?.id ?? ''}`;
 
   // The grid holds only the rows around the viewport and pads out the rest, so
-  // a long page stays quick. Cell 0 is the Create tile, and the tiles follow.
+  // a long page stays quick. Cell 0 is Create and Roll, and the tiles follow.
   const lead = q ? 0 : 1;
   const cells = visible.length + lead;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -216,6 +230,19 @@ export function HomeView({
     });
     return () => cancelAnimationFrame(frame);
   }, [place]);
+
+  // A roll is seen from wherever the page was, whatever was searched for.
+  const shownRoll = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!rolling || rolling.id === shownRoll.current) return;
+    if (q) {
+      setQuery('');
+      return;
+    }
+    shownRoll.current = rolling.id;
+    scrollRef.current?.scrollTo({ top: 0 });
+    gridRef.current?.querySelector('.coming')?.scrollIntoView({ block: 'nearest' });
+  }, [rolling, q]);
 
   // Glide back over a short way, jump from far down a long page.
   const scrollToTop = () => {
@@ -382,17 +409,23 @@ export function HomeView({
             {...handlers}
           >
             {!q && startRow === 0 && (
-              <div className="tile create" data-page={pageId}>
-                <button
-                  type="button"
-                  className="tile-open"
-                  onClick={onOpenCreate}
-                >
-                  <Icon name="plus" part="create-tile" />
-                  <span>
-                    <Says part="create-tile">Create</Says>
-                  </span>
-                </button>
+              // One card in two halves.
+              <div className="tile-split" data-page={pageId}>
+                <div className="tile create" data-page={pageId}>
+                  <button
+                    type="button"
+                    className="tile-open"
+                    onClick={onOpenCreate}
+                  >
+                    <Icon name="plus" part="create-tile" />
+                    <span>
+                      <Says part="create-tile">Create</Says>
+                    </span>
+                  </button>
+                </div>
+                <div className="tile roll" data-page={pageId}>
+                  <RollButton className="tile-open" part="roll-tile" readyAt={rollReadyAt} onRoll={onRoll} />
+                </div>
               </div>
             )}
 
@@ -417,6 +450,26 @@ export function HomeView({
                   : { translate: shiftOf(cell, indexAt(cell)) }) as CSSProperties,
                 eager: cell < lead + 6 || topRow > 0,
               };
+              if (card.id === rolling?.id) {
+                return (
+                  <div
+                    key={card.id}
+                    className="tile coming"
+                    style={placed.style}
+                    data-page={pageId}
+                    role="status"
+                    aria-label="Rolling a character"
+                  >
+                    <span className="tile-nobody">
+                      <SilhouetteSvg id={silhouette} />
+                    </span>
+                    <span className="tile-foot">
+                      <i />
+                      <i />
+                    </span>
+                  </div>
+                );
+              }
               return card.folder ? (
                 <FolderTile
                   key={card.id}
