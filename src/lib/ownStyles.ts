@@ -116,6 +116,23 @@ function edgeStyle({ edge, edgeWidth = 2, edgeColor }: OwnLook): Style {
   }
 }
 
+/** A folder draws the edge beside its tab itself, which goes by the others (folder-card.css). */
+function foldStyle({ edge, edgeWidth = 2, edgeColor = '#ffffff' }: OwnLook): Style {
+  switch (edge) {
+    case 'line':
+      return { '--fold-line': `${edgeWidth}px`, '--fold-edge': edgeColor };
+    case 'dashes':
+      return {
+        '--fold-line': `${edgeWidth}px`,
+        '--fold-edge': `repeating-linear-gradient(90deg, ${edgeColor} 0 ${edgeWidth * 2}px, transparent 0 ${edgeWidth * 3}px)`,
+      };
+    case 'glow':
+      return { '--fold-edge': edgeColor };
+    default:
+      return {};
+  }
+}
+
 const cornersOf = (corners: NonNullable<OwnLook['corners']>) =>
   (typeof corners === 'number' ? [corners] : corners).map((c) => `${c}px`).join(' ');
 
@@ -146,6 +163,7 @@ function boxRules(look: OwnLook, part: Part, piece: Piece, scope: Scope, where: 
     );
   }
 
+  if (part.id === 'card' && isMain) Object.assign(style, foldStyle(look));
   if (look.corners !== undefined) {
     style['border-radius'] = cornersOf(look.corners);
     if (typeof look.corners === 'number' && part.isCovered && isMain) style['--r-tile'] = `${look.corners}px`;
