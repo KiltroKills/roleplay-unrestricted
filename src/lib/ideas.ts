@@ -1,0 +1,111 @@
+import type { AppState, Character, ChatThread, HomeTile } from '../types';
+import { HEART_LOOKS, type HeartLook } from '../data/heartIdeas';
+import { openingLines } from '../data/seed';
+import { formatPreview, formatTileLabel } from './format';
+import { readPhoto } from './photo';
+import { aboutOf, suggestVoice } from './voice';
+
+/** How many are dealt at a time. */
+export const PULL_COUNT = 3;
+
+/** Said of each of them, so that whoever plays them knows. */
+const AGE = 'She is 24 years old.';
+
+/** What is told of one of them on their card, which is all of it but that. */
+export const introOf = ({ persona }: Character) => persona.replace(` ${AGE}`, '');
+
+/** Who is still to come, in a mixed order. Everyone comes once before anyone comes again. */
+let deck: HeartLook[] = [];
+
+const mixed = <T,>(all: T[]): T[] =>
+  all
+    .map((one) => ({ one, at: Math.random() }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ one }) => one);
+
+function characterOf({ id, photo, preset }: HeartLook): Character {
+  const { name, tagline, description, tags, greeting } = preset;
+  return {
+    id: `idea:${id}`,
+    name,
+    photo,
+    face: photo,
+    persona: `${description} ${AGE}`,
+    tagline,
+    tags,
+    greetings: [greeting],
+    voiceId: suggestVoice(`${aboutOf({ name, tagline, description, tags })} She is a woman.`).id,
+    isUserCreated: true,
+  };
+}
+
+/** Characters to pick from. `names` are those the visitor has, who come last. */
+export function pullCharacters(names: string[]): Character[] {
+  const pulled: HeartLook[] = [];
+  while (pulled.length < PULL_COUNT) {
+    if (deck.length === 0) deck = mixed(HEART_LOOKS.filter((look) => !pulled.includes(look)));
+    const next = deck.find(({ preset }) => !names.includes(preset.name)) ?? deck[0];
+    deck = deck.filter((look) => look !== next);
+    pulled.push(next);
+  }
+  return pulled.map(characterOf);
+}
+
+/** The ones that were picked, as characters of the visitor: each with an id and a photo of their own, like one that was uploaded. Without those whose photo did not load. */
+export async function keepIdeas(picked: Character[]): Promise<Character[]> {
+  const now = Date.now();
+  const kept = await Promise.all(
+    picked.map(async (idea, i): Promise<Character | undefined> => {
+      try {
+        const answer = await fetch(idea.photo);
+        const photo = await readPhoto(await answer.blob());
+        return { ...idea, id: `char-${now + i}`, photo, face: photo };
+      } catch {
+        return undefined;
+      }
+    }),
+  );
+  return kept.filter((char) => char !== undefined);
+}
+
+export const withCharacters = (state: AppState, chars: Character[]): AppState => ({
+  ...state,
+  characters: [...chars, ...state.characters],
+  previousUploads: [...chars, ...state.previousUploads],
+});
+
+/** Gives each of them a chat of their own that has begun already, and its card on this page. */
+export function chatsWith(chars: Character[], pageId: string): { chats: ChatThread[]; tiles: HomeTile[] } {
+  const now = Date.now();
+  const made = chars.map((char, i) => {
+    const at = `${now + i}`;
+    const [greeting] = openingLines(char, '', false);
+    const label = formatTileLabel([char.name]);
+    const chat: ChatThread = {
+      id: `chat-${at}`,
+      title: label,
+      isNameTitle: true,
+      characterIds: [char.id],
+      avatars: [char.face],
+      scene: introOf(char),
+      memories: [],
+      tagline: char.tagline,
+      preview: formatPreview(char.name, greeting),
+      updatedAt: now - i,
+      homeTileId: `tl-${at}`,
+      messages: [{ id: `msg-${at}`, role: 'character', characterId: char.id, text: greeting }],
+    };
+    const tile: HomeTile = {
+      id: `tl-${at}`,
+      chatId: chat.id,
+      characterIds: [char.id],
+      photos: [char.photo],
+      label,
+      isGroup: false,
+      tagline: char.tagline,
+      pageId,
+    };
+    return { chat, tile };
+  });
+  return { chats: made.map((m) => m.chat), tiles: made.map((m) => m.tile) };
+}

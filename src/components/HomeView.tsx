@@ -243,9 +243,9 @@ export function HomeView({
     const { id, cell } = pinnedTile.current;
     pinnedTile.current = null;
     const find = (selector: string) => gridRef.current?.querySelector<HTMLElement>(selector);
-    const pin =
-      find(`[data-tile="${CSS.escape(id)}"] .pn`) ?? (cell && find(`[data-cell="${cell}"] .pn`));
-    if (pin) pin.focus({ preventScroll: true });
+    const icon =
+      find(`[data-tile="${CSS.escape(id)}"] .mo`) ?? (cell && find(`[data-cell="${cell}"] .mo`));
+    if (icon) icon.focus({ preventScroll: true });
   }, [listed]);
 
   const handleScroll = () => {

@@ -20,11 +20,12 @@ import { drawPortrait } from '../lib/photo';
 import { characterMatches } from '../lib/search';
 
 /**
- * `choose` offers a new or an existing character, `existing` lists the ones
- * there are, and `form` makes a new one. `source` and `generate` open on top
- * of the form to give it a photo or a video.
+ * `choose` offers a new or an existing character and a few ideas, `existing`
+ * lists the ones there are, `ideas` is Get some ideas (`IdeasSheet`), and `form`
+ * makes a new one. `source` and `generate` open on top of the form to give it a
+ * photo or a video.
  */
-export type AddCharacterMode = 'closed' | 'choose' | 'existing' | 'form' | 'source' | 'generate';
+export type AddCharacterMode = 'closed' | 'choose' | 'existing' | 'ideas' | 'form' | 'source' | 'generate';
 
 interface AddCharacterFlowProps {
   mode: AddCharacterMode;
@@ -95,7 +96,7 @@ export function AddCharacterFlow({
   }, [mode]);
 
   // The keyboard starts in whichever sheet is on top, and goes back to what
-  // opened the flow at the end. The photo sheets look after their own.
+  // opened the flow at the end. The photo sheets and the ideas look after their own.
   const previousMode = useRef(mode);
   useEffect(() => {
     const from = previousMode.current;
@@ -112,7 +113,7 @@ export function AddCharacterFlow({
       openerRef.current?.focus({ preventScroll: true });
       return;
     }
-    if (mode === 'source' || mode === 'generate' || from === 'source' || from === 'generate') return;
+    if (mode === 'ideas' || mode === 'source' || mode === 'generate' || from === 'source' || from === 'generate') return;
     return focusWhenShown(() =>
       mode === 'choose' ? chooseRef.current : mode === 'existing' ? existingRef.current : formRef.current,
     );
@@ -120,9 +121,9 @@ export function AddCharacterFlow({
 
   const close = () => onModeChange('closed');
 
-  // A photo or video can be dropped on any step before Generate, which takes reference photos.
+  // A photo or video can be dropped on any step before Generate, which takes reference photos, and not on the ideas.
   // While closed, what lands on the backgrounds of the New chat sheet is theirs.
-  useFileDrop(takesDrops && (mode === 'closed' ? !!onDropOpen : mode !== 'generate'), (files, at) => {
+  useFileDrop(takesDrops && (mode === 'closed' ? !!onDropOpen : mode !== 'generate' && mode !== 'ideas'), (files, at) => {
     if (mode === 'closed' && at?.closest('.place-row')) return;
     if (mode === 'closed') onDropOpen?.();
     else if (mode === 'choose' || mode === 'existing') onModeChange('form');
@@ -238,6 +239,16 @@ export function AddCharacterFlow({
                       ? 'All your characters are in this chat'
                       : 'You have not made any yet'}
                 </span>
+              </span>
+              <Icon name="chev" />
+            </button>
+
+            <button type="button" className="src-row" onClick={() => onModeChange('ideas')}>
+              <span className="src-ic">
+                <Icon name="wand" className="wand" />
+              </span>
+              <span className="src-tx">
+                <b>Get some ideas</b>
               </span>
               <Icon name="chev" />
             </button>

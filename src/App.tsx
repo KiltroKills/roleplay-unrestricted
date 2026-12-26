@@ -38,6 +38,7 @@ import {
 import { copyText } from './lib/copy';
 import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/format';
 import { nextId } from './lib/id';
+import { chatsWith, keepIdeas, withCharacters } from './lib/ideas';
 import { memoriesWith, rememberFrom, togglePin } from './lib/memories';
 import { copiedChatId, copyChat, editMessage, removeMessage, rewindChat } from './lib/messages';
 import { INCOGNITO, personaOf, removePersona, savePersona } from './lib/personas';
@@ -124,6 +125,7 @@ import { ChatView, type MessageAction } from './components/ChatView';
 import { TabsView } from './components/TabsView';
 import { CreateChatSheet } from './components/CreateChatSheet';
 import { AddCharacterFlow, type AddCharacterMode } from './components/AddCharacterFlow';
+import { IdeasSheet } from './components/IdeasSheet';
 import { PhotoSource, type PhotoStep } from './components/PhotoSource';
 import { QuickChatSheet } from './components/QuickChatSheet';
 import { ShopSheets } from './components/ShopSheets';
@@ -1760,9 +1762,9 @@ export function App() {
       } else if (personaStep !== 'closed') {
         handlePersonaBack();
       } else if (addCharMode !== 'closed') {
-        // The photo steps sit on top of the form, and the list on the choice.
+        // The photo steps sit on top of the form, and the list and the ideas on the choice.
         if (addCharMode === 'source' || addCharMode === 'generate') setAddCharMode('form');
-        else setAddCharMode(addCharMode === 'existing' ? 'choose' : 'closed');
+        else setAddCharMode(addCharMode === 'existing' || addCharMode === 'ideas' ? 'choose' : 'closed');
       } else if (quickChatCharId) {
         setQuickChatCharId(null);
       } else if (createOpen) {
@@ -1831,6 +1833,38 @@ export function App() {
           ? 'edit-chat'
           : null;
   const joinable = listedCharacters.filter((c) => !joining.some((p) => p.id === c.id));
+  /** Whoever was picked for the chat that is being made or edited. */
+  const joinChat = (chars: Character[]) => {
+    if (addCharTarget === 'edit-chat') {
+      setEditCastIds((prev) => [...prev, ...chars.map((c) => c.id)].slice(0, MAX_CHAT_CHARACTERS));
+    } else {
+      setCreateChars((prev) => [...prev, ...chars].slice(0, MAX_CHAT_CHARACTERS));
+    }
+  };
+  /** Get some ideas adds to a chat that is edited or has somebody in it. Else each one gets a chat of their own. */
+  const ideasJoin = addCharTarget === 'edit-chat' || createChars.length > 0;
+  const handleCreateIdeas = async (picked: Character[]) => {
+    setAddCharMode('closed');
+    if (!ideasJoin) setCreateOpen(false);
+    const chars = await keepIdeas(picked);
+    if (chars.length === 0) {
+      showBanner('The photo did not load. Try again.');
+      return;
+    }
+    if (ideasJoin) {
+      setState((prev) => withCharacters(prev, chars));
+      joinChat(chars);
+      return;
+    }
+    const { chats, tiles } = chatsWith(chars, openPage.id);
+    setState((prev) => {
+      const next = { ...withCharacters(prev, chars), chats: [...chats, ...prev.chats], tiles: [...tiles, ...prev.tiles] };
+      return madeIn ? putInFolder(next, tiles.map((t) => t.id), madeIn.id, true) : next;
+    });
+    const names = chars.map((c) => c.name);
+    const listed = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+    showBanner(`Added ${listed} to ${madeIn?.title ?? openPage.name}.`);
+  };
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
   /** From the menu on phones a window opens in its place. */
@@ -2173,13 +2207,18 @@ export function App() {
         onCreateCharacter={handleCharacterCreated}
         onSaveCharacter={handleSaveCharacter}
         onPickExisting={(chars) => {
-          if (addCharTarget === 'edit-chat') {
-            setEditCastIds((prev) => [...prev, ...chars.map((c) => c.id)].slice(0, MAX_CHAT_CHARACTERS));
-          } else {
-            setCreateChars((prev) => [...prev, ...chars].slice(0, MAX_CHAT_CHARACTERS));
-          }
+          joinChat(chars);
           setAddCharMode('closed');
         }}
+      />
+
+      <IdeasSheet
+        open={addCharMode === 'ideas'}
+        names={state.characters.map((c) => c.name)}
+        room={ideasJoin ? MAX_CHAT_CHARACTERS - joining.length : undefined}
+        onBack={() => setAddCharMode('choose')}
+        onClose={() => setAddCharMode('closed')}
+        onCreate={(picked) => void handleCreateIdeas(picked)}
       />
 
       <CustomizeSheet

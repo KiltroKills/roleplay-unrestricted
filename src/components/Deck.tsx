@@ -51,7 +51,7 @@ interface DeckProps {
 /**
  * Several characters on Home as one: a card for each, stacked. The next one
  * snaps over the one on top by itself, and at once when a mouse comes onto the deck.
- * It keeps still while it is pressed or has the keyboard. A click anywhere on it opens
+ * It keeps still while it is pressed, has the keyboard or has its icons out. A click anywhere on it opens
  * what it stands for.
  *
  * Each card is a `.tile` like any other, so every look of the cards goes for them.
@@ -74,9 +74,9 @@ export function Deck({ id, label, pageId, cell, className, isPinned, isHeld, isO
   const shownAt = useRef(-Infinity);
 
   const showNext = useCallback(() => {
-    // A card that has the keyboard, or is being picked on the page, stays where it is.
+    // A card that has the keyboard or its icons out, or is being picked on the page, stays where it is.
     const deck = ref.current;
-    if (document.hidden || deck?.closest('[data-picking]') || deck?.querySelector(':focus-visible')) return;
+    if (document.hidden || deck?.closest('[data-picking]') || deck?.querySelector(':focus-visible, .tile-act.open')) return;
     // So does one whose button opened a window, since that button goes along with the card.
     if (hasWindow.current && document.activeElement?.closest('[aria-modal]')) return;
     shownAt.current = performance.now();

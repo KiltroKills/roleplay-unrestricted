@@ -5,6 +5,7 @@ import './styles/fonts.css';
 import './styles/app.css';
 import './styles/looks.css';
 import './styles/pick.css';
+import './styles/ideas.css';
 import { App } from './App';
 import { moveToLatestVersion } from './lib/latestVersion';
 

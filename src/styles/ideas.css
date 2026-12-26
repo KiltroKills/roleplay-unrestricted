@@ -1,0 +1,226 @@
+/* ==================== Get some ideas ==================== */
+
+.ideas-hint {
+  margin-bottom: 12px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(20px * var(--text-scale));
+  text-align: center;
+  text-wrap: balance;
+  color: var(--muted);
+}
+
+/* On phones each is a row: its card, and beside it who that is. */
+.app-shell .home-grid.ideas-row {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 16px 8px;
+  overflow-y: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.idea {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  perspective: 1100px;
+}
+
+/* The ring is around the card, for the pick and for the keyboard. */
+.idea.sel {
+  --idea-ring: var(--accent);
+}
+
+.idea:focus-visible {
+  --idea-ring: var(--ring);
+  outline: none;
+}
+
+.idea-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 119.3 / 160;
+  border-radius: var(--r-tile);
+  outline: 3px solid var(--idea-ring, transparent);
+  outline-offset: 2px;
+  transform-style: preserve-3d;
+  transition: transform 560ms var(--ease-standard) /* deliberate */, outline-color 150ms var(--ease-standard);
+}
+
+.idea.is-here .idea-card {
+  transform: rotateY(180deg);
+}
+
+.home-grid .idea-card > .tile {
+  position: absolute;
+  inset: 0;
+  display: block;
+  aspect-ratio: auto;
+  backface-visibility: hidden;
+}
+
+/* Not a transform, which some looks have for every card. */
+.home-grid .idea-card > .idea-face {
+  rotate: y 180deg;
+}
+
+/* As drawPortrait in lib/photo.ts draws whoever has no photo. */
+.tile-nobody {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #2c2e32;
+  color: #6a6c72;
+}
+
+.tile-nobody svg {
+  position: absolute;
+  left: -5%;
+  bottom: -3.75%;
+  width: 110%;
+  aspect-ratio: 1;
+  fill: currentColor;
+}
+
+.idea-card .tile-open:active {
+  opacity: 1;
+}
+
+.idea-card .tile-foot > span {
+  display: block;
+}
+
+/* Nobody is on it yet, so it has no icons that need a shade. */
+.idea-card > .tile.idea-front::before {
+  content: none;
+}
+
+.idea-chk {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms var(--ease-standard), transform 220ms var(--ease-emphasized-decelerate);
+}
+
+.idea-chk svg.i {
+  width: 17px;
+  height: 17px;
+  stroke-width: 3;
+}
+
+.idea.sel .idea-chk {
+  opacity: 1;
+  transform: none;
+}
+
+.idea-about {
+  display: block;
+  min-height: 60px;
+}
+
+.idea-about > :is(b, span) {
+  display: block;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(20px * var(--text-scale));
+  text-wrap: pretty;
+  animation: idea-told 240ms var(--ease-standard) 260ms backwards;
+}
+
+.idea-about > b {
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+}
+
+.idea-about > span {
+  color: var(--muted);
+}
+
+.idea-about > i {
+  display: block;
+  height: 10px;
+  margin: 5px 0;
+  background: var(--fill-hover);
+}
+
+.idea-about > i:last-child {
+  width: 60%;
+}
+
+@keyframes idea-told {
+  from {
+    opacity: 0;
+  }
+}
+
+/* On phones the name stands beside the card. */
+@media (max-width: 839px), (max-height: 519px) {
+  .idea-card .tile-foot {
+    display: none;
+  }
+
+  .idea-chk {
+    top: 10px;
+    right: 10px;
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (min-width: 840px) and (min-height: 520px) {
+  .sheet.ideas-sheet {
+    /* As wide as the cards can be with the rest of it still in the window. */
+    width: min(800px, 100vw - 48px, (100dvh - 298px) * 2.237 + 76px);
+  }
+
+  .app-shell .home-grid.ideas-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding: 8px 20px 0;
+    /* A card that turns over is taller for a moment. */
+    overflow: visible;
+  }
+
+  .idea {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 12px;
+  }
+
+  /* It is on the card already. */
+  .idea-about > b {
+    display: none;
+  }
+
+  .ideas-sheet .sheet-foot {
+    padding-top: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-card {
+    transition-property: outline-color;
+  }
+
+  .idea-chk {
+    transition-property: opacity;
+  }
+
+  .idea-about > :is(b, span) {
+    animation: none;
+  }
+}
