@@ -234,11 +234,7 @@ export function PersonaSheet({
                   )}
                   {isOpen && found.map(tile)}
                 </div>
-                <p className="cf-hint">
-                  {isFull
-                    ? `You have ${MAX_PERSONAS} personas, the most there can be. Remove one to make another.`
-                    : personas.length > 0 && `${personas.length} of ${MAX_PERSONAS} personas`}
-                </p>
+                {isFull && <p className="cf-hint">{`You have ${MAX_PERSONAS} personas, the most there can be. Remove one to make another.`}</p>}
               </div>
 
               <div className="sheet-foot">
