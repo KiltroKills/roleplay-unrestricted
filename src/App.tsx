@@ -1858,16 +1858,18 @@ export function App() {
   const joinable = listedCharacters.filter((c) => !joining.some((p) => p.id === c.id));
   /** Whoever was picked for the chat that is being made or edited. */
   const joinChat = (chars: Character[]) => {
+    // Whoever is in it already is not in it twice.
+    if (chars.every((char) => joining.some((c) => c.id === char.id))) showBanner(`${chars.length === 1 ? `${chars[0].name} is` : 'They are'} in this chat already.`);
     if (addCharTarget === 'edit-chat') {
-      setEditCastIds((prev) => [...prev, ...chars.map((c) => c.id)].slice(0, MAX_CHAT_CHARACTERS));
+      setEditCastIds((prev) => [...new Set([...prev, ...chars.map((c) => c.id)])].slice(0, MAX_CHAT_CHARACTERS));
     } else {
-      setCreateChars((prev) => [...prev, ...chars].slice(0, MAX_CHAT_CHARACTERS));
+      setCreateChars((prev) => [...prev, ...chars.filter((c) => !prev.some((p) => p.id === c.id))].slice(0, MAX_CHAT_CHARACTERS));
     }
   };
   /** The ones that were picked under Generate characters join that chat, which is not made before Next. */
   const handleAddIdeas = async (picked: Character[]) => {
     setAddCharMode('closed');
-    const chars = await keepIdeas(picked);
+    const chars = await keepIdeas(picked, state.characters);
     if (chars.length === 0) {
       showBanner('The photo did not load. Try again.');
       return;
@@ -1887,7 +1889,7 @@ export function App() {
     bumpSilhouette();
     setRolling(card);
     setState((prev) => ({ ...prev, rolledAt: at }));
-    const [char] = await keepIdeas(pullCharacters(state.characters.map((c) => c.name), 1), at);
+    const [char] = await keepIdeas(pullCharacters(state.characters.map((c) => c.name), 1), state.characters, at);
     if (char) await Object.assign(new Image(), { src: char.photo }).decode().catch(() => undefined);
     await pause;
     setRolling(null);

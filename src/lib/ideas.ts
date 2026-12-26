@@ -1,6 +1,7 @@
 import type { AppState, Character, ChatThread, HomeTile } from '../types';
 import { HEART_LOOKS, type HeartLook } from '../data/heartIdeas';
 import { openingLines } from '../data/seed';
+import { sameAs } from './cast';
 import { formatPreview, formatTileLabel } from './format';
 import { readPhoto } from './photo';
 import { aboutOf, suggestVoice } from './voice';
@@ -53,14 +54,14 @@ export function pullCharacters(names: string[], count = PULL_COUNT): Character[]
   return pulled.map(characterOf);
 }
 
-/** The ones that were picked, as characters of the visitor: each with an id and a photo of their own, like one that was uploaded. Without those whose photo did not load. */
-export async function keepIdeas(picked: Character[], now = Date.now()): Promise<Character[]> {
+/** The ones that were picked, as characters of the visitor: each with an id and a photo of their own, like one that was uploaded. Without those whose photo did not load. Whoever is among `known` already is that one, and does not come a second time. */
+export async function keepIdeas(picked: Character[], known: Character[], now = Date.now()): Promise<Character[]> {
   const kept = await Promise.all(
     picked.map(async (idea, i): Promise<Character | undefined> => {
       try {
         const answer = await fetch(idea.photo);
         const photo = await readPhoto(await answer.blob());
-        return { ...idea, id: `char-${now + i}`, photo, face: photo };
+        return sameAs({ ...idea, photo }, known) ?? { ...idea, id: `char-${now + i}`, photo, face: photo };
       } catch {
         return undefined;
       }
@@ -69,11 +70,11 @@ export async function keepIdeas(picked: Character[], now = Date.now()): Promise<
   return kept.filter((char) => char !== undefined);
 }
 
-export const withCharacters = (state: AppState, chars: Character[]): AppState => ({
-  ...state,
-  characters: [...chars, ...state.characters],
-  previousUploads: [...chars, ...state.previousUploads],
-});
+/** With those of them that are not there yet. */
+export function withCharacters(state: AppState, chars: Character[]): AppState {
+  const come = chars.filter((char) => !state.characters.some((c) => c.id === char.id));
+  return { ...state, characters: [...come, ...state.characters], previousUploads: [...come, ...state.previousUploads] };
+}
 
 /** The card that has the place of the one `chatsWith` makes for the same `now`, until that is there. */
 export const cardToCome = (pageId: string, folderId: string | undefined, now: number): HomeTile => ({

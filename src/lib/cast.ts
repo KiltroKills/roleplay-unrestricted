@@ -133,6 +133,75 @@ export const allCharacters = ({ characters, previousUploads }: Pick<AppState, 'c
   ...previousUploads,
 ];
 
+/** All that makes someone who they are: everything but the id, and whether they stand in front. */
+const SELF = ['name', 'photo', 'videoId', 'isOutline', 'persona', 'tagline', 'greetings', 'aiGreeting', 'voiceId', 'tags'] as const;
+/** Whether these two are the same character, made twice. */
+export const isTwin = (a: Character, b: Character) =>
+  SELF.every((key) => a[key] === b[key] || JSON.stringify(a[key]) === JSON.stringify(b[key]));
+
+/** The one of these characters that this one is already, with whatever was changed about them since. */
+export const sameAs = (one: Character, known: Character[]) => known.find((c) => c.name === one.name && c.photo === one.photo);
+
+/**
+ * Every character once. Rolls and Generate characters used to add the same one again each time. The chats of a copy go
+ * on with the one that stays, and somebody who was changed is no copy any more.
+ */
+export function withoutTwins(state: AppState): AppState {
+  const kept: Character[] = [];
+  const nowId = new Map<string, string>();
+  for (const one of state.characters ?? []) {
+    const twin = kept.find((other) => isTwin(one, other));
+    if (twin) nowId.set(one.id, twin.id);
+    else kept.push(one);
+  }
+  if (nowId.size === 0) return state;
+
+  const idOf = (id: string) => nowId.get(id) ?? id;
+  const once = (ids: string[]) => [...new Set(ids.map(idOf))];
+  const by = <T extends { characterId?: string }>(one: T): T =>
+    one.characterId && nowId.has(one.characterId) ? { ...one, characterId: idOf(one.characterId) } : one;
+  const pinned = new Set(state.characters.filter((c) => c.pinned).map((c) => idOf(c.id)));
+  const known = [...state.characters, ...(state.previousUploads ?? [])];
+  const namesOf = (ids: string[]) => castOf(ids, known).map((c) => c.name);
+  const cleared = { ...state, ...forgetPicks(state, [...nowId.keys()].map((id) => `one:${id}` as const)) };
+  const { theme } = cleared;
+  return {
+    ...cleared,
+    theme: theme?.characterOrder ? { ...theme, characterOrder: once(theme.characterOrder) } : theme,
+    characters: kept.map((c) => (pinned.has(c.id) ? { ...c, pinned: true } : c)),
+    previousUploads: (state.previousUploads ?? []).filter((c) => !nowId.has(c.id)),
+    media: (state.media ?? []).map(by),
+    chats: state.chats.map((chat) => {
+      if (![...chat.characterIds, ...chat.messages.map((m) => m.characterId ?? '')].some((id) => nowId.has(id))) return chat;
+      const characterIds = once(chat.characterIds);
+      const messages = chat.messages.map(by);
+      if (characterIds.length === chat.characterIds.length) return { ...chat, characterIds, messages };
+      // Both of them were in it.
+      return {
+        ...chat,
+        characterIds,
+        messages,
+        title: relabel(chat.title, namesOf(chat.characterIds), namesOf(characterIds)),
+        avatars: castOf(characterIds, known).slice(0, 2).map((c) => c.face),
+      };
+    }),
+    tiles: state.tiles.map((tile) => {
+      if (!tile.characterIds.some((id) => nowId.has(id))) return tile;
+      const characterIds = once(tile.characterIds);
+      if (characterIds.length === tile.characterIds.length) return { ...tile, characterIds };
+      const isMore = characterIds.length > 1;
+      return {
+        ...tile,
+        characterIds,
+        photos: castOf(characterIds, known).map((c) => c.photo),
+        label: relabel(tile.label, namesOf(tile.characterIds), namesOf(characterIds)),
+        isGroup: isMore,
+        groupCount: isMore ? characterIds.length : undefined,
+      };
+    }),
+  };
+}
+
 /** Without the removed characters that no chat has any more. */
 export function withoutLeftOvers(state: AppState): AppState {
   const needed = new Set([
