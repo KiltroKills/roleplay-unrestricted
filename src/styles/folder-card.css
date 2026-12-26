@@ -1,0 +1,136 @@
+/* ==================== The card of a folder on Home ====================
+   The outline of a folder in the room of any other card: a tab at the top left, and beside it a lower top edge.
+   Only what is above that edge is cut off, so a shadow still falls on the other sides. */
+
+.tile.folder {
+  --fold-r: max(10px, var(--r-tile));
+  --fold-c: var(--fold-r);
+  /* How much lower that edge is. Without shape() there is no tab, and nothing has to make room for one. */
+  --fold-h: 0px;
+  border-radius: var(--fold-r);
+}
+
+.folder-lip {
+  display: none;
+}
+
+@supports (clip-path: shape(from 0 0, arc to 1px 1px of 1px cw, close)) {
+  .tile.folder {
+    --fold-h: 14px;
+    /* The middle of the slope beside the tab. A % is of the card's width. */
+    --fold-x: 46%;
+  }
+
+  .tile.folder,
+  .app-shell[data-card] .home-scroll .folder::before,
+  .app-shell[data-card] .home-scroll .folder .tile-open,
+  .app-shell[data-card="print"] .home-scroll .folder .tile-skim {
+    clip-path: shape(
+      from -80px -80px,
+      hline to calc(var(--fold-x) - 9.87px),
+      vline to 0px,
+      arc to calc(var(--fold-x) - 2.4px) 3.63px of 9.5px cw,
+      line to calc(var(--fold-x) + 3.19px) 10.75px,
+      arc to calc(var(--fold-x) + 9.87px) 14px of 8.5px ccw,
+      hline to calc(100% - var(--fold-c)),
+      arc to 100% calc(14px + var(--fold-c)) of var(--fold-c) cw,
+      hline to calc(100% + 80px),
+      vline to calc(100% + 80px),
+      hline to -80px,
+      close
+    );
+  }
+
+  /* Inside of a frame the photo and its shade have the same outline, further in. */
+  .app-shell[data-card] .home-scroll .folder::before,
+  .app-shell[data-card] .home-scroll .folder .tile-open,
+  .app-shell[data-card="print"] .home-scroll .folder .tile-skim {
+    --fold-x: calc(46% - 0.57 * var(--in, 0px));
+    --fold-c: max(0px, calc(var(--fold-r) - var(--in, 0px)));
+  }
+
+  .app-shell[data-card="print"] .home-scroll .folder .tile-open {
+    clip-path: none;
+  }
+
+  /* The line along the slope and the lower edge. The other sides have that of every card. */
+  .folder-lip {
+    --lip: var(--fold-line, 1px);
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: block;
+    background: var(--fold-edge, var(--tile-edge));
+    pointer-events: none;
+    clip-path: shape(
+      from calc(var(--fold-x) - 9.87px) 0px,
+      arc to calc(var(--fold-x) - 2.4px) 3.63px of 9.5px cw,
+      line to calc(var(--fold-x) + 3.19px) 10.75px,
+      arc to calc(var(--fold-x) + 9.87px) 14px of 8.5px ccw,
+      hline to calc(100% - var(--fold-c)),
+      arc to 100% calc(14px + var(--fold-c)) of var(--fold-c) cw,
+      hline to calc(100% - var(--lip)),
+      arc to calc(100% - var(--fold-c)) calc(14px + var(--lip)) of max(0px, calc(var(--fold-c) - var(--lip))) ccw,
+      hline to calc(var(--fold-x) + 9.87px),
+      arc to calc(var(--fold-x) + 3.19px - 0.786 * var(--lip)) calc(10.75px + 0.618 * var(--lip)) of calc(8.5px + var(--lip)) cw,
+      line to calc(var(--fold-x) - 2.4px - 0.786 * var(--lip)) calc(3.63px + 0.618 * var(--lip)),
+      arc to calc(var(--fold-x) - 9.87px) var(--lip) of calc(9.5px - var(--lip)) ccw,
+      close
+    );
+  }
+}
+
+/* On a tall card the marks and the icon keep clear of the lower edge. */
+.home-scroll .folder .skim-marks {
+  padding-top: calc(6px + var(--fold-h));
+}
+
+.home-scroll .folder .tile-act {
+  margin-top: var(--fold-h);
+}
+
+/* Something held over it would go in. */
+.app-shell .home-grid .tile.folder.drop {
+  --fold-line: 3px;
+  --fold-edge: var(--accent);
+}
+
+.app-shell .home-grid .tile.folder.drop::after {
+  padding: 0;
+  background: none;
+  box-shadow: inset 0 0 0 3px var(--accent);
+  mask: none;
+}
+
+.tile.folder:has(> .tile-open:focus-visible) {
+  --fold-line: 3px;
+  --fold-edge: var(--text);
+}
+
+/* ---------- With the options of Customize ---------- */
+
+.app-shell[data-card="outline"] .tile.folder {
+  --fold-line: calc(var(--card-frame) * 0.4 + 0.5px);
+}
+
+.app-shell[data-card="outline"] .tile.folder:not(.drop) > .folder-lip {
+  background: var(--card-paint) center / cover, var(--card-edge);
+}
+
+.app-shell[data-card="glass"] .tile.folder {
+  --fold-edge: rgb(255 255 255 / calc(0.25 + var(--card-shine) * 0.6));
+}
+
+.app-shell[data-card="frame"] .tile.folder .tile-open {
+  border-radius: max(0px, calc(var(--fold-r) - var(--in)));
+}
+
+.app-shell[data-card="print"] .tile.folder {
+  --fold-r: 2px;
+}
+
+@media (hover: hover) {
+  .app-shell[data-card-hover="glow"] .tile.folder:hover {
+    --fold-edge: var(--accent);
+  }
+}

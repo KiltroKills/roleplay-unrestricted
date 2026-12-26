@@ -118,13 +118,8 @@ export function SkimCard({ id, title, isFolder, line, isNames, parts, pageId, ce
           )}
         </div>
       </button>
-      {/* The edges of what lies under it. */}
-      {isFolder && (
-        <span className="skim-under" aria-hidden="true">
-          <i />
-          <i />
-        </span>
-      )}
+      {/* The edge beside its tab. */}
+      {isFolder && <span className="folder-lip" aria-hidden="true" />}
       {actions}
     </div>
   );

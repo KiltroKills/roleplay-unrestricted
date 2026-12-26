@@ -1018,11 +1018,6 @@ svg.gem {
   display: block;
 }
 
-.tile.folder.drop {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .tile-empty {
   position: absolute;
   inset: 0;
@@ -1201,34 +1196,6 @@ svg.gem {
 .tile-tag.who b {
   margin-right: 0.15em;
   font-weight: 600;
-}
-
-/* A folder has the edges of two more photos under its own. */
-.skim-under {
-  position: absolute;
-  z-index: 3;
-  top: calc(var(--in, 0px) + 4px);
-  left: var(--in, 0px);
-  right: var(--in, 0px);
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  pointer-events: none;
-}
-
-.skim-under i {
-  width: 78%;
-  height: 3px;
-  background: color-mix(in srgb, var(--text) 26%, var(--surface));
-}
-
-.skim-under i + i {
-  width: 90%;
-  background: color-mix(in srgb, var(--text) 48%, var(--surface));
-}
-
-.folder .skim-marks {
-  padding-top: 16px;
 }
 
 .tile-act {
