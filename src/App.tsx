@@ -24,7 +24,7 @@ import {
   openingLines,
   SILHOUETTES,
 } from './data/seed';
-import { arrangeBy, arrangeSome, pinnedFirst } from './lib/arrange';
+import { arrangeBy, arrangeSome, mergeOrder, pinnedFirst } from './lib/arrange';
 import {
   allCharacters,
   chatName,
@@ -70,6 +70,7 @@ import {
 import { pageNameFor } from './lib/pageNames';
 import { arrangeCards, foldersOn, moveCard, putInFolder, removeFolder, saveFolder, takeOut, togglePinned, type FilledFolder } from './lib/folders';
 import { FolderSheets, type FolderAsk } from './components/FolderSheets';
+import type { ChatRowActions } from './lib/chatRows';
 import {
   draftsOf,
   editPlacesOf,
@@ -260,7 +261,7 @@ export function App() {
   /** A chat that was asked for while there was no page to put it on. It opens once there is one. */
   const [waitingChat, setWaitingChat] = useState<{ characterId?: string } | null>(null);
 
-  // Quick Chat sheet (launched from Sidebar character or Profile character)
+  // Quick Chat sheet (launched from a character in Profile)
   const [quickChatCharId, setQuickChatCharId] = useState<string | null>(null);
 
   // Shop / Pay sheets
@@ -323,6 +324,13 @@ export function App() {
   const pageFolders = useMemo(() => foldersOn(openPage.id, state.tiles, state.folders), [openPage.id, state.folders, state.tiles]);
   const openFolder = pageFolders.find((f) => f.id === openFolderId);
   useEffect(() => setOpenFolderId(null), [openPage.id]);
+  /** The page that the window about folders is for. A chat list shows the chats and folders of every page. */
+  const askedPageId = useRef(openPage.id);
+  if (folderAsk) {
+    const asked = 'tileId' in folderAsk ? state.tiles.find((t) => t.id === folderAsk.tileId) : state.folders?.find((f) => f.id === folderAsk.folderId);
+    askedPageId.current = asked?.pageId ?? openPage.id;
+  }
+  const askedPage = pageOf(pages, askedPageId.current);
   /** A chat that is made while a folder is open goes into it. */
   const madeIn = activeTab === 'home' ? openFolder : undefined;
   /** The saved look of the app. A page, a tab or a chat can have another background, for itself alone. */
@@ -1379,6 +1387,15 @@ export function App() {
     setLiveStatus(`${name} is now ${order.indexOf(movedId) + 1} of ${order.length}.`);
   };
 
+  /** Dropped under Chats, where it is kept at once. In the menu it waits for Save. */
+  const handleReorderChats = (order: string[], note: string) => {
+    // Hidden ones are not among them, and keep their places.
+    const all = mergeOrder(arrangeBy(recentChats, theme.chatOrder).map((c) => c.id), order);
+    setState((prev) => ({ ...prev, theme: { ...prev.theme, chatOrder: all } }));
+    setArranged(({ chatOrder: _, ...rest }) => rest);
+    setLiveStatus(note);
+  };
+
   const handleReorderTiles = (order: string[], movedId: string) => {
     setState((prev) => arrangeCards(prev, order));
     const label = state.tiles.find((t) => t.id === movedId)?.label ?? pageFolders.find((f) => f.id === movedId)?.title;
@@ -1435,26 +1452,29 @@ export function App() {
   };
 
   // Folders
-  const handleFolder = (tileId: string) => setFolderAsk({ what: pageFolders.length > 0 ? 'move' : 'new', tileId });
+  const handleFolder = (tileId: string) => {
+    const pageId = state.tiles.find((t) => t.id === tileId)?.pageId ?? openPage.id;
+    setFolderAsk({ what: foldersOn(pageId, state.tiles, state.folders).length > 0 ? 'move' : 'new', tileId });
+  };
   const handleMoveToFolder = (tileId: string, folder?: FilledFolder) => {
     setFolderAsk(null);
     setState((prev) => (folder ? putInFolder(prev, [tileId], folder.id) : takeOut(prev, tileId)));
     // One without a name is called something else with one more in it.
-    showBanner(`Moved to ${folder ? (folder.name ?? 'the folder') : openPage.name}.`);
+    showBanner(`Moved to ${folder ? (folder.name ?? 'the folder') : askedPage.name}.`);
   };
   const handleSaveFolder = ({ id, name }: { id?: string; name?: string }, tileIds: string[]) => {
     const folderId = id ?? `folder-${Date.now()}`;
     setFolderAsk(null);
-    setState((prev) => saveFolder(prev, { id: folderId, name, pageId: openPage.id }, tileIds));
+    setState((prev) => saveFolder(prev, { id: folderId, name, pageId: askedPage.id }, tileIds));
     if (id) {
       showBanner('Folder saved.');
       return;
     }
     // Made out of one that was in another folder, it is on the page.
     setOpenFolderId(null);
-    showBanner(`${tileIds.length} chats collapsed into one folder.`);
+    showBanner(`Folder made with ${tileIds.length} ${tileIds.length === 1 ? 'chat' : 'chats'} in it.`);
     window.requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>(`.home-grid [data-tile="${folderId}"] .tile-open`)?.focus({ preventScroll: true }),
+      document.querySelector<HTMLElement>(`.home-grid [data-tile="${folderId}"] .tile-open:not([tabindex="-1"])`)?.focus({ preventScroll: true }),
     );
   };
   const handleRemoveFolder = (folderId: string) => {
@@ -1462,6 +1482,7 @@ export function App() {
     setState((prev) => removeFolder(prev, folderId));
     showBanner('Folder removed.');
   };
+  const askFolder = (what: 'edit' | 'remove') => (folderId: string) => setFolderAsk({ what, folderId });
 
   const handleCloseShop = useCallback(() => {
     setShopOpen(false);
@@ -1812,6 +1833,19 @@ export function App() {
   const joinable = listedCharacters.filter((c) => !joining.some((p) => p.id === c.id));
   const currentSceneSummary = activeChat?.scene ?? '';
   const nameOf = (chat: ChatThread) => chatName(chat, state.tiles);
+  /** From the menu on phones a window opens in its place. */
+  const outOfMenu = (act: (id: string) => void) => (id: string) => {
+    setDrawerOpen(false);
+    act(id);
+  };
+  const rowActions: ChatRowActions = {
+    onFolder: outOfMenu(handleFolder),
+    onEditChat: outOfMenu(handleOpenEditChat),
+    onTogglePin: handleTogglePin,
+    onRemoveChat: setRemoveChatId,
+    onEditFolder: outOfMenu(askFolder('edit')),
+    onRemoveFolder: askFolder('remove'),
+  };
   /** How many messages come after the one a question is about. */
   const askedMessages = state.chats.find((c) => c.id === messageAsk?.chatId)?.messages ?? [];
   const rewindCount = askedMessages.length - 1 - askedMessages.findIndex((m) => m.id === messageAsk?.messageId);
@@ -1847,9 +1881,10 @@ export function App() {
         isDesktop={isDesktop}
         activeTab={activeTab}
         activeChatId={activeChatId}
-        characters={listedCharacters}
         charactersById={charactersById}
         chats={listedChats}
+        tiles={state.tiles}
+        folders={state.folders}
         theme={theme}
         isArranged={!themeDraft && Object.keys(arranged).length > 0}
         canArrange={!themeDraft}
@@ -1857,10 +1892,8 @@ export function App() {
         onSelectTab={handleSelectTab}
         onOpenCreate={() => handleNewChat()}
         onOpenCustomize={handleOpenCustomize}
-        onOpenQuickChat={handleNewChat}
-        onEditCharacter={handleEditCharacter}
-        onRemoveCharacter={setRemoveCharId}
         onOpenChat={handleOpenChat}
+        rowActions={rowActions}
         onArrange={handleArrange}
         onSaveArranged={handleSaveArranged}
         onResetArranged={handleResetArranged}
@@ -1887,8 +1920,8 @@ export function App() {
           onOpenFolder={setOpenFolderId}
           onFolder={handleFolder}
           onDropInFolder={(tileId, folderId) => handleMoveToFolder(tileId, pageFolders.find((f) => f.id === folderId))}
-          onEditFolder={(folderId) => setFolderAsk({ what: 'edit', folderId })}
-          onRemoveFolder={(folderId) => setFolderAsk({ what: 'remove', folderId })}
+          onEditFolder={askFolder('edit')}
+          onRemoveFolder={askFolder('remove')}
           onEditChat={handleOpenEditChat}
           onTogglePin={handleTogglePin}
           onRemoveChat={setRemoveChatId}
@@ -1911,6 +1944,10 @@ export function App() {
             characters={listedCharacters}
             charactersById={charactersById}
             chats={listedChats}
+            tiles={state.tiles}
+            folders={state.folders}
+            rowActions={rowActions}
+            onReorderChats={handleReorderChats}
             media={pinnedFirst(state.media)}
             onTogglePinMedia={(id) => changeMedia(id, { pinned: !state.media.find((m) => m.id === id)?.pinned || undefined })}
             onBlurMedia={(id, isBlurred) => changeMedia(id, { isBlurred: isBlurred || undefined })}
@@ -2268,8 +2305,8 @@ export function App() {
 
       <FolderSheets
         ask={folderAsk}
-        tiles={state.tiles.filter((t) => t.pageId === openPage.id)}
-        folders={pageFolders}
+        tiles={state.tiles.filter((t) => t.pageId === askedPage.id)}
+        folders={foldersOn(askedPage.id, state.tiles, state.folders)}
         charactersById={charactersById}
         onAsk={setFolderAsk}
         onMove={handleMoveToFolder}

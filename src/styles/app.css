@@ -938,12 +938,12 @@ svg.gem {
   cursor: grabbing;
 }
 
-.home-scroll.dragging .home-grid .tile,
+.home-scroll.dragging .home-grid > :is(.tile, .deck),
 .pf-pane.dragging .pf-cell[data-tile] {
   transition: translate 200ms var(--ease-standard);
 }
 
-.home-scroll.dragging .home-grid .tile.held,
+.home-scroll.dragging .home-grid > :is(.tile, .deck).held,
 .pf-pane.dragging .pf-cell[data-tile].held {
   z-index: 7;
   scale: 1.04;
@@ -953,7 +953,7 @@ svg.gem {
 }
 
 /* Small, and hung below the pointer, so the tab it would drop on can be read. */
-.home-scroll.dragging .home-grid .tile.over-tab {
+.home-scroll.dragging .home-grid > :is(.tile, .deck).over-tab {
   scale: 0.3;
   transform: translateY(calc(var(--hold-y) + 80px));
 }
@@ -1018,47 +1018,7 @@ svg.gem {
   display: block;
 }
 
-/* A folder: the first faces in it, clear of its name. */
-.tile-folder {
-  --tf-gap: 4cqi;
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
-  gap: var(--tf-gap);
-  padding: calc(2 * var(--tf-gap));
-  padding-bottom: calc(var(--tile-row) + var(--tile-tag) * 1.3 + clamp(8px, 4cqi, 18px) + var(--tf-gap));
-  background: #2c2e32;
-}
-
-[data-tile-names="off"] .tile-folder {
-  padding-bottom: calc(2 * var(--tf-gap));
-}
-
-.tf-face {
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  border-radius: calc(var(--r-tile) * 0.6);
-  background: rgb(255 255 255 / 0.07);
-  color: #6a6c72;
-}
-
-.tf-face > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 22%;
-}
-
-.tf-face > svg.i {
-  width: 44%;
-  height: 44%;
-}
-
+/* The line under a folder's name. */
 .folder .tile-tag svg.i {
   display: inline-block;
   width: 1.15em;
@@ -1067,7 +1027,7 @@ svg.gem {
   vertical-align: -0.2em;
 }
 
-.tile.folder.drop {
+:is(.tile.folder.drop, .deck.folder.drop > .front) {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1179,6 +1139,66 @@ svg.gem {
   display: block;
 }
 
+/* A folder with several characters in it: a card for each, stacked, in the room of one tile. How far a
+   card is behind is in --back, from 0 for the one on top to 1. */
+.deck {
+  --deck-x: 5%;
+  --deck-y: -4%;
+  --deck-turn: 5.5deg;
+  position: relative;
+  aspect-ratio: 119.3 / 160;
+  min-width: 0;
+  isolation: isolate;
+}
+
+.home-scroll.dragging .home-grid > .deck.held {
+  box-shadow: none;
+}
+
+.deck > .tile {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 88%;
+  height: 95%;
+  transform-origin: 50% 100%;
+  translate: calc(var(--back) * var(--deck-x)) calc(var(--back) * var(--deck-y));
+  rotate: calc(var(--back) * var(--deck-turn));
+  scale: calc(1 - var(--back) * 0.035);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+}
+
+/* It changes places at once, and only settles in after that. */
+.app-shell .home-grid .deck > .tile:not(.create) {
+  transition: translate 120ms var(--ease-emphasized-decelerate), rotate 120ms var(--ease-emphasized-decelerate),
+    scale 120ms var(--ease-emphasized-decelerate), transform 160ms ease-out;
+}
+
+.deck > .tile:not(.front) {
+  filter: brightness(0.76);
+}
+
+.deck > .tile:not(.front) .tile-foot > * {
+  visibility: hidden;
+}
+
+.deck > .front:has(.tile-open:active) {
+  scale: 0.975;
+}
+
+.deck .tile-open:active {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .deck:hover {
+    --deck-x: 8%;
+    --deck-y: -4.5%;
+    --deck-turn: 7.5deg;
+    z-index: 2;
+  }
+}
+
 .tile-act {
   --act-w: clamp(24px, 12.5cqi, 42px);
   --act-icon: clamp(13px, 7.6cqi, 26px);
@@ -1221,6 +1241,11 @@ svg.gem {
 
 .tile-act-btn:hover {
   opacity: 0.78;
+}
+
+/* Each card of a deck brings its own, so under a mouse they would blink at every swap. */
+.deck .tile-act-btn:hover {
+  opacity: 1;
 }
 
 .tile-act-btn svg.i {
@@ -1462,6 +1487,7 @@ svg.gem {
 /* Chat Tab List */
 
 .cl-row {
+  position: relative;
   width: 100%;
   display: flex;
   gap: 12px;
@@ -1476,8 +1502,12 @@ svg.gem {
   background: color-mix(in srgb, var(--text) 3%, transparent);
 }
 
-.cl-row:active {
+.cl-row:has(> .row-open:active) {
   opacity: 0.65;
+}
+
+.tab-layer[data-dragging] .cl-row {
+  opacity: 1;
 }
 
 .cl-av {
@@ -1548,10 +1578,21 @@ svg.gem {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6px;
-  align-self: flex-start;
-  padding-top: 3px;
+  justify-content: space-between;
+  align-self: stretch;
   flex: none;
+}
+
+.cl-when {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.cl-meta .row-act svg.i {
+  width: 18px;
+  height: 18px;
 }
 
 .cl-ts {
@@ -1913,7 +1954,7 @@ svg.gem {
   display: none;
 }
 
-/* The characters, or the chats, with their titles. */
+/* The chats, with their titles. */
 .sb-list {
   flex: none;
   display: flex;
@@ -1928,7 +1969,7 @@ svg.gem {
   margin-top: 6px;
 }
 
-.sidebar [data-list] {
+:is(.sidebar, .cl-list) [data-list] {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -1939,16 +1980,16 @@ svg.gem {
   -webkit-user-select: text;
 }
 
-.sidebar[data-dragging],
-.sidebar[data-dragging] :is(button, input) {
+:is(.sidebar, .tab-layer)[data-dragging],
+:is(.sidebar, .tab-layer)[data-dragging] :is(button, input) {
   cursor: grabbing;
 }
 
-.sidebar[data-dragging] [data-list]:not([data-held]) {
+:is(.sidebar, .tab-layer)[data-dragging] [data-list]:not([data-held]) {
   transition: translate 160ms var(--ease-standard);
 }
 
-.sidebar[data-dragging] [data-held] {
+:is(.sidebar, .tab-layer)[data-dragging] [data-held] {
   z-index: 3;
   border-radius: var(--r-card);
   background: color-mix(in srgb, var(--surface), var(--text) 12%);
@@ -2104,84 +2145,84 @@ svg.gem {
   flex: none;
 }
 
-.dr-row .nm {
-  font-family: var(--name-font);
-  font-weight: 500;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dr-row .new {
-  margin-left: auto;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: calc(13px * var(--text-scale));
-}
-
-.dr-row .new svg.i {
-  width: 17px;
-  height: 17px;
-}
-
-/* A character's row: all of it starts a chat, but for its edit and delete buttons. */
-.dr-row.two {
-  position: relative;
-}
-
-.dr-open {
+/* Lies under the icons of a row and over the rest of it. */
+.row-open {
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
 
-/* It lies over the row, and lets clicks beside the two buttons through. */
-.dr-acts {
+/* The icons of a chat's card on Home, at the end of its row in a list. */
+.row-acts {
+  --act: 24px;
   position: relative;
   flex: none;
   display: flex;
-  align-items: center;
-  margin: 0 -6px 0 auto;
+  margin: 0 -4px 0 auto;
   pointer-events: none;
 }
 
-.dr-acts > * {
-  width: 28px;
+/* In a narrow menu they go two by two, which leaves the name its room. */
+@container (max-width: 172px) {
+  .dr-chat > .row-acts {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: calc(2 * var(--act));
+  }
+}
+
+.row-act {
+  width: var(--act);
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.dr-act {
-  height: var(--target);
   color: var(--muted);
   pointer-events: auto;
   transition: color 120ms var(--ease-standard);
 }
 
-.dr-act:hover {
+.row-act:hover,
+.pinned > .row-acts .pn,
+.pinned > .cl-meta .pn {
   color: var(--text);
 }
 
-.dr-remove:hover {
+.row-act.rm:hover {
   color: var(--danger);
 }
 
-.dr-act svg.i {
+.row-act svg.i {
   width: 16px;
   height: 16px;
 }
 
+.pinned > .row-acts .pn svg.i,
+.pinned > .cl-meta .pn svg.i {
+  fill: currentColor;
+}
+
 @media (pointer: coarse) {
-  .dr-acts {
-    margin-right: -10px;
+  .row-acts {
+    --act: 32px;
+    margin-right: -8px;
   }
 
-  .dr-act {
-    width: 44px;
+  .row-act {
+    height: 44px;
+  }
+
+  @container (max-width: 208px) {
+    .dr-chat > .row-acts {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      width: calc(2 * var(--act));
+    }
+  }
+
+  /* As high as a finger needs, without making the row any higher. */
+  .cl-meta .row-acts {
+    margin-block: -6px -9px;
   }
 }
 
@@ -2193,6 +2234,8 @@ svg.gem {
 }
 
 .dr-chat {
+  position: relative;
+  container-type: inline-size;
   width: 100%;
   display: flex;
   gap: 10px;
@@ -2360,6 +2403,21 @@ svg.gem {
 .av.no-face svg.i {
   width: 72%;
   height: 72%;
+}
+
+/* A folder, and the chats in it once it is open. */
+:is(.dr-folder, .dr-in, .cl-list, .cl-folder, .cl-in) {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.dr-in {
+  padding-left: 14px;
+}
+
+.cl-in {
+  padding-left: clamp(16px, 4vw, 34px);
 }
 
 .dr-chat .no-face {
@@ -7716,12 +7774,13 @@ svg.gem {
     animation: none;
   }
 
-  .sidebar[data-dragging] [data-list]:not([data-held]),
+  :is(.sidebar, .tab-layer)[data-dragging] [data-list]:not([data-held]),
   [data-dragging] .gr-item:not([data-held]),
   .cz-items.dragging .cz-item:not(.held),
   .home-pages.dragging .pg,
-  .home-scroll.dragging .home-grid .tile,
-  .home-scroll.dragging .home-grid .tile.held,
+  .app-shell .home-grid .deck > .tile:not(.create),
+  .home-scroll.dragging .home-grid > :is(.tile, .deck),
+  .home-scroll.dragging .home-grid > :is(.tile, .deck).held,
   .pf-pane.dragging .pf-cell[data-tile],
   .pf-pane.dragging .pf-cell[data-tile].held {
     transition: none;

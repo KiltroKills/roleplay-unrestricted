@@ -1,16 +1,17 @@
-import { useRef, useState, type ReactNode } from 'react';
-import type { Character, ChatThread, MenuPart, TabId, Theme } from '../types';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
+import type { Character, ChatThread, HomeTile, MenuPart, TabId, Theme, TileFolder } from '../types';
 import { Icon } from './Icons';
-import { ChatFaces, Face } from './Portrait';
+import { ChatFaces } from './Portrait';
+import { RowActions } from './RowActions';
 import { Says } from './Says';
 import { SearchField } from './SearchField';
 import { mergeOrder } from '../lib/arrange';
-import { splitByDay } from '../lib/chats';
+import { chatIdsOf, chatRows, findChats, type ChatLine, type ChatRow, type ChatRowActions } from '../lib/chatRows';
+import { chatsIn } from '../lib/folders';
 import { plainName } from '../lib/format';
 import { cn } from '../lib/cn';
 import { inList, useMenuDrag } from '../lib/menuDrag';
 import { isPartHidden } from '../lib/own';
-import { characterMatches, chatMatches } from '../lib/search';
 import {
   getDrawerParts,
   getMenuParts,
@@ -19,16 +20,18 @@ import {
   isPage,
   type Arrangement,
 } from '../lib/theme';
-import { useNow } from '../lib/time';
+import { isSameDay, useNow } from '../lib/time';
 
 interface SidebarProps {
   open: boolean;
   isDesktop: boolean;
   activeTab: TabId;
   activeChatId: string | null;
-  characters: Character[];
   charactersById: Record<string, Character>;
   chats: ChatThread[];
+  /** Their tiles on Home, and the folders those are in. */
+  tiles: HomeTile[];
+  folders?: TileFolder[];
   theme: Theme;
   /** Something was dragged to another place, and that is not saved yet. */
   isArranged: boolean;
@@ -37,11 +40,9 @@ interface SidebarProps {
   onSelectTab: (tab: TabId) => void;
   onOpenCreate: () => void;
   onOpenCustomize: () => void;
-  onOpenQuickChat: (characterId: string) => void;
-  onEditCharacter: (characterId: string) => void;
-  /** Asks first. */
-  onRemoveCharacter: (characterId: string) => void;
   onOpenChat: (chatId: string) => void;
+  /** The icons in a chat's row. */
+  rowActions: ChatRowActions;
   /** `note` says what moved where. */
   onArrange: (what: keyof Arrangement, order: string[], note: string) => void;
   onSaveArranged: () => void;
@@ -62,7 +63,6 @@ const PART_NAMES: Record<Exclude<MenuPart, TabId>, string> = {
   create: 'Create',
   customize: 'Customize',
   search: 'Search chats',
-  characters: 'Characters',
   chats: 'Chats',
 };
 const nameOfPart = (id: MenuPart) => (isPage(id) ? MENU_ITEMS[id].label : PART_NAMES[id]);
@@ -72,9 +72,10 @@ export function Sidebar({
   isDesktop,
   activeTab,
   activeChatId,
-  characters,
   charactersById,
   chats,
+  tiles,
+  folders,
   theme,
   isArranged,
   canArrange,
@@ -82,10 +83,8 @@ export function Sidebar({
   onSelectTab,
   onOpenCreate,
   onOpenCustomize,
-  onOpenQuickChat,
-  onEditCharacter,
-  onRemoveCharacter,
   onOpenChat,
+  rowActions,
   onArrange,
   onSaveArranged,
   onResetArranged,
@@ -94,11 +93,20 @@ export function Sidebar({
   const showSearch = !isMenuItemHidden(theme, 'search');
   const q = showSearch ? query.trim().toLowerCase() : '';
 
-  const filteredChars = q ? characters.filter((c) => characterMatches(c, q)) : characters;
-
   const now = useNow();
-  const foundChats = q ? chats.filter((c) => chatMatches(c, Object.values(charactersById), q)) : chats;
-  const { today, earlier } = splitByDay(foundChats, now);
+  /** The folders that are open here. */
+  const [openIds, setOpenIds] = useState<string[]>([]);
+  // A search looks in all folders.
+  const foundChats = q ? findChats(chats, Object.values(charactersById), tiles, folders, q) : chats;
+  const rows = chatRows(foundChats, tiles, q ? undefined : folders);
+  const isToday = (row: ChatRow) => (row.folder ? row.lines : [row]).some((line) => isSameDay(line.chat.updatedAt, now));
+  const free = rows.filter((row) => !row.pinned);
+  /** Each with its title, and the list its rows are dragged in. */
+  const groups: [name: string, list: string, rows: ChatRow[]][] = [
+    ['Pinned', 'pinned', rows.filter((row) => row.pinned)],
+    ['Today', 'today', free.filter(isToday)],
+    ['Earlier', 'earlier', free.filter((row) => !isToday(row))],
+  ];
 
   const parts = isDesktop ? getMenuParts(theme) : getDrawerParts(theme);
 
@@ -112,12 +120,10 @@ export function Sidebar({
       if (list === 'menu') {
         const next = mergeOrder(parts, order as MenuPart[]);
         onArrange(isDesktop ? 'menuOrder' : 'drawerOrder', next, `${nameOfPart(movedId as MenuPart)} ${place}`);
-      } else if (list === 'characters' || list === 'pinned') {
-        const ids = characters.map((c) => c.id);
-        onArrange('characterOrder', mergeOrder(ids, order), `${charactersById[movedId]?.name} ${place}`);
       } else {
         const ids = chats.map((c) => c.id);
-        onArrange('chatOrder', mergeOrder(ids, order), `${plainName(chats.find((c) => c.id === movedId)?.title ?? '')} ${place}`);
+        const name = rows.find((row) => row.id === movedId)?.folder?.title ?? plainName(chats.find((c) => c.id === movedId)?.title ?? '');
+        onArrange('chatOrder', mergeOrder(ids, chatIdsOf(rows, order)), `${name} ${place}`);
       }
     },
   });
@@ -159,29 +165,69 @@ export function Sidebar({
     </div>
   );
 
-  const renderChatRow = (chat: ChatThread, list: 'today' | 'earlier') => {
+  const openChat = (chatId: string) => {
+    onOpenChat(chatId);
+    onCloseDrawer();
+  };
+  const renderChat = (line: ChatLine, list: string) => {
+    const { chat } = line;
     const isActive = activeChatId === chat.id;
     const name = plainName(chat.title);
     return (
-      <button
+      <div
         key={chat.id}
-        type="button"
-        className={cn('dr-chat', isActive && 'active')}
-        aria-current={isActive ? 'page' : undefined}
+        className={cn('dr-chat', isActive && 'active', line.pinned && 'pinned')}
         data-own={chat.id}
-        // A long name is cut off.
-        title={name}
         {...inList(list, chat.id)}
-        onClick={() => {
-          onOpenChat(chat.id);
-          onCloseDrawer();
-        }}
       >
+        <button
+          type="button"
+          className="row-open"
+          aria-label={name}
+          aria-current={isActive ? 'page' : undefined}
+          // A long name is cut off.
+          title={name}
+          onClick={() => openChat(chat.id)}
+        />
         <span className={cn('avs', chat.avatars.length > 1 && 'two')}>
           <ChatFaces chat={chat} charactersById={charactersById} />
         </span>
         <span className="tt">{name}</span>
-      </button>
+        <RowActions row={line} actions={rowActions} />
+      </div>
+    );
+  };
+
+  const renderRow = (row: ChatRow, list: string) => {
+    if (!row.folder) return renderChat(row, list);
+    const { id, folder, lines } = row;
+    const isOpen = openIds.includes(id);
+    const words = `${folder.title}, ${chatsIn({ tiles: lines })}`;
+    return (
+      <div key={id} className="dr-folder" {...inList(list, id)}>
+        <div
+          // The chat that is open cannot be seen in it.
+          className={cn('dr-chat', !isOpen && lines.some((l) => l.id === activeChatId) && 'active', row.pinned && 'pinned')}
+          data-own={id}
+        >
+          <button
+            type="button"
+            className="row-open"
+            aria-expanded={isOpen}
+            aria-label={`Folder: ${words}`}
+            title={words}
+            onClick={() => setOpenIds((prev) => (isOpen ? prev.filter((x) => x !== id) : [...prev, id]))}
+          />
+          <span className="avs">
+            <span className="no-face" aria-hidden="true">
+              <Icon name={isOpen ? 'folder-open' : 'folder'} />
+            </span>
+          </span>
+          <span className="tt">{folder.title}</span>
+          <RowActions row={row} actions={rowActions} />
+        </div>
+        {isOpen && <div className="dr-in">{lines.map((line) => renderChat(line, `${line.pinned ? 'pinned' : 'chats'} in ${id}`))}</div>}
+      </div>
     );
   };
 
@@ -271,71 +317,19 @@ export function Sidebar({
             />
           )
         );
-      case 'characters':
-        return (
-          filteredChars.length > 0 && (
-            <div key={id} className="sb-list" {...inList('menu', id)}>
-              {title('Characters')}
-              {filteredChars.map((ch) => (
-                <div
-                  key={ch.id}
-                  className="dr-row two"
-                  data-own={ch.id}
-                  // Pinned ones stay in front, so each moves only among its own kind.
-                  {...inList(ch.pinned ? 'pinned' : 'characters', ch.id)}
-                >
-                  <button
-                    type="button"
-                    className="dr-open"
-                    aria-label={`Start chat with ${ch.name}`}
-                    // A long name is cut off beside the buttons.
-                    title={ch.name}
-                    onClick={() => {
-                      onCloseDrawer();
-                      onOpenQuickChat(ch.id);
-                    }}
-                  />
-                  <Face src={ch.face} videoId={ch.videoId} />
-                  <span className="nm">{ch.name}</span>
-                  <div className="dr-acts">
-                    <button
-                      type="button"
-                      className="dr-act dr-edit"
-                      aria-label={`Edit ${ch.name}`}
-                      title="Edit character"
-                      onClick={() => {
-                        onCloseDrawer();
-                        onEditCharacter(ch.id);
-                      }}
-                    >
-                      <Icon name="pencil" part="character-edit" />
-                    </button>
-                    <span className="new" aria-hidden="true">
-                      <Icon name="square-pen" part="character-rows" />
-                    </span>
-                    <button
-                      type="button"
-                      className="dr-act dr-remove"
-                      aria-label={`Remove ${ch.name}`}
-                      title="Remove character"
-                      onClick={() => onRemoveCharacter(ch.id)}
-                    >
-                      <Icon name="trash" part="character-remove" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )
-        );
       case 'chats':
         return (
-          foundChats.length > 0 && (
+          rows.length > 0 && (
             <div key={id} className="sb-list" {...inList('menu', id)}>
-              {today.length > 0 && title('Today')}
-              {today.map((chat) => renderChatRow(chat, 'today'))}
-              {earlier.length > 0 && title('Earlier')}
-              {earlier.map((chat) => renderChatRow(chat, 'earlier'))}
+              {groups.map(
+                ([name, list, of]) =>
+                  of.length > 0 && (
+                    <Fragment key={list}>
+                      {title(name)}
+                      {of.map((row) => renderRow(row, list))}
+                    </Fragment>
+                  ),
+              )}
             </div>
           )
         );
@@ -388,7 +382,7 @@ export function Sidebar({
       >
         {renderParts()}
 
-        {q && foundChats.length === 0 && filteredChars.length === 0 && (
+        {q && foundChats.length === 0 && (
           <div className="empty-state">
             <p>No chats match your search.</p>
             <button type="button" className="empty-action" onClick={() => setQuery('')}>

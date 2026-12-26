@@ -50,7 +50,7 @@ const CHAT_BITS: ChatBit[] = ['faces', 'edit', 'behavior', 'memories', 'reset'];
 export const DEFAULT_MENU_ORDER: HideableMenuItem[] = ['home', 'chat', 'profile', 'shop', 'settings', 'search'];
 /** What stands above and below those. */
 const MENU_TOP: MenuPart[] = ['logo', 'create', 'customize'];
-const MENU_LISTS: MenuPart[] = ['characters', 'chats'];
+const MENU_LISTS: MenuPart[] = ['chats'];
 const MENU_PARTS: MenuPart[] = [...MENU_TOP, ...DEFAULT_MENU_ORDER, ...MENU_LISTS];
 /** On phones the bar at the bottom has the other pages, and Create is New chat. */
 const DRAWER_PARTS: MenuPart[] = ['search', 'home', 'create', 'customize', ...MENU_LISTS];

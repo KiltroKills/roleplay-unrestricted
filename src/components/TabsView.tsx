@@ -5,29 +5,32 @@ import type {
   Character,
   ChatThread,
   GemPack,
+  HomeTile,
   MediaItem,
   Persona,
   SilhouetteId,
   TabId,
+  TileFolder,
 } from '../types';
 import { LookContext } from './Covers';
 import { GemIcon, Icon, SilhouetteSvg } from './Icons';
 import { GemPill } from './GemPill';
 import { CharacterShelf } from './CharacterShelf';
+import { ChatList } from './ChatList';
 import { CornerActions } from './CornerActions';
 import { MediaShelf } from './MediaShelf';
-import { ChatFaces, Portrait } from './Portrait';
+import { Portrait } from './Portrait';
 import { Says } from './Says';
 import { SearchField } from './SearchField';
 import { GEM_PACKS } from '../data/seed';
-import { splitByDay } from '../lib/chats';
-import { AUTH_PROVIDER_NAMES, plainName, splitPreviewSpeaker } from '../lib/format';
+import { findChats, type ChatRowActions } from '../lib/chatRows';
+import { AUTH_PROVIDER_NAMES } from '../lib/format';
 import { cn } from '../lib/cn';
 import { isPartHidden } from '../lib/own';
 import { MAX_PERSONAS } from '../lib/personas';
-import { characterMatches, chatMatches, mediaMatches, nameMatches } from '../lib/search';
+import { characterMatches, mediaMatches, nameMatches } from '../lib/search';
 import { isCustomizeKept } from '../lib/theme';
-import { formatWhen, useNow } from '../lib/time';
+import { useNow } from '../lib/time';
 
 const PANES = [
   { id: 'chars', label: 'Characters' },
@@ -42,6 +45,9 @@ interface TabsViewProps {
   characters: Character[];
   charactersById: Record<string, Character>;
   chats: ChatThread[];
+  /** Their tiles on Home, and the folders those are in. */
+  tiles: HomeTile[];
+  folders?: TileFolder[];
   media: MediaItem[];
   settings: AppSettings;
   accountProvider: AuthProvider;
@@ -49,6 +55,9 @@ interface TabsViewProps {
   onOpenShopSheet: () => void;
   onSelectPack: (pack: GemPack) => void;
   onOpenChat: (chatId: string) => void;
+  /** The icons in a chat's row. */
+  rowActions: ChatRowActions;
+  onReorderChats: (order: string[], note: string) => void;
   onOpenQuickChat: (characterId: string) => void;
   onAddNewCharacter: () => void;
   onEditCharacter: (characterId: string) => void;
@@ -84,6 +93,8 @@ export function TabsView({
   characters,
   charactersById,
   chats,
+  tiles,
+  folders,
   media,
   settings,
   accountProvider,
@@ -91,6 +102,8 @@ export function TabsView({
   onOpenShopSheet,
   onSelectPack,
   onOpenChat,
+  rowActions,
+  onReorderChats,
   onOpenQuickChat,
   onAddNewCharacter,
   onEditCharacter,
@@ -122,6 +135,7 @@ export function TabsView({
   const [profilePane, setProfilePane] = useState<(typeof PANES)[number]['id']>('chars');
   const [isScrolled, setIsScrolled] = useState(false);
   const profileRef = useRef<HTMLElement>(null);
+  const chatsRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setIsScrolled(false);
@@ -131,9 +145,7 @@ export function TabsView({
   const q = chatQuery.trim().toLowerCase();
   /** Also those that were removed, as long as a chat has them. */
   const everyone = Object.values(charactersById);
-  // In the order of the menu, where the ones from today come first.
-  const { today, earlier } = splitByDay(chats, now);
-  const filteredChats = [...today, ...earlier].filter((c) => !q || chatMatches(c, everyone, q));
+  const filteredChats = q ? findChats(chats, everyone, tiles, folders, q) : chats;
   const canSearchPane = { chars: characters, personas, media }[profilePane].length > 1;
   const paneQ = canSearchPane ? profileQuery.trim().toLowerCase() : '';
   const filteredChars = paneQ ? characters.filter((c) => characterMatches(c, paneQ)) : characters;
@@ -149,6 +161,7 @@ export function TabsView({
     return (
       <section
         key="chat"
+        ref={chatsRef}
         className="tab-layer"
         aria-label="Chats"
         data-slot="tab-chat"
@@ -194,41 +207,19 @@ export function TabsView({
               )}
             </div>
           ) : (
-            <div>
-              {filteredChats.map((chat) => {
-                const { speaker, rest } = splitPreviewSpeaker(chat.preview);
-                return (
-                  <button
-                    key={chat.id}
-                    type="button"
-                    className="cl-row"
-                    data-own={chat.id}
-                    onClick={() => onOpenChat(chat.id)}
-                  >
-                    <div className={cn('cl-av', chat.avatars.length > 1 && 'two')}>
-                      <ChatFaces chat={chat} charactersById={charactersById} />
-                    </div>
-                    <div className="cl-tx">
-                      <div className={cn('cl-tt', chat.isNameTitle && 'nm')}>
-                        {plainName(chat.title)}
-                      </div>
-                      <div className="cl-pv">
-                        {speaker && <span className="who">{speaker}</span>}
-                        {speaker ? ' ' + rest : rest}
-                      </div>
-                    </div>
-                    <div className="cl-meta">
-                      <span className="cl-ts">{formatWhen(chat.updatedAt, now)}</span>
-                      {(chat.unread ?? 0) > 0 && (
-                        <span className="cl-badge" aria-label={`${chat.unread} unread`}>
-                          {chat.unread}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <ChatList
+              chats={filteredChats}
+              tiles={tiles}
+              folders={q ? undefined : folders}
+              charactersById={charactersById}
+              now={now}
+              scroll={chatsRef}
+              // A search shows only some of them, so there is no order to change.
+              canReorder={canReorder && !q}
+              actions={rowActions}
+              onOpen={onOpenChat}
+              onReorder={onReorderChats}
+            />
           )}
         </div>
       </section>

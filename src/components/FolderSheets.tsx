@@ -15,8 +15,6 @@ import { PAGE_NAME_LIMIT } from '../lib/pages';
  */
 export type FolderAsk = { what: 'move' | 'new'; tileId: string } | { what: 'edit' | 'remove'; folderId: string };
 
-/** With fewer there is nothing to collapse. */
-const LEAST = 2;
 /** From this many on the chats can be searched. */
 const MANY = 9;
 
@@ -232,8 +230,7 @@ function FolderForm({ folder, start, tiles, charactersById, onSave, onRemove }: 
   const q = query.trim().toLowerCase();
   const found = q ? listed.filter((t) => t.label.toLowerCase().includes(q)) : listed;
   const picked = listed.filter((t) => pickedIds.includes(t.id));
-  const least = folder ? 1 : LEAST;
-  const isEnough = picked.length >= least;
+  const isEnough = picked.length > 0;
 
   const toggle = (id: string) => setPickedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const save = () => {
@@ -295,8 +292,7 @@ function FolderForm({ folder, start, tiles, charactersById, onSave, onRemove }: 
           })}
         </div>
         <p className="cf-hint" role="status">
-          {!isEnough &&
-            (listed.length < least ? 'Everyone else on this page is in a folder already, or there is nobody else.' : folder ? 'Pick at least one.' : 'Pick at least two.')}
+          {!isEnough && 'Pick at least one.'}
         </p>
       </div>
 

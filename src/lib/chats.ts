@@ -1,6 +1,5 @@
 import type { Character, ChatMessage, ChatThread } from '../types';
 import { formatPreview, formatTileLabel, sceneTitle } from './format';
-import { isSameDay } from './time';
 
 /**
  * A chat with nothing left in progress, to save or copy: a reply still being
@@ -43,10 +42,4 @@ export function withBehavior({ intro, ...chat }: ChatThread & { intro?: string }
 /** A chat once had one greeting at most. */
 export function withGreetings({ greeting, ...chat }: ChatThread & { greeting?: string }): ChatThread {
   return greeting === undefined ? chat : { ...chat, greetings: greeting ? [greeting] : [] };
-}
-
-/** Today's chats and the ones before, each in the order they came in. */
-export function splitByDay(chats: ChatThread[], now: number): { today: ChatThread[]; earlier: ChatThread[] } {
-  const isToday = (chat: ChatThread) => isSameDay(chat.updatedAt, now);
-  return { today: chats.filter(isToday), earlier: chats.filter((chat) => !isToday(chat)) };
 }

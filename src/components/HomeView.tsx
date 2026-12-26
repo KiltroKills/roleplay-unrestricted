@@ -100,7 +100,7 @@ export function HomeView({
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
 
-  const videoIds = new Map(characters.map((c) => [c.id, c.videoId]));
+  const charactersById = new Map(characters.map((c) => [c.id, c]));
 
   const openFolder = openFolderId ? foldersOn(pageId, tiles, folders).find((f) => f.id === openFolderId) : undefined;
   const cards = openFolder ? pinnedFirst(openFolder.tiles).map(cardOf) : cardsOn(pageId, tiles, folders);
@@ -211,7 +211,7 @@ export function HomeView({
       if (document.activeElement !== document.body) return;
       const next = openFolder
         ? headRef.current?.querySelector<HTMLElement>('button')
-        : gridRef.current?.querySelector<HTMLElement>(`[data-tile="${CSS.escape(was.folderId ?? '')}"] .tile-open`);
+        : gridRef.current?.querySelector<HTMLElement>(`[data-tile="${CSS.escape(was.folderId ?? '')}"] .tile-open:not([tabindex="-1"])`);
       next?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
@@ -421,6 +421,7 @@ export function HomeView({
                 <FolderTile
                   key={card.id}
                   folder={card.folder}
+                  charactersById={charactersById}
                   {...placed}
                   isDrop={drag?.into === card.id}
                   onOpen={onOpenFolder}
@@ -432,7 +433,7 @@ export function HomeView({
                 <GridTile
                   key={card.id}
                   tile={card.tile}
-                  videoIds={card.tile.characterIds.map((id) => videoIds.get(id))}
+                  videoIds={card.tile.characterIds.map((id) => charactersById.get(id)?.videoId)}
                   {...placed}
                   isOverFolder={isHeld && drag.into !== null}
                   isHero={cell === lead}

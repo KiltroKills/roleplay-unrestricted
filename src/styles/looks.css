@@ -295,7 +295,7 @@
   height: 100%;
 }
 
-.app-shell[data-card="print"] .tile:not(.create) :is(.tile-open > img, .tile-open > video, .tile-col, .tile-folder),
+.app-shell[data-card="print"] .tile:not(.create) :is(.tile-open > img, .tile-open > video, .tile-col),
 .app-shell[data-card="print"] .pf-cell:not(.new) :is(img, video) {
   inset: var(--in) var(--in) auto;
   width: calc(100% - 2 * var(--in));
@@ -321,11 +321,6 @@
 .app-shell[data-card="print"] .pf-cell:not(.new) .nm {
   color: var(--card-ink);
   text-shadow: none;
-}
-
-/* The name is on the paper below. */
-.app-shell[data-card="print"] .tile-folder {
-  padding-bottom: calc(2 * var(--tf-gap));
 }
 
 .app-shell[data-card="print"] .tile-tag {
@@ -392,7 +387,7 @@
 }
 
 .app-shell[data-text-on="all"]
-  :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
+  :is(.tile-name, .ch-name, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
     .default-look *
   ),
 .app-shell:is([data-text-on="titles"], [data-text-on="all"])
@@ -409,7 +404,7 @@
 }
 
 .app-shell[data-text-fill][data-text-on="all"]
-  :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
+  :is(.tile-name, .ch-name, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm):not(
     .default-look *
   ),
 .app-shell[data-text-fill]:is([data-text-on="titles"], [data-text-on="all"])
@@ -440,7 +435,7 @@
 }
 
 .app-shell[data-text-fx="outline"][data-text-on="all"]
-  :is(.tile-name, .ch-name, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who):not(.default-look *),
+  :is(.tile-name, .ch-name, .dr-chat .tt, .cl-tt, .m .who):not(.default-look *),
 .app-shell[data-text-fx="outline"]:is([data-text-on="titles"], [data-text-on="all"])
   :is(.wordmark, .tab-head h2, .sheet-nav h2):not(.default-look *),
 .app-shell[data-text-fx="outline"] .lk-sample b,

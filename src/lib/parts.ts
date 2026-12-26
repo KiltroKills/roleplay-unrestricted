@@ -149,14 +149,7 @@ export const PARTS: Part[] = [
     isPressed: true,
   }),
   menu('menu-title', 'Section titles', '.sidebar .dr-label', [words('Words', '', { says: true })], { one: 'Section title' }),
-  menu('character-rows', 'Character rows', '.sidebar .dr-row:has(> .nm)', [box('Row'), picture('Face', ':is(img, canvas)', DIRECT), words('Name', '.nm', DIRECT), icon('New chat icon', '.new svg.i', { swaps: true, ...DIRECT })], {
-    one: 'Character row',
-    likes: [LIKES.menuRows],
-    isPressed: true,
-  }),
-  menu('character-edit', 'Edit button of a character row', '.dr-edit', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
-  menu('character-remove', 'Delete button of a character row', '.dr-remove', [icon('Icon', 'svg.i', { swaps: true }), box('Button')], { isPressed: true }),
-  menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Title', '.tt', DIRECT)], {
+  menu('chat-rows', 'Chat rows', '.sidebar .dr-chat', [box('Row'), picture('Faces', '.avs :is(img, canvas)', DIRECT), words('Title', '.tt', DIRECT), icon('Icons', '.row-act svg.i', DIRECT)], {
     one: 'Chat row',
     likes: [LIKES.menuRows],
     isPressed: true,
@@ -228,7 +221,7 @@ export const PARTS: Part[] = [
   chat('photo-menu', 'Photo or video menu', '.media-popover', [box('Box'), words('Words', '.media-pop-row span'), icon('Icons', '.media-pop-row svg.i')], { sizes: 'none' }),
 
   chats('heading', 'Page headings', '.tab-head h2', [words('Words', '', { says: true })], { one: 'Page heading' }),
-  chats('list-rows', 'Chats list', '.cl-row', [box('Row'), picture('Faces', '.cl-av :is(img, canvas)', DIRECT), words('Title', '.cl-tt', DIRECT), words('Last line', '.cl-pv', { id: 'last', ...DIRECT }), words('Time', '.cl-ts', { id: 'time', ...DIRECT }), box('Badge', '.cl-badge', { id: 'badge', ...DIRECT })], {
+  chats('list-rows', 'Chats list', '.cl-row', [box('Row'), picture('Faces', '.cl-av :is(img, canvas)', DIRECT), words('Title', '.cl-tt', DIRECT), words('Last line', '.cl-pv', { id: 'last', ...DIRECT }), words('Time', '.cl-ts', { id: 'time', ...DIRECT }), box('Badge', '.cl-badge', { id: 'badge', ...DIRECT }), icon('Icons', '.row-act svg.i', DIRECT)], {
     one: 'Chat',
     isPressed: true,
     sizes: 'block',

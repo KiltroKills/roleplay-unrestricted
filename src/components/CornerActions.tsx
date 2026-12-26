@@ -11,23 +11,26 @@ interface CornerActionsProps {
   isInFolder?: boolean;
   /** For a card that can be put into a folder. */
   onFolder?: () => void;
+  /** In a row of a list, where they stand beside each other at its end. */
+  isRow?: boolean;
   onEdit: () => void;
   onTogglePin: () => void;
   onRemove: () => void;
 }
 
-/** Edit, pin and remove, in the top corner of a card on Home or in Profile, and a folder for a chat on Home. A persona has a star in place of the pin. */
-export function CornerActions({ label, what, isPinned, isInFolder, onFolder, onEdit, onTogglePin, onRemove }: CornerActionsProps) {
+/** Edit, pin and remove, in the top corner of a card on Home or in Profile, and a folder for a chat. The rows of the chat lists have the same. A persona has a star in place of the pin. */
+export function CornerActions({ label, what, isPinned, isInFolder, onFolder, isRow, onEdit, onTogglePin, onRemove }: CornerActionsProps) {
   const pin =
     what === 'persona'
       ? { icon: 'star', on: 'Not the default any more', off: 'Default for all chats', label: `Default for all chats: ${label}` }
       : { icon: 'pin', on: 'Unpin', off: 'Pin to the front', label: isPinned ? `Unpin ${label}` : `Pin ${label}` };
+  const button = isRow ? 'row-act' : 'tile-act-btn';
   return (
-    <div className="tile-act">
+    <div className={isRow ? 'row-acts' : 'tile-act'}>
       {onFolder && (
         <button
           type="button"
-          className="tile-act-btn fd"
+          className={`${button} fd`}
           aria-haspopup="dialog"
           aria-label={isInFolder ? `Move ${label} out of its folder` : `Put ${label} in a folder`}
           title={isInFolder ? 'Move out of the folder' : 'Put in a folder'}
@@ -41,7 +44,7 @@ export function CornerActions({ label, what, isPinned, isInFolder, onFolder, onE
       )}
       <button
         type="button"
-        className="tile-act-btn ed"
+        className={`${button} ed`}
         aria-label={`Edit ${label}`}
         title={`Edit ${what}`}
         onClick={(e) => {
@@ -53,7 +56,7 @@ export function CornerActions({ label, what, isPinned, isInFolder, onFolder, onE
       </button>
       <button
         type="button"
-        className="tile-act-btn pn"
+        className={`${button} pn`}
         aria-label={pin.label}
         aria-pressed={isPinned}
         title={isPinned ? pin.on : pin.off}
@@ -66,7 +69,7 @@ export function CornerActions({ label, what, isPinned, isInFolder, onFolder, onE
       </button>
       <button
         type="button"
-        className="tile-act-btn rm"
+        className={`${button} rm`}
         aria-label={`Remove ${label}`}
         title={`Remove ${what}`}
         onClick={(e) => {

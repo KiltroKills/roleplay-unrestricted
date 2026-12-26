@@ -175,8 +175,8 @@ export interface GemPack {
 /** Menu parts a visitor can hide: its pages and the search box. */
 export type HideableMenuItem = TabId | 'search';
 
-/** Everything in the menu that can be dragged to another place. The last two are whole lists. */
-export type MenuPart = HideableMenuItem | 'logo' | 'create' | 'customize' | 'characters' | 'chats';
+/** Everything in the menu that can be dragged to another place. The last one is a whole list. */
+export type MenuPart = HideableMenuItem | 'logo' | 'create' | 'customize' | 'chats';
 
 /** The parts of the app that have a colour, and a dropdown under Customize. */
 export type LookPart =

@@ -14,7 +14,7 @@ type Style = Record<string, string>;
 
 /** The elements a part paints and nothing else does. */
 const WHERE = {
-  names: '.tile-name, .ch-name, .pf-cell .nm, .dr-row .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm',
+  names: '.tile-name, .ch-name, .pf-cell .nm, .dr-chat .tt, .cl-tt, .m .who, .char-card .nm, .pick-tile .nm, .qs-card .nm',
   theirs: '.m:not(.me) .bubble, .m:not(.me) .media',
   yours: '.m.me .bubble',
   composer: '.cbox',

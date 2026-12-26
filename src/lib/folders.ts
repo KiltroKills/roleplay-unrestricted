@@ -22,17 +22,26 @@ export function namesOf(tiles: HomeTile[]): string {
   return rest.length > 0 ? `${first}, ${second} +${rest.length}` : `${first} & ${second}`;
 }
 
-export const chatsIn = ({ tiles }: Pick<FilledFolder, 'tiles'>) => `${tiles.length} ${tiles.length === 1 ? 'chat' : 'chats'}`;
+export const chatsIn = ({ tiles }: { tiles: unknown[] }) => `${tiles.length} ${tiles.length === 1 ? 'chat' : 'chats'}`;
 
 const isIn = (tile: HomeTile, folder: TileFolder) => tile.folderId === folder.id && tile.pageId === folder.pageId;
 
-/** The folders of a page that somebody is in. */
-export const foldersOn = (pageId: string, tiles: HomeTile[], folders: TileFolder[] = []): FilledFolder[] =>
+/** The folders of all pages that somebody is in. */
+export const filledFolders = (tiles: HomeTile[], folders: TileFolder[] = []): FilledFolder[] =>
   folders.flatMap((folder) => {
-    if (folder.pageId !== pageId) return [];
     const within = tiles.filter((t) => isIn(t, folder));
     return within.length > 0 ? [{ ...folder, title: folder.name ?? namesOf(within), tiles: within }] : [];
   });
+
+/** Those of one page. */
+export const foldersOn = (pageId: string, tiles: HomeTile[], folders: TileFolder[] = []): FilledFolder[] =>
+  filledFolders(tiles, folders.filter((f) => f.pageId === pageId));
+
+/** Everyone in a folder, each of them once, however many of its chats they are in. */
+export function facesIn({ tiles }: Pick<FilledFolder, 'tiles'>): { id: string; photo: string }[] {
+  const faces = pinnedFirst(tiles).flatMap((t) => t.photos.map((photo, i) => ({ id: t.characterIds[i] ?? `${t.id}-${i}`, photo })));
+  return [...new Map(faces.map((face) => [face.id, face])).values()];
+}
 
 /** The cards of a page, pinned ones first. */
 export function cardsOn(pageId: string, tiles: HomeTile[], folders?: TileFolder[]): HomeCard[] {
