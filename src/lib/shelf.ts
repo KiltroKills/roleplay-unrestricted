@@ -34,7 +34,7 @@ export function useShelf({ items, scroll, canReorder, onReorder }: ShelfOptions)
   const { drag, shiftOf, handlers } = useTileDrag({
     scroll,
     grid: paneRef,
-    layout: rows && { ...rows, lead: 0, cells: items.length, loops: false },
+    layout: rows && { ...rows, lead: 0, cells: items.length },
     tiles: items,
     isOn: canReorder,
     indexAt: (cell) => cell,

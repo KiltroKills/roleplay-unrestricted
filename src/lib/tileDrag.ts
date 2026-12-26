@@ -23,7 +23,6 @@ export interface TileGrid {
   /** Cells before the first tile. */
   lead: number;
   cells: number;
-  loops: boolean;
 }
 
 /** The tile in hand. Offsets are from the grid's own corner. */
@@ -124,15 +123,10 @@ export function useTileDrag(options: TileDragOptions) {
         { translate: '0px 0px', ...extra.end },
       ]);
     };
-    // In a grid that repeats, the tile that was in hand lands where it was let go.
     let landing: HTMLElement | undefined;
-    let nearest = Infinity;
     for (const el of all) {
       if (held && el.dataset.tile === held.id) {
-        const a = middle(held.box);
-        const b = middle(el.getBoundingClientRect());
-        const away = Math.hypot(a.x - b.x, a.y - b.y);
-        if (away < nearest) [landing, nearest] = [el, away];
+        landing = el;
         continue;
       }
       const spot = before.spots.get(el);
@@ -147,7 +141,7 @@ export function useTileDrag(options: TileDragOptions) {
     const { grid, layout } = now.current;
     if (!held?.drag || !grid.current || !layout) return;
     const { drag: last, tile, at } = held;
-    const { cols, pitch, lead, cells, loops } = layout;
+    const { cols, pitch, lead, cells } = layout;
     const box = grid.current.getBoundingClientRect();
     const left = at.x - box.left - last.hold.x;
     const top = at.y - box.top - last.hold.y;
@@ -161,7 +155,7 @@ export function useTileDrag(options: TileDragOptions) {
     const col = stay(held.over.col, clamp((left - last.x0) / last.pitchX, 0, cols - 1));
     const row = stay(held.over.row, Math.max(0, top / pitch));
     held.over = { col, row };
-    const cell = loops ? row * cols + col : Math.min(cells - 1, row * cols + col);
+    const cell = Math.min(cells - 1, row * cols + col);
     // Over the row of tabs it is not on its way to a place in the grid.
     const to =
       under?.closest('.home-pages') ? last.from : keepWithKind(last.from, cell < lead ? 0 : now.current.indexAt(cell));
@@ -187,7 +181,7 @@ export function useTileDrag(options: TileDragOptions) {
     const { y } = held.at;
     const pull = y > bottom ? y - bottom : y >= top - 4 && y < top + SCROLL_EDGE ? y - top - SCROLL_EDGE : 0;
     // The tile in hand makes room to scroll below the last row, where there is nothing to drop it on.
-    const left = now.current.layout?.loops ? Infinity : Math.max(0, grid.getBoundingClientRect().bottom + padding - box.bottom);
+    const left = Math.max(0, grid.getBoundingClientRect().bottom + padding - box.bottom);
     if (pull) scroll.scrollTop += Math.min(left, clamp(pull / SCROLL_EDGE, -1, 1) * SCROLL_SPEED);
   };
 

@@ -16,12 +16,9 @@ interface GridTileProps {
   /** In hand, and whether it is over a page's tab. */
   isHeld: boolean;
   isOverTab: boolean;
-  /** Another copy of the tile in hand, in a grid that repeats: the gap it would fill. */
-  isGap: boolean;
   style: CSSProperties;
   isHero: boolean;
   eager: boolean;
-  repeat: boolean;
   onOpenChat: (chatId: string) => void;
   onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
@@ -34,23 +31,19 @@ export function GridTile({
   cell,
   isHeld,
   isOverTab,
-  isGap,
   style,
   isHero,
   eager,
-  repeat,
   onOpenChat,
   onEditChat,
   onTogglePin,
   onRemoveChat,
 }: GridTileProps) {
-  // Repeats stay out of the tab order, so Tab still gets past the grid.
-  const tabIndex = repeat ? -1 : undefined;
   // An open chat and the other tabs lie on top of Home.
   const isCovered = useContext(LookContext).front !== 'home';
   return (
     <div
-      className={cn('tile', tile.pinned && 'pinned', isHeld && 'held', isOverTab && 'over-tab', isGap && 'gap')}
+      className={cn('tile', tile.pinned && 'pinned', isHeld && 'held', isOverTab && 'over-tab')}
       style={style}
       data-tile={tile.id}
       data-own={tile.id}
@@ -60,7 +53,6 @@ export function GridTile({
       <button
         type="button"
         className="tile-open"
-        tabIndex={tabIndex}
         aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"
         onClick={() => onOpenChat(tile.chatId)}
       >
@@ -106,7 +98,6 @@ export function GridTile({
         label={tile.label}
         what="chat"
         isPinned={!!tile.pinned}
-        tabIndex={tabIndex}
         onEdit={() => onEditChat(tile.chatId)}
         onTogglePin={() => onTogglePin(tile.id)}
         onRemove={() => onRemoveChat(tile.chatId)}

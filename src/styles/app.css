@@ -940,10 +940,6 @@ svg.gem {
   opacity: 1;
 }
 
-.tile.gap {
-  opacity: 0;
-}
-
 .tile::after {
   content: "";
   position: absolute;

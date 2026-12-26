@@ -8,90 +8,17 @@ import { GemPill } from './GemPill';
 import { GridTile } from './GridTile';
 import { PageTabs } from './PageTabs';
 import { cn } from '../lib/cn';
-import { nextId } from '../lib/id';
 import { tileMatches } from '../lib/search';
 import { useTileDrag } from '../lib/tileDrag';
 
 /** Screens of tiles kept mounted above and below the viewport. */
 const OVERSCAN_SCREENS = 2;
-/** Screens of scroll room kept ahead, so a fling never reaches an end. */
-const RUNWAY_SCREENS = 10;
 
 interface GridLayout {
   cols: number;
   /** Tile height plus row gap, in CSS px. */
   pitch: number;
   view: number;
-  cells: number;
-  loops: boolean;
-}
-
-/** From `cell` on, the run of tiles is moved along by `shift` places. */
-interface Splice {
-  cell: number;
-  shift: number;
-}
-
-/** Which tile a grid cell shows; the run wraps from the last tile to the first. */
-function tileIndexAt(cell: number, lead: number, count: number, splice: Splice | null): number {
-  const index = cell - lead + (splice && cell >= splice.cell ? splice.shift : 0);
-  return ((index % count) + count) % count;
-}
-
-/**
- * After a tile is added, removed or pinned, finds the splice that leaves the
- * tiles on screen where they are. It holds on to the first one in view that is
- * still followed by the same neighbour, so never to the tile that moved.
- */
-function keepPlace(
-  before: string[],
-  after: string[],
-  firstCell: number,
-  cellsInView: number,
-  lead: number,
-  splice: Splice | null,
-): Splice | null {
-  const position = new Map(after.map((id, i) => [id, i]));
-  for (let cell = firstCell; cell < firstCell + cellsInView; cell++) {
-    const i = tileIndexAt(cell, lead, before.length, splice);
-    const at = position.get(before[i]);
-    const next = position.get(before[(i + 1) % before.length]);
-    if (at !== undefined && next === (at + 1) % after.length) {
-      return { cell: firstCell, shift: at - (cell - lead) };
-    }
-  }
-  return null;
-}
-
-interface Placed {
-  cell: number;
-  id: string;
-  key: string;
-}
-
-/**
- * React keys for the tiles in these cells. A cell that shows the same tile keeps
- * its key, and a tile that moved takes its key along, so its picture never reloads.
- */
-function keepKeys(before: Placed[], cells: { cell: number; id: string }[]): Placed[] {
-  const free = new Map(before.map((p) => [p.cell, p]));
-  const same = cells.map(({ cell, id }) => {
-    const was = free.get(cell);
-    if (was?.id !== id) return undefined;
-    free.delete(cell);
-    return was;
-  });
-  const left = [...free.values()];
-  return cells.map((now, i) => {
-    if (same[i]) return same[i];
-    let nearest = -1;
-    left.forEach((p, at) => {
-      if (p.id !== now.id) return;
-      if (nearest < 0 || Math.abs(p.cell - now.cell) < Math.abs(left[nearest].cell - now.cell)) nearest = at;
-    });
-    const key = nearest < 0 ? nextId() : left.splice(nearest, 1)[0].key;
-    return { ...now, key };
-  });
 }
 
 interface HomeViewProps {
@@ -166,8 +93,7 @@ export function HomeView({
     : ordered;
 
   // The grid holds only the rows around the viewport and pads out the rest, so
-  // the list can run on without the page growing. Cell 0 is the Create tile;
-  // the tiles then follow in one unbroken run that wraps from last to first.
+  // a long page stays quick. Cell 0 is the Create tile, and the tiles follow.
   const lead = q ? 0 : 1;
   const cells = visible.length + lead;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -177,7 +103,6 @@ export function HomeView({
   const pendingScrollTop = useRef<number | null>(null);
   const [layout, setLayout] = useState<GridLayout | null>(null);
   const [topRow, setTopRow] = useState(0);
-  const [splice, setSplice] = useState<Splice | null>(null);
   const [listed, setListed] = useState({ pageId, q, ids: visible.map((t) => t.id) });
   const [offerTop, setOfferTop] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -187,30 +112,14 @@ export function HomeView({
     // Another page starts afresh, from the top.
     setListed({ pageId, q: '', ids: ordered.map((t) => t.id) });
     setQuery('');
-    setSplice(null);
     setTopRow(0);
     setOfferTop(false);
-  }
-  // The list changed while scrolled into the grid: keep the view in place.
-  else if (
+  } else if (
     listed.q !== q ||
     listed.ids.length !== visible.length ||
     visible.some((t, i) => t.id !== listed.ids[i])
   ) {
-    const ids = visible.map((t) => t.id);
-    setListed({ pageId, q, ids });
-    setSplice(
-      layout?.loops && topRow > 0 && ids.length > 0 && !q && !listed.q
-        ? keepPlace(
-            listed.ids,
-            ids,
-            topRow * layout.cols,
-            (Math.ceil(layout.view / layout.pitch) + 1) * layout.cols,
-            lead,
-            splice,
-          )
-        : null,
-    );
+    setListed({ pageId, q, ids: visible.map((t) => t.id) });
   }
 
   const measure = useCallback(() => {
@@ -227,24 +136,7 @@ export function HomeView({
     const pitch = tileHeight + (parseFloat(gridStyle.rowGap) || 0);
     const view = scroll.clientHeight;
     const prev = layoutRef.current;
-    const endPad = parseFloat(getComputedStyle(scroll).paddingBottom) || 0;
-    const overflows =
-      grid.offsetTop + Math.ceil(cells / cols) * pitch + endPad > view;
-    // A classic scrollbar narrows the tiles, which can make a borderline list
-    // fit again: once looping, stay so until the list or the viewport changes.
-    const loops =
-      overflows || (!!prev?.loops && prev.cells === cells && prev.view === view);
-
-    if (
-      prev &&
-      prev.cols === cols &&
-      prev.pitch === pitch &&
-      prev.view === view &&
-      prev.cells === cells &&
-      prev.loops === loops
-    ) {
-      return;
-    }
+    if (prev && prev.cols === cols && prev.pitch === pitch && prev.view === view) return;
 
     // Keep the same tiles in view when a resize or rotation reflows the grid.
     const scrolled = lastScrollTop.current - grid.offsetTop;
@@ -255,10 +147,10 @@ export function HomeView({
       setTopRow(row);
     }
 
-    const next = { cols, pitch, view, cells, loops };
+    const next = { cols, pitch, view };
     layoutRef.current = next;
     setLayout(next);
-  }, [cells]);
+  }, []);
 
   useLayoutEffect(() => {
     measure();
@@ -267,7 +159,8 @@ export function HomeView({
     const observer = new ResizeObserver(measure);
     observer.observe(scroll);
     return () => observer.disconnect();
-  }, [measure, layoutKey]);
+    // The grid is not there while a search finds nobody, so it is measured anew with who is in it.
+  }, [measure, layoutKey, cells]);
 
   useLayoutEffect(() => {
     if (pendingScrollTop.current === null || !scrollRef.current) return;
@@ -281,7 +174,7 @@ export function HomeView({
     lastScrollTop.current = 0;
   }, [pageId]);
 
-  // Glide back over a short way, jump from far down an endless grid.
+  // Glide back over a short way, jump from far down a long page.
   const scrollToTop = () => {
     const scroll = scrollRef.current;
     if (!scroll) return;
@@ -308,7 +201,7 @@ export function HomeView({
     pinnedTile.current = null;
     const find = (selector: string) => gridRef.current?.querySelector<HTMLElement>(selector);
     const pin =
-      find(`[data-tile="${CSS.escape(id)}"] .pn:not([tabindex="-1"])`) ?? (cell && find(`[data-cell="${cell}"] .pn`));
+      find(`[data-tile="${CSS.escape(id)}"] .pn`) ?? (cell && find(`[data-cell="${cell}"] .pn`));
     if (pin) pin.focus({ preventScroll: true });
   }, [listed]);
 
@@ -330,52 +223,33 @@ export function HomeView({
   const cols = layout?.cols ?? 1;
   const pitch = layout?.pitch ?? 0;
   const viewRows = layout ? Math.ceil(layout.view / layout.pitch) : cells;
-  const loops = !q && visible.length > 0 && !!layout?.loops;
-  const runway = viewRows * RUNWAY_SCREENS;
-  const totalRows = loops
-    ? (Math.floor(topRow / runway) + 2) * runway
-    : Math.ceil(cells / cols);
+  const totalRows = Math.ceil(cells / cols);
   const overscan = viewRows * OVERSCAN_SCREENS;
   const endRow = Math.min(totalRows, topRow + viewRows + overscan + 1);
   const startRow = Math.max(0, Math.min(topRow, totalRows - viewRows) - overscan);
 
-  const indexAt = (cell: number) => tileIndexAt(cell, lead, visible.length, splice);
+  const indexAt = (cell: number) => cell - lead;
   const { drag, shiftOf, handlers } = useTileDrag({
     scroll: scrollRef,
     grid: gridRef,
-    layout: layout && { cols, pitch, lead, cells, loops },
+    layout: layout && { cols, pitch, lead, cells },
     tiles: visible,
     // Search shows only some of the tiles, so there is no order to change.
     isOn: !q,
     page: pageId,
     indexAt,
-    onReorder: (order, movedId) => {
-      // Known here already, so the view stays where it is.
-      setListed({ pageId, q, ids: order });
-      onReorder(order, movedId);
-    },
+    onReorder,
     onDropOnTab: onMoveTile,
   });
 
   const mounted: { tile: HomeTile; cell: number }[] = [];
-  const endCell = loops ? endRow * cols : Math.min(cells, endRow * cols);
+  const endCell = Math.min(cells, endRow * cols);
   for (let cell = Math.max(lead, startRow * cols); cell < endCell; cell++) {
     mounted.push({ tile: visible[indexAt(cell)], cell });
   }
   // The tile in hand stays on the page however far the grid scrolls under it.
   const isAway = !!drag && !mounted.some((m) => m.cell === drag.cell);
   if (isAway) mounted.push({ tile: visible[drag.from], cell: drag.cell });
-  // Back above the splice, nobody can see it go.
-  if (splice && !drag && endCell <= splice.cell) setSplice(null);
-
-  const placed = useRef<Placed[]>([]);
-  const keyed = keepKeys(
-    placed.current,
-    mounted.map(({ tile, cell }) => ({ cell, id: tile.id })),
-  );
-  useLayoutEffect(() => {
-    placed.current = keyed;
-  });
 
   return (
     <section
@@ -447,15 +321,14 @@ export function HomeView({
               </div>
             )}
 
-            {mounted.map(({ tile, cell }, i) => (
+            {mounted.map(({ tile, cell }) => (
               <GridTile
-                key={keyed[i].key}
+                key={tile.id}
                 tile={tile}
                 videoIds={tile.characterIds.map((id) => videoIds.get(id))}
                 cell={cell}
                 isHeld={drag?.cell === cell}
                 isOverTab={drag?.cell === cell && drag.tab !== null}
-                isGap={!!drag && drag.id === tile.id && drag.cell !== cell}
                 style={
                   (drag?.cell === cell
                     ? {
@@ -473,7 +346,6 @@ export function HomeView({
                 }
                 isHero={cell === lead}
                 eager={cell < lead + 6 || topRow > 0}
-                repeat={cell - lead >= visible.length}
                 onOpenChat={onOpenTileChat}
                 onEditChat={onEditChat}
                 onTogglePin={handleTogglePin}

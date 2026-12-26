@@ -7,14 +7,13 @@ interface CornerActionsProps {
   what: 'chat' | 'character' | 'persona';
   /** In front of the others, or for a persona the one for all chats. */
   isPinned: boolean;
-  tabIndex?: number;
   onEdit: () => void;
   onTogglePin: () => void;
   onRemove: () => void;
 }
 
 /** Edit, pin and remove, in the top corner of a card on Home or in Profile. A persona has a star in place of the pin. */
-export function CornerActions({ label, what, isPinned, tabIndex, onEdit, onTogglePin, onRemove }: CornerActionsProps) {
+export function CornerActions({ label, what, isPinned, onEdit, onTogglePin, onRemove }: CornerActionsProps) {
   const pin =
     what === 'persona'
       ? { icon: 'star', on: 'Not the default any more', off: 'Default for all chats', label: `Default for all chats: ${label}` }
@@ -24,7 +23,6 @@ export function CornerActions({ label, what, isPinned, tabIndex, onEdit, onToggl
       <button
         type="button"
         className="tile-act-btn ed"
-        tabIndex={tabIndex}
         aria-label={`Edit ${label}`}
         title={`Edit ${what}`}
         onClick={(e) => {
@@ -37,7 +35,6 @@ export function CornerActions({ label, what, isPinned, tabIndex, onEdit, onToggl
       <button
         type="button"
         className="tile-act-btn pn"
-        tabIndex={tabIndex}
         aria-label={pin.label}
         aria-pressed={isPinned}
         title={isPinned ? pin.on : pin.off}
@@ -51,7 +48,6 @@ export function CornerActions({ label, what, isPinned, tabIndex, onEdit, onToggl
       <button
         type="button"
         className="tile-act-btn rm"
-        tabIndex={tabIndex}
         aria-label={`Remove ${label}`}
         title={`Remove ${what}`}
         onClick={(e) => {
