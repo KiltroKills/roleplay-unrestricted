@@ -522,7 +522,14 @@ export function ChatView({
                     </span>
                   )}
                 </div>
-                {name && <h2 className="ch-name">{name}</h2>}
+                {name && (
+                  <div className="ch-title">
+                    <h2 className="ch-name">{name}</h2>
+                    <button type="button" className="ch-rename" aria-label="Edit chat" title="Edit chat" onClick={() => onEditChat(chat.id)}>
+                      <Icon name="pencil" part="edit-name" />
+                    </button>
+                  </div>
+                )}
                 {/* Made from the scene, it would only say the first line of the intro twice. */}
                 {chat.tagline && (chat.isTaglineSet || !intro.startsWith(chat.tagline)) && (
                   <p className="ch-tag">{chat.tagline}</p>

@@ -2538,6 +2538,49 @@ svg.gem {
   color: var(--text);
 }
 
+/* The pencil hangs out beside the last word, so the name stays in the middle. */
+.ch-title {
+  max-width: min(440px, 100% - 68px);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.ch-title .ch-name {
+  display: inline;
+}
+
+.ch-rename {
+  position: relative;
+  top: -2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -6px -32px -6px 4px;
+  vertical-align: middle;
+  color: var(--muted);
+  transition: color 120ms var(--ease-standard);
+}
+
+.ch-rename:hover {
+  color: var(--text);
+}
+
+.ch-rename svg.i {
+  width: 16px;
+  height: 16px;
+}
+
+@media (pointer: coarse) {
+  .ch-rename::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
 .ch-tag {
   max-width: min(440px, 100%);
   margin-top: 4px;
@@ -2554,7 +2597,7 @@ svg.gem {
   text-shadow: 0 0 10px var(--halo, var(--bg)), 0 1px 3px var(--halo, var(--bg));
 }
 
-.area:is([data-wallpaper], [data-chat-page="cover"]) :is(.m-more, .m-redo, .m-pin) svg.i {
+.area:is([data-wallpaper], [data-chat-page="cover"]) :is(.m-more, .m-redo, .m-pin, .ch-rename) svg.i {
   filter: drop-shadow(0 0 3px var(--halo, var(--bg)));
 }
 
@@ -3836,7 +3879,13 @@ svg.gem {
   height: 68px;
 }
 
-/* New chat: the pictures give way on a low window, as they do in Edit chat. */
+/* New chat: the name is over Advanced, and as high. */
+[data-slot="create-chat-sheet"] .form-body > .field-input {
+  height: 48px;
+  padding-block: 13px;
+}
+
+/* The pictures give way on a low window, as they do in Edit chat. */
 [data-slot="create-chat-sheet"] .form-body {
   --pic: clamp(84px, 10.5dvh, 108px);
 }

@@ -8,6 +8,7 @@ import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
 import { chatTagline } from '../lib/cast';
 import { cn } from '../lib/cn';
+import { formatTileLabel, plainName } from '../lib/format';
 import { CHAT_GREETINGS_HINT, newGreeting, textsOf } from '../lib/greetings';
 import type { PlaceDraft } from '../lib/places';
 
@@ -29,7 +30,7 @@ interface CreateChatSheetProps {
   onNext: (chat: { name: string; tagline: string; scene: string; greetings: string[] }) => void;
 }
 
-/** New chat: who it is with. The scene and all else about it is under Advanced. */
+/** New chat: who it is with, and what it is called. The scene and all else about it is under Advanced. */
 export function CreateChatSheet({
   open,
   behind,
@@ -127,20 +128,21 @@ export function CreateChatSheet({
             )}
           </div>
 
-          <Advanced isOpen={isWhole} onToggle={() => setIsAdvanced((is) => !is)}>
-            <label className="label" htmlFor="create-name-input">
-              Scene name
-            </label>
-            <input
-              id="create-name-input"
-              type="text"
-              className="field-input"
-              placeholder="New scene"
-              autoComplete="off"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
+          <label className="label" htmlFor="create-name-input">
+            Chat name
+          </label>
+          <input
+            id="create-name-input"
+            type="text"
+            className="field-input"
+            // What it will be called when nothing is typed.
+            placeholder={selectedCharacters.length > 0 ? plainName(formatTileLabel(selectedCharacters.map((c) => c.name))) : 'New chat'}
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
 
+          <Advanced isOpen={isWhole} onToggle={() => setIsAdvanced((is) => !is)}>
             <label className="label" htmlFor="create-tagline-input">
               Tagline
             </label>
