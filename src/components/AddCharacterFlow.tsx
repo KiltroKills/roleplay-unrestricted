@@ -219,9 +219,7 @@ export function AddCharacterFlow({
                 <Icon name="plus" />
               </span>
               <span className="src-tx">
-                <b>Make new</b>
-                <span>A photo or video, a name and a story</span>
-              </span>
+                <b>Make new</b>              </span>
               <Icon name="chev" />
             </button>
 
@@ -235,14 +233,11 @@ export function AddCharacterFlow({
                 <Icon name="users" />
               </span>
               <span className="src-tx">
-                <b>Choose existing</b>
-                <span>
-                  {existing.length > 0
-                    ? 'Pick from the characters you have made'
-                    : room < MAX_CHAT_CHARACTERS
-                      ? 'All your characters are in this chat'
-                      : 'You have not made any yet'}
-                </span>
+                <b>Choose from your existing</b>
+                {/* Why it cannot be pressed. */}
+                {existing.length === 0 && (
+                  <span>{room < MAX_CHAT_CHARACTERS ? 'All your characters are in this chat' : 'You have not made any yet'}</span>
+                )}
               </span>
               <Icon name="chev" />
             </button>
@@ -288,7 +283,7 @@ export function AddCharacterFlow({
           <button type="button" className="nav-btn" onClick={() => onModeChange('choose')}>
             Back
           </button>
-          <h2 id="add-existing-title">Choose existing</h2>
+          <h2 id="add-existing-title">Choose from your existing</h2>
           <span />
         </div>
 
