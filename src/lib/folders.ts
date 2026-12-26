@@ -37,12 +37,6 @@ export const filledFolders = (tiles: HomeTile[], folders: TileFolder[] = []): Fi
 export const foldersOn = (pageId: string, tiles: HomeTile[], folders: TileFolder[] = []): FilledFolder[] =>
   filledFolders(tiles, folders.filter((f) => f.pageId === pageId));
 
-/** Everyone in a folder, each of them once, however many of its chats they are in. */
-export function facesIn({ tiles }: Pick<FilledFolder, 'tiles'>): { id: string; photo: string }[] {
-  const faces = pinnedFirst(tiles).flatMap((t) => t.photos.map((photo, i) => ({ id: t.characterIds[i] ?? `${t.id}-${i}`, photo })));
-  return [...new Map(faces.map((face) => [face.id, face])).values()];
-}
-
 /** The cards of a page, pinned ones first. */
 export function cardsOn(pageId: string, tiles: HomeTile[], folders?: TileFolder[]): HomeCard[] {
   const filled = foldersOn(pageId, tiles, folders);

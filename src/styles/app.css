@@ -938,12 +938,12 @@ svg.gem {
   cursor: grabbing;
 }
 
-.home-scroll.dragging .home-grid > :is(.tile, .deck),
+.home-scroll.dragging .home-grid > .tile,
 .pf-pane.dragging .pf-cell[data-tile] {
   transition: translate 200ms var(--ease-standard);
 }
 
-.home-scroll.dragging .home-grid > :is(.tile, .deck).held,
+.home-scroll.dragging .home-grid > .tile.held,
 .pf-pane.dragging .pf-cell[data-tile].held {
   z-index: 7;
   scale: 1.04;
@@ -953,13 +953,13 @@ svg.gem {
 }
 
 /* Small, and hung below the pointer, so the tab it would drop on can be read. */
-.home-scroll.dragging .home-grid > :is(.tile, .deck).over-tab {
+.home-scroll.dragging .home-grid > .tile.over-tab {
   scale: 0.3;
   transform: translateY(calc(var(--hold-y) + 80px));
 }
 
 /* Small enough for the folder it would go into to be seen. */
-.home-scroll.dragging .home-grid > :is(.tile, .deck).over-folder {
+.home-scroll.dragging .home-grid > .tile.over-folder {
   scale: 0.55;
 }
 
@@ -1018,16 +1018,7 @@ svg.gem {
   display: block;
 }
 
-/* The line under a folder's name. */
-.folder .tile-tag svg.i {
-  display: inline-block;
-  width: 1.15em;
-  height: 1.15em;
-  margin-right: 0.35em;
-  vertical-align: -0.2em;
-}
-
-:is(.tile.folder.drop, .deck.folder.drop > .front) {
+.tile.folder.drop {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1058,14 +1049,16 @@ svg.gem {
 }
 
 .tile.create {
-  border-radius: var(--r-tile) var(--r-tile) 0 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
   background: var(--accent);
   color: var(--on-accent);
 }
 
 /* Like the outlined buttons of the menu. */
 .tile.roll {
-  border-radius: 0 0 var(--r-tile) var(--r-tile);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
   background: var(--bg);
 }
 
@@ -1160,127 +1153,82 @@ svg.gem {
   width: 60%;
 }
 
-.tile-col {
+/* Several characters on one card, or the chats of a folder: one photo, and on top a mark for each of them. */
+.tile-skim,
+.skim-one {
   position: absolute;
   inset: 0;
-  display: grid;
-  gap: 2px;
-  background: var(--bg);
-}
-
-.tile-col.n2 {
-  grid-template-rows: 1fr 1fr;
-}
-
-.tile-col.n3,
-.tile-col.n4 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.tile-col.n3 > :first-child {
-  grid-column: 1 / -1;
-}
-
-/* Rows of two, then rows of three: 2+3, 2+2+2, 2+2+3 and 2+3+3. */
-.tile-col:is(.n5, .n6, .n7, .n8) {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-}
-
-.tile-col:is(.n5, .n6, .n7, .n8) > * {
-  grid-column: span 3;
-}
-
-.tile-col:is(.n5, .n8) > :nth-child(n + 3),
-.tile-col.n7 > :nth-child(n + 5) {
-  grid-column: span 2;
-}
-
-/* Rows of three, then rows of four: 3+3+3 for nine, up to 4+4+4+4 for sixteen. */
-.tile-col:is(.n9, .n10, .n11, .n12, .n13, .n14, .n15, .n16) {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-}
-
-.tile-col:is(.n9, .n10, .n11, .n12, .n13, .n14, .n15, .n16) > * {
-  grid-column: span 4;
-}
-
-.tile-col:is(.n11, .n15) > :nth-child(n + 4),
-.tile-col:is(.n10, .n14) > :nth-child(n + 7),
-.tile-col.n13 > :nth-child(n + 10),
-.tile-col.n16 > * {
-  grid-column: span 3;
-}
-
-.tile-col > * {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-  object-position: 50% 22%;
   display: block;
+  overflow: hidden;
 }
 
-/* A folder with several characters in it: a card for each, stacked, in the room of one tile. How far a
-   card is behind is in --back, from 0 for the one on top to 1. */
-.deck {
-  --deck-x: 5%;
-  --deck-y: -4%;
-  --deck-turn: 5.5deg;
-  position: relative;
-  aspect-ratio: 119.3 / 160;
-  min-width: 0;
-  isolation: isolate;
-}
-
-.home-scroll.dragging .home-grid > .deck.held {
-  box-shadow: none;
-}
-
-.deck > .tile {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 88%;
-  height: 95%;
-  transform-origin: 50% 100%;
-  translate: calc(var(--back) * var(--deck-x)) calc(var(--back) * var(--deck-y));
-  rotate: calc(var(--back) * var(--deck-turn));
-  scale: calc(1 - var(--back) * 0.035);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
-}
-
-/* It changes places at once, and only settles in after that. */
-.app-shell .home-grid .deck > .tile:not(.create, .roll) {
-  transition: translate 120ms var(--ease-emphasized-decelerate), rotate 120ms var(--ease-emphasized-decelerate),
-    scale 120ms var(--ease-emphasized-decelerate), transform 160ms ease-out;
-}
-
-.deck > .tile:not(.front) {
-  filter: brightness(0.76);
-}
-
-.deck > .tile:not(.front) .tile-foot > * {
+.skim-one:not(.at) {
   visibility: hidden;
 }
 
-.deck > .front:has(.tile-open:active) {
-  scale: 0.975;
+.skim-one > :is(img, video) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
 }
 
-.deck .tile-open:active {
-  opacity: 1;
+/* Over the shade that the icons in the corner have. */
+.skim-marks {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  gap: 3px;
+  padding: 6px 6px 14px;
+  background: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0));
 }
 
-@media (hover: hover) {
-  .deck:hover {
-    --deck-x: 8%;
-    --deck-y: -4.5%;
-    --deck-turn: 7.5deg;
-    z-index: 2;
-  }
+.skim-marks i {
+  flex: 1;
+  height: 2px;
+  background: rgb(255 255 255 / 0.42);
+}
+
+.skim-marks i.at {
+  background: #ffffff;
+}
+
+/* The one the mouse is at, in place of the tagline. */
+.tile-tag.who b {
+  margin-right: 0.15em;
+  font-weight: 600;
+}
+
+/* A folder has the edges of two more photos under its own. */
+.skim-under {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--in, 0px) + 4px);
+  left: var(--in, 0px);
+  right: var(--in, 0px);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.skim-under i {
+  width: 78%;
+  height: 3px;
+  background: color-mix(in srgb, var(--text) 26%, var(--surface));
+}
+
+.skim-under i + i {
+  width: 90%;
+  background: color-mix(in srgb, var(--text) 48%, var(--surface));
+}
+
+.folder .skim-marks {
+  padding-top: 16px;
 }
 
 .tile-act {
@@ -1382,11 +1330,6 @@ svg.gem {
 
 .tile-act-btn:hover {
   opacity: 0.78;
-}
-
-/* Each card of a deck brings its own, so under a mouse they would blink at every swap. */
-.deck .tile-act-btn:hover {
-  opacity: 1;
 }
 
 .tile-act-btn svg.i {
@@ -7961,9 +7904,8 @@ svg.gem {
   [data-dragging] .gr-item:not([data-held]),
   .cz-items.dragging .cz-item:not(.held),
   .home-pages.dragging .pg,
-  .app-shell .home-grid .deck > .tile:not(.create, .roll),
-  .home-scroll.dragging .home-grid > :is(.tile, .deck),
-  .home-scroll.dragging .home-grid > :is(.tile, .deck).held,
+  .home-scroll.dragging .home-grid > .tile,
+  .home-scroll.dragging .home-grid > .tile.held,
   .pf-pane.dragging .pf-cell[data-tile],
   .pf-pane.dragging .pf-cell[data-tile].held {
     transition: none;

@@ -1,16 +1,18 @@
 import { useContext, type CSSProperties } from 'react';
-import type { HomeTile } from '../types';
+import type { Character, HomeTile } from '../types';
 import { CornerActions } from './CornerActions';
 import { LookContext } from './Covers';
 import { Icon } from './Icons';
 import { Portrait } from './Portrait';
+import { SkimCard, type SkimPart } from './SkimCard';
 import { MAX_CHAT_CHARACTERS } from '../data/seed';
+import { chatTagline } from '../lib/cast';
 import { cn } from '../lib/cn';
 
 interface GridTileProps {
   tile: HomeTile;
-  /** The video each of its characters has, in the order of their photos. */
-  videoIds: (string | undefined)[];
+  /** Its characters, in the order of their photos. */
+  cast: (Character | undefined)[];
   /** Its place in the grid, counted from the card of Create and Roll. */
   cell: number;
   /** In hand, and whether it is over a page's tab. */
@@ -29,7 +31,7 @@ interface GridTileProps {
 
 export function GridTile({
   tile,
-  videoIds,
+  cast,
   cell,
   isHeld,
   isOverTab,
@@ -45,6 +47,39 @@ export function GridTile({
 }: GridTileProps) {
   // An open chat and the other tabs lie on top of Home.
   const isCovered = useContext(LookContext).front !== 'home';
+  const actions = (
+    <CornerActions
+      label={tile.label}
+      what="chat"
+      isPinned={!!tile.pinned}
+      isInFolder={!!tile.folderId}
+      onFolder={onFolder && (() => onFolder(tile.id))}
+      onEdit={() => onEditChat(tile.chatId)}
+      onTogglePin={() => onTogglePin(tile.id)}
+      onRemove={() => onRemoveChat(tile.chatId)}
+    />
+  );
+  if (tile.isGroup) {
+    const parts = tile.photos.slice(0, MAX_CHAT_CHARACTERS).map((photo, i): SkimPart => {
+      const one = cast[i];
+      return { id: tile.characterIds[i] ?? `${i}`, name: one?.name ?? 'Someone', line: one && chatTagline([one], ''), photo, videoId: one?.videoId };
+    });
+    const names = parts.map(({ name }) => name);
+    // Under a name that says who is in it already comes the tagline.
+    const isNamed = names.every((name) => tile.label.includes(name));
+    return (
+      <SkimCard
+        {...{ cell, isHeld, isOverTab, isOverFolder, style, eager, parts, actions }}
+        id={tile.id}
+        title={tile.label}
+        line={isNamed ? tile.tagline : names.join(', ')}
+        isNames={!isNamed}
+        pageId={tile.pageId}
+        isPinned={tile.pinned}
+        onOpen={() => onOpenChat(tile.chatId)}
+      />
+    );
+  }
   return (
     <div
       className={cn('tile', tile.pinned && 'pinned', isHeld && 'held', isOverTab && 'over-tab', isOverFolder && 'over-folder')}
@@ -60,26 +95,14 @@ export function GridTile({
         aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"
         onClick={() => onOpenChat(tile.chatId)}
       >
-        {tile.isGroup ? (
-          <div className={cn('tile-col', `n${Math.min(MAX_CHAT_CHARACTERS, tile.photos.length)}`)}>
-            {tile.photos.slice(0, MAX_CHAT_CHARACTERS).map((photo, i) => (
-              <Portrait
-                key={i}
-                photo={photo}
-                videoId={videoIds[i]}
-                isCovered={isCovered}
-                loading={eager ? 'eager' : 'lazy'}
-              />
-            ))}
-          </div>
-        ) : tile.photos.length === 0 ? (
+        {tile.photos.length === 0 ? (
           <span className="tile-empty" aria-hidden="true">
             <Icon name="user" />
           </span>
         ) : (
           <Portrait
             photo={tile.photos[0]}
-            videoId={videoIds[0]}
+            videoId={cast[0]?.videoId}
             isCovered={isCovered}
             fetchPriority={isHero ? 'high' : undefined}
             loading={eager ? 'eager' : 'lazy'}
@@ -98,16 +121,7 @@ export function GridTile({
         </div>
       </button>
 
-      <CornerActions
-        label={tile.label}
-        what="chat"
-        isPinned={!!tile.pinned}
-        isInFolder={!!tile.folderId}
-        onFolder={onFolder && (() => onFolder(tile.id))}
-        onEdit={() => onEditChat(tile.chatId)}
-        onTogglePin={() => onTogglePin(tile.id)}
-        onRemove={() => onRemoveChat(tile.chatId)}
-      />
+      {actions}
     </div>
   );
 }

@@ -486,7 +486,7 @@ export function HomeView({
                 <GridTile
                   key={card.id}
                   tile={card.tile}
-                  videoIds={card.tile.characterIds.map((id) => charactersById.get(id)?.videoId)}
+                  cast={card.tile.characterIds.map((id) => charactersById.get(id))}
                   {...placed}
                   isOverFolder={isHeld && drag.into !== null}
                   isHero={cell === lead}

@@ -295,7 +295,7 @@
   height: 100%;
 }
 
-.app-shell[data-card="print"] .tile:not(.create, .roll) :is(.tile-open > img, .tile-open > video, .tile-col),
+.app-shell[data-card="print"] .tile:not(.create, .roll) :is(.tile-open > img, .tile-open > video, .tile-skim),
 .app-shell[data-card="print"] .pf-cell:not(.new) :is(img, video) {
   inset: var(--in) var(--in) auto;
   width: calc(100% - 2 * var(--in));
