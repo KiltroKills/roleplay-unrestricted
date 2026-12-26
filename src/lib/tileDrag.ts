@@ -12,6 +12,8 @@ export const HOLD_SLACK = 10;
 export const QUIET_MS = 350;
 /** How much further than halfway to the next place a tile has to go, so that one held in between does not keep changing its mind. */
 const STICK = 0.1;
+/** How near a folder, in places, a tile has to be held to go into it. Nearer than this it would otherwise step aside. */
+const INTO = 0.5 - STICK;
 /** The strip at the top and bottom of the grid that scrolls it, and its top speed per frame. */
 const SCROLL_EDGE = 64;
 const SCROLL_SPEED = 16;
@@ -34,6 +36,8 @@ export interface TileDrag {
   to: number;
   /** The page whose tab it is over. */
   tab: string | null;
+  /** The folder it would go into. */
+  into: string | null;
   x0: number;
   pitchX: number;
   width: number;
@@ -67,6 +71,9 @@ interface TileDragOptions {
   indexAt: (cell: number) => number;
   onReorder: (order: string[], movedId: string) => void;
   onDropOnTab?: (tileId: string, tab: string) => void;
+  /** The folder at this place in the run, if the tile in hand can go into it. */
+  folderAt?: (index: number, tileId: string) => string | undefined;
+  onDropInto?: (tileId: string, folderId: string) => void;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -152,15 +159,22 @@ export function useTileDrag(options: TileDragOptions) {
     const under = document.elementFromPoint(at.x, at.y);
     const overTab = under?.closest<HTMLElement>('[data-tab]')?.dataset.tab ?? null;
     const tab = overTab === now.current.page ? null : overTab;
-    const col = stay(held.over.col, clamp((left - last.x0) / last.pitchX, 0, cols - 1));
-    const row = stay(held.over.row, Math.max(0, top / pitch));
+    const spotNow = { col: clamp((left - last.x0) / last.pitchX, 0, cols - 1), row: Math.max(0, top / pitch) };
+    const col = stay(held.over.col, spotNow.col);
+    const row = stay(held.over.row, spotNow.row);
     held.over = { col, row };
     const cell = Math.min(cells - 1, row * cols + col);
     // Over the row of tabs it is not on its way to a place in the grid.
-    const to =
-      under?.closest('.home-pages') ? last.from : keepWithKind(last.from, cell < lead ? 0 : now.current.indexAt(cell));
-    if (to === last.to && tab === last.tab) return;
-    held.drag = { ...last, to, tab };
+    const isOverTabs = !!under?.closest('.home-pages');
+    // By where the folder is while nothing steps aside, so that it does not come and go under the tile.
+    const near = { col: Math.round(spotNow.col), row: Math.round(spotNow.row) };
+    const spot = near.row * cols + near.col;
+    const isOnSpot = Math.max(Math.abs(spotNow.col - near.col), Math.abs(spotNow.row - near.row)) <= INTO;
+    const into =
+      (!isOverTabs && isOnSpot && spot >= lead && spot < cells && now.current.folderAt?.(now.current.indexAt(spot), last.id)) || null;
+    const to = isOverTabs || into ? last.from : keepWithKind(last.from, cell < lead ? 0 : now.current.indexAt(cell));
+    if (to === last.to && tab === last.tab && into === last.into) return;
+    held.drag = { ...last, to, tab, into };
     setDrag(held.drag);
   };
 
@@ -173,7 +187,7 @@ export function useTileDrag(options: TileDragOptions) {
     // Lifting a tile that is already near an edge does not set it off.
     if (Math.hypot(held.at.x - held.start.x, held.at.y - held.start.y) < 16) return;
     const box = scroll.getBoundingClientRect();
-    const tabs = scroll.querySelector('.home-pages')?.getBoundingClientRect();
+    const tabs = [...scroll.querySelectorAll('.home-pages')].at(-1)?.getBoundingClientRect();
     const top = Math.max(box.top, tabs?.bottom ?? 0);
     // Phones have the dock at the bottom, and the padding makes room for it.
     const padding = parseFloat(getComputedStyle(scroll).paddingBottom);
@@ -205,6 +219,7 @@ export function useTileDrag(options: TileDragOptions) {
       from,
       to: from,
       tab: null,
+      into: null,
       x0: tile.offsetLeft - (cell % layout.cols) * pitchX,
       pitchX,
       width: tile.offsetWidth,
@@ -227,6 +242,7 @@ export function useTileDrag(options: TileDragOptions) {
     setDrag(null);
     if (!isDropped) return;
     if (last.tab !== null) now.current.onDropOnTab?.(last.id, last.tab);
+    else if (last.into !== null) now.current.onDropInto?.(last.id, last.into);
     else if (last.to !== last.from) reorder(last.from, last.to);
   };
 

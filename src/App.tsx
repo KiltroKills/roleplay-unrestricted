@@ -49,7 +49,6 @@ import { BACKGROUND_SIDE, drawBackdrop } from './lib/photo';
 import { asShown, optionOf, withoutFill } from './lib/looks';
 import {
   arrangePages,
-  arrangeTiles,
   draftPage,
   forgetChatPicks,
   isPageChanged,
@@ -69,6 +68,8 @@ import {
   type Spot,
 } from './lib/pages';
 import { pageNameFor } from './lib/pageNames';
+import { arrangeCards, foldersOn, moveCard, putInFolder, removeFolder, saveFolder, takeOut, togglePinned, type FilledFolder } from './lib/folders';
+import { FolderSheets, type FolderAsk } from './components/FolderSheets';
 import {
   draftsOf,
   editPlacesOf,
@@ -253,6 +254,9 @@ export function App() {
   // New page, Edit page and the background of a page or tab: holds the unsaved one while it is open
   const [pageDraft, setPageDraft] = useState<PageDraft | null>(null);
   const [removePageId, setRemovePageId] = useState<string | null>(null);
+  /** The folder that is open on the page, and the window about one. */
+  const [openFolderId, setOpenFolderId] = useState<string | null>(null);
+  const [folderAsk, setFolderAsk] = useState<FolderAsk | null>(null);
   /** A chat that was asked for while there was no page to put it on. It opens once there is one. */
   const [waitingChat, setWaitingChat] = useState<{ characterId?: string } | null>(null);
 
@@ -315,6 +319,12 @@ export function App() {
   const { pages, tabBackgrounds, openPageId } = state;
   const openPage = useMemo(() => pageOf(pages, openPageId), [openPageId, pages]);
   const setOpenPageId = useCallback((openPageId: string) => setState((prev) => ({ ...prev, openPageId })), []);
+  /** Those of the open page, with who is in them. */
+  const pageFolders = useMemo(() => foldersOn(openPage.id, state.tiles, state.folders), [openPage.id, state.folders, state.tiles]);
+  const openFolder = pageFolders.find((f) => f.id === openFolderId);
+  useEffect(() => setOpenFolderId(null), [openPage.id]);
+  /** A chat that is made while a folder is open goes into it. */
+  const madeIn = activeTab === 'home' ? openFolder : undefined;
   /** The saved look of the app. A page, a tab or a chat can have another background, for itself alone. */
   const app = useMemo(() => cleanTheme({ ...state.theme, ...arranged }), [arranged, state.theme]);
   const homeSpot: Spot = openPage.id || tabSpot('home');
@@ -844,6 +854,7 @@ export function App() {
   // Select top-level tab. Home has no bottom, so tapping it again goes to the top.
   const handleSelectTab = useCallback((tab: TabId) => {
     if (tab === 'home' && activeTab === 'home' && !activeChatId) {
+      setOpenFolderId(null);
       setHomeTopKey((k) => k + 1);
     }
     setActiveChatId(null);
@@ -859,6 +870,7 @@ export function App() {
     if (activeTab === 'home' && !activeChatId && pageId === openPage.id) {
       setHomeTopKey((k) => k + 1);
     }
+    setOpenFolderId(null);
     setOpenPageId(pageId);
     setActiveChatId(null);
     setDrawerOpen(false);
@@ -942,12 +954,10 @@ export function App() {
       const firstLine = greeting || openingFor(chars[0], false);
       const secondLine = chars.length > 1 && !greeting ? openingFor(chars[1], true) : '';
 
-      setState((prev) => ({
-        ...prev,
-        gems: prev.gems - COST.create,
-        chats: [newChat, ...prev.chats],
-        tiles: [newTile, ...prev.tiles],
-      }));
+      setState((prev) => {
+        const next = { ...prev, gems: prev.gems - COST.create, chats: [newChat, ...prev.chats], tiles: [newTile, ...prev.tiles] };
+        return madeIn ? putInFolder(next, [tileId], madeIn.id, true) : next;
+      });
 
       setCreateOpen(false);
       setQuickChatCharId(null);
@@ -959,7 +969,7 @@ export function App() {
         if (secondLine) streamCharacterMessage(id, chars[1].id, secondLine);
       });
     },
-    [openPage.id, streamCharacterMessage],
+    [madeIn?.id, openPage.id, streamCharacterMessage],
   );
 
   /** Opens the shop when there are too few gems for a new chat. */
@@ -1370,8 +1380,8 @@ export function App() {
   };
 
   const handleReorderTiles = (order: string[], movedId: string) => {
-    setState((prev) => ({ ...prev, tiles: arrangeTiles(prev.tiles, order) }));
-    const label = state.tiles.find((t) => t.id === movedId)?.label;
+    setState((prev) => arrangeCards(prev, order));
+    const label = state.tiles.find((t) => t.id === movedId)?.label ?? pageFolders.find((f) => f.id === movedId)?.title;
     setLiveStatus(`${label} is now ${order.indexOf(movedId) + 1} of ${order.length}.`);
   };
 
@@ -1418,9 +1428,39 @@ export function App() {
     setLiveStatus('Everything is back where it was.');
   };
 
+  /** A chat or a folder that was dropped on a page. */
   const handleMoveTile = (tileId: string, pageId: string) => {
-    setState((prev) => ({ ...prev, tiles: prev.tiles.map((t) => (t.id === tileId ? { ...t, pageId } : t)) }));
+    setState((prev) => moveCard(prev, tileId, pageId));
     showBanner(`Moved to ${pages.find((p) => p.id === pageId)?.name}.`);
+  };
+
+  // Folders
+  const handleFolder = (tileId: string) => setFolderAsk({ what: pageFolders.length > 0 ? 'move' : 'new', tileId });
+  const handleMoveToFolder = (tileId: string, folder?: FilledFolder) => {
+    setFolderAsk(null);
+    setState((prev) => (folder ? putInFolder(prev, [tileId], folder.id) : takeOut(prev, tileId)));
+    // One without a name is called something else with one more in it.
+    showBanner(`Moved to ${folder ? (folder.name ?? 'the folder') : openPage.name}.`);
+  };
+  const handleSaveFolder = ({ id, name }: { id?: string; name?: string }, tileIds: string[]) => {
+    const folderId = id ?? `folder-${Date.now()}`;
+    setFolderAsk(null);
+    setState((prev) => saveFolder(prev, { id: folderId, name, pageId: openPage.id }, tileIds));
+    if (id) {
+      showBanner('Folder saved.');
+      return;
+    }
+    // Made out of one that was in another folder, it is on the page.
+    setOpenFolderId(null);
+    showBanner(`${tileIds.length} chats collapsed into one folder.`);
+    window.requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(`.home-grid [data-tile="${folderId}"] .tile-open`)?.focus({ preventScroll: true }),
+    );
+  };
+  const handleRemoveFolder = (folderId: string) => {
+    setFolderAsk(null);
+    setState((prev) => removeFolder(prev, folderId));
+    showBanner('Folder removed.');
   };
 
   const handleCloseShop = useCallback(() => {
@@ -1449,12 +1489,7 @@ export function App() {
 
   // Home tile: Pin
   const handleTogglePin = useCallback((tileId: string) => {
-    setState((prev) => ({
-      ...prev,
-      tiles: prev.tiles.map((t) =>
-        t.id === tileId ? { ...t, pinned: !t.pinned } : t,
-      ),
-    }));
+    setState((prev) => togglePinned(prev, tileId));
   }, []);
 
   // Edit chat
@@ -1675,6 +1710,8 @@ export function App() {
       if (e.key !== 'Escape') return;
       if (lightboxItem) {
         setLightboxItem(null);
+      } else if (folderAsk) {
+        setFolderAsk(null);
       } else if (removeChatId) {
         setRemoveChatId(null);
       } else if (removeCharId) {
@@ -1717,12 +1754,18 @@ export function App() {
         setMemoriesChatId(null);
       } else if (drawerOpen) {
         setDrawerOpen(false);
+      } else if (openFolderId && activeTab === 'home' && !activeChatId) {
+        setOpenFolderId(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    activeChatId,
+    activeTab,
     addCharMode,
+    folderAsk,
+    openFolderId,
     backgroundStep,
     behaviorChatId,
     createOpen,
@@ -1827,8 +1870,10 @@ export function App() {
         <Area place="home">
         <HomeView
           tiles={state.tiles}
+          folders={state.folders}
           pages={pages}
           pageId={openPage.id}
+          openFolderId={openFolderId}
           chats={state.chats}
           characters={everyone}
           gems={displayGems}
@@ -1839,6 +1884,11 @@ export function App() {
           onOpenCreate={() => handleNewChat()}
           onOpenShop={() => setShopOpen(true)}
           onOpenTileChat={handleOpenChat}
+          onOpenFolder={setOpenFolderId}
+          onFolder={handleFolder}
+          onDropInFolder={(tileId, folderId) => handleMoveToFolder(tileId, pageFolders.find((f) => f.id === folderId))}
+          onEditFolder={(folderId) => setFolderAsk({ what: 'edit', folderId })}
+          onRemoveFolder={(folderId) => setFolderAsk({ what: 'remove', folderId })}
           onEditChat={handleOpenEditChat}
           onTogglePin={handleTogglePin}
           onRemoveChat={setRemoveChatId}
@@ -2214,6 +2264,17 @@ export function App() {
         onSelectPack={(pack) => setSelectedPack(pack)}
         onClosePay={() => setSelectedPack(null)}
         onCompletePurchase={handleCompletePurchase}
+      />
+
+      <FolderSheets
+        ask={folderAsk}
+        tiles={state.tiles.filter((t) => t.pageId === openPage.id)}
+        folders={pageFolders}
+        charactersById={charactersById}
+        onAsk={setFolderAsk}
+        onMove={handleMoveToFolder}
+        onSave={handleSaveFolder}
+        onRemove={handleRemoveFolder}
       />
 
       <AppDialogs

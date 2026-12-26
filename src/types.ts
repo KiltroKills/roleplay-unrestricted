@@ -136,6 +136,17 @@ export interface HomeTile {
   pinned?: boolean;
   /** The page it is on. */
   pageId: string;
+  /** The folder it is in. Only one on the same page counts. */
+  folderId?: string;
+}
+
+/** Several tiles of a page as one card. It stands where the first of them does, and is gone once nobody is in it. */
+export interface TileFolder {
+  id: string;
+  /** As it was typed. Missing while it goes by who is in it. */
+  name?: string;
+  pageId: string;
+  pinned?: boolean;
 }
 
 export interface MediaItem {
@@ -320,6 +331,8 @@ export interface AppState {
   /** The one for all chats, which each new chat has picked as it asks. Missing for Incognito. */
   defaultPersonaId?: string;
   tiles: HomeTile[];
+  /** On all pages. Missing in what was saved before there were any. */
+  folders?: TileFolder[];
   /** In the order of their tabs. Without any, Home is blank and the tiles wait for the next page. */
   pages: HomePage[];
   /** The same for the other tabs, and for Home while there is no page to keep it. */

@@ -116,6 +116,7 @@ export function savePage(state: AppState, draft: PageDraft): AppState {
     // Home has a page now, which keeps its background.
     tabBackgrounds: { ...state.tabBackgrounds, home: undefined },
     tiles: pages.length > 0 ? state.tiles : state.tiles.map((t) => ({ ...t, pageId: id })),
+    folders: pages.length > 0 ? state.folders : state.folders?.map((f) => ({ ...f, pageId: id })),
     pages: pages.some((p) => p.id === id)
       ? pages.map((p) => (p.id === id ? { ...p, name, background } : p))
       : [...pages, { id, name, background }],
@@ -143,6 +144,7 @@ export function removePage(state: AppState, pageId: string): AppState {
     ...forgetPicks(state, [`page:${pageId}`]),
     pages: state.pages.filter((p) => p.id !== pageId),
     tiles: next ? state.tiles.map((t) => (t.pageId === pageId ? { ...t, pageId: next.id } : t)) : state.tiles,
+    folders: next ? state.folders?.map((f) => (f.pageId === pageId ? { ...f, pageId: next.id } : f)) : state.folders,
   };
 }
 

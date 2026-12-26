@@ -295,7 +295,7 @@
   height: 100%;
 }
 
-.app-shell[data-card="print"] .tile:not(.create) :is(.tile-open > img, .tile-open > video, .tile-col),
+.app-shell[data-card="print"] .tile:not(.create) :is(.tile-open > img, .tile-open > video, .tile-col, .tile-folder),
 .app-shell[data-card="print"] .pf-cell:not(.new) :is(img, video) {
   inset: var(--in) var(--in) auto;
   width: calc(100% - 2 * var(--in));
@@ -321,6 +321,11 @@
 .app-shell[data-card="print"] .pf-cell:not(.new) .nm {
   color: var(--card-ink);
   text-shadow: none;
+}
+
+/* The name is on the paper below. */
+.app-shell[data-card="print"] .tile-folder {
+  padding-bottom: calc(2 * var(--tf-gap));
 }
 
 .app-shell[data-card="print"] .tile-tag {

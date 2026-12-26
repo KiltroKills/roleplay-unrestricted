@@ -197,6 +197,8 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
       ...portraits(characters),
       tagline,
       pageId: edit.pageId,
+      // Its folder stays on the page it was on.
+      folderId: edit.pageId === tile.pageId ? tile.folderId : undefined,
     };
   };
   // An emptied greeting takes the first message along, and what was picked for that one alone.

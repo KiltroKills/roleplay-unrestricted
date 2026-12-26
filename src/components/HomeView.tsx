@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Character, ChatThread, HomePage, HomeTile } from '../types';
+import type { Character, ChatThread, HomePage, HomeTile, TileFolder } from '../types';
 import { Backdrop } from './Covers';
+import { FolderTile } from './FolderTile';
 import { Icon } from './Icons';
 import { Says } from './Says';
 import { SearchField } from './SearchField';
 import { GemPill } from './GemPill';
 import { GridTile } from './GridTile';
 import { PageTabs } from './PageTabs';
+import { pinnedFirst } from '../lib/arrange';
 import { cn } from '../lib/cn';
+import { cardOf, cardsOn, foldersOn, type HomeCard } from '../lib/folders';
 import { tileMatches } from '../lib/search';
 import { useTileDrag } from '../lib/tileDrag';
 
@@ -24,9 +27,12 @@ interface GridLayout {
 interface HomeViewProps {
   /** Every tile, on whichever page. */
   tiles: HomeTile[];
+  /** Those of every page. */
+  folders?: TileFolder[];
   pages: HomePage[];
-  /** The page that is open. */
+  /** The page that is open, and the folder on it that is. */
   pageId: string;
+  openFolderId?: string | null;
   chats: ChatThread[];
   characters: Character[];
   gems: number;
@@ -39,13 +45,21 @@ interface HomeViewProps {
   onOpenCreate: () => void;
   onOpenShop: () => void;
   onOpenTileChat: (chatId: string) => void;
+  /** Without one it is the page again. */
+  onOpenFolder: (folderId: string | null) => void;
+  /** The folder in the corner of a chat was pressed. */
+  onFolder: (tileId: string) => void;
+  onDropInFolder: (tileId: string, folderId: string) => void;
+  onEditFolder: (folderId: string) => void;
+  onRemoveFolder: (folderId: string) => void;
   onEditChat: (chatId: string) => void;
+  /** Of a chat or a folder, by its id, as are the two below. */
   onTogglePin: (tileId: string) => void;
   onRemoveChat: (chatId: string) => void;
   onSelectPage: (pageId: string) => void;
   onEditPage: (pageId: string) => void;
   onNewPage: () => void;
-  /** The open page's tiles in their new order, and the one that was moved. */
+  /** The cards of the open page or folder in their new order, and the one that was moved. */
   onReorder: (order: string[], movedId: string) => void;
   /** The same for the pages. */
   onReorderPages: (order: string[], movedId: string) => void;
@@ -54,8 +68,10 @@ interface HomeViewProps {
 
 export function HomeView({
   tiles,
+  folders,
   pages,
   pageId,
+  openFolderId,
   chats,
   characters,
   gems,
@@ -66,6 +82,11 @@ export function HomeView({
   onOpenCreate,
   onOpenShop,
   onOpenTileChat,
+  onOpenFolder,
+  onFolder,
+  onDropInFolder,
+  onEditFolder,
+  onRemoveFolder,
   onEditChat,
   onTogglePin,
   onRemoveChat,
@@ -81,16 +102,19 @@ export function HomeView({
 
   const videoIds = new Map(characters.map((c) => [c.id, c.videoId]));
 
-  const isHere = (t: HomeTile) => t.pageId === pageId;
-  const ordered = [
-    ...tiles.filter((t) => isHere(t) && t.pinned),
-    ...tiles.filter((t) => isHere(t) && !t.pinned),
-  ];
+  const openFolder = openFolderId ? foldersOn(pageId, tiles, folders).find((f) => f.id === openFolderId) : undefined;
+  const cards = openFolder ? pinnedFirst(openFolder.tiles).map(cardOf) : cardsOn(pageId, tiles, folders);
 
-  // A search looks on every page, and starts with the one that is open.
-  const visible = q
-    ? [...ordered, ...tiles.filter((t) => !isHere(t))].filter((t) => tileMatches(t, chats, characters, q))
-    : ordered;
+  const isHere = (t: HomeTile) => t.pageId === pageId;
+  const nameOfFolder = (t: HomeTile) => folders?.find((f) => f.id === t.folderId)?.name?.toLowerCase() ?? '';
+  // A search looks on every page and in every folder, and starts with the page that is open.
+  const visible: HomeCard[] = q
+    ? [...pinnedFirst(tiles.filter(isHere)), ...tiles.filter((t) => !isHere(t))]
+        .filter((t) => tileMatches(t, chats, characters, q) || nameOfFolder(t).includes(q))
+        .map(cardOf)
+    : cards;
+  /** What the grid shows: a page, or a folder on it. */
+  const place = `${pageId}/${openFolder?.id ?? ''}`;
 
   // The grid holds only the rows around the viewport and pads out the rest, so
   // a long page stays quick. Cell 0 is the Create tile, and the tiles follow.
@@ -103,14 +127,14 @@ export function HomeView({
   const pendingScrollTop = useRef<number | null>(null);
   const [layout, setLayout] = useState<GridLayout | null>(null);
   const [topRow, setTopRow] = useState(0);
-  const [listed, setListed] = useState({ pageId, q, ids: visible.map((t) => t.id) });
+  const [listed, setListed] = useState({ place, q, ids: visible.map((t) => t.id) });
   const [offerTop, setOfferTop] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const pinnedTile = useRef<{ id: string; cell?: string } | null>(null);
 
-  if (listed.pageId !== pageId) {
+  if (listed.place !== place) {
     // Another page starts afresh, from the top.
-    setListed({ pageId, q: '', ids: ordered.map((t) => t.id) });
+    setListed({ place, q: '', ids: cards.map((t) => t.id) });
     setQuery('');
     setTopRow(0);
     setOfferTop(false);
@@ -119,7 +143,7 @@ export function HomeView({
     listed.ids.length !== visible.length ||
     visible.some((t, i) => t.id !== listed.ids[i])
   ) {
-    setListed({ pageId, q, ids: visible.map((t) => t.id) });
+    setListed({ place, q, ids: visible.map((t) => t.id) });
   }
 
   const measure = useCallback(() => {
@@ -169,10 +193,29 @@ export function HomeView({
     pendingScrollTop.current = null;
   }, [layout]);
 
+  const headRef = useRef<HTMLDivElement>(null);
+  /** The place before, and how far down the page of an open folder was. */
+  const from = useRef({ pageId, folderId: openFolder?.id, top: 0 });
   useLayoutEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-    lastScrollTop.current = 0;
-  }, [pageId]);
+    const was = from.current;
+    const isSamePage = was.pageId === pageId;
+    const isBack = isSamePage && !!was.folderId && !openFolder;
+    from.current = { pageId, folderId: openFolder?.id, top: isSamePage && !was.folderId ? lastScrollTop.current : was.top };
+    const top = isBack ? was.top : 0;
+    scrollRef.current?.scrollTo({ top });
+    lastScrollTop.current = top;
+    if (top > 0) handleScroll();
+    // The card or the button that was pressed is gone, so the focus goes to what took its place.
+    if (!isSamePage || was.folderId === openFolder?.id) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const next = openFolder
+        ? headRef.current?.querySelector<HTMLElement>('button')
+        : gridRef.current?.querySelector<HTMLElement>(`[data-tile="${CSS.escape(was.folderId ?? '')}"] .tile-open`);
+      next?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [place]);
 
   // Glide back over a short way, jump from far down a long page.
   const scrollToTop = () => {
@@ -236,25 +279,29 @@ export function HomeView({
     tiles: visible,
     // Search shows only some of the tiles, so there is no order to change.
     isOn: !q,
-    page: pageId,
+    // Out of a folder it can go to the page it is on, too.
+    page: openFolder ? undefined : pageId,
     indexAt,
     onReorder,
     onDropOnTab: onMoveTile,
+    // A folder does not go into another.
+    folderAt: (index, id) => (visible.some((card) => card.id === id && card.folder) ? undefined : visible[index]?.folder?.id),
+    onDropInto: onDropInFolder,
   });
 
-  const mounted: { tile: HomeTile; cell: number }[] = [];
+  const mounted: { card: HomeCard; cell: number }[] = [];
   const endCell = Math.min(cells, endRow * cols);
   for (let cell = Math.max(lead, startRow * cols); cell < endCell; cell++) {
-    mounted.push({ tile: visible[indexAt(cell)], cell });
+    mounted.push({ card: visible[indexAt(cell)], cell });
   }
   // The tile in hand stays on the page however far the grid scrolls under it.
   const isAway = !!drag && !mounted.some((m) => m.cell === drag.cell);
-  if (isAway) mounted.push({ tile: visible[drag.from], cell: drag.cell });
+  if (isAway) mounted.push({ card: visible[drag.from], cell: drag.cell });
 
   return (
     <section
       className={cn('home-layer', behind && 'behind')}
-      aria-label={pages.find((p) => p.id === pageId)?.name ?? 'Home'}
+      aria-label={openFolder?.title ?? pages.find((p) => p.id === pageId)?.name ?? 'Home'}
       data-slot="home-view"
       inert={behind}
     >
@@ -286,6 +333,34 @@ export function HomeView({
           onNew={onNewPage}
           onReorder={onReorderPages}
         />
+
+        {/* The folder that is open, in the look of the tabs. A chat dropped on Back comes out of it. */}
+        {openFolder && !q && (
+          <div ref={headRef} className="home-pages in-folder" role="group" aria-label={`Folder: ${openFolder.title}`}>
+            <div className={cn('pg', drag?.tab === pageId && 'drop')} data-tab={pageId}>
+              <button type="button" className="pg-name" onClick={() => onOpenFolder(null)}>
+                <Icon name="arrow-left" />
+                Back
+              </button>
+            </div>
+            <div className="pg on">
+              <h2 className="pg-name">
+                <Icon name="folder" />
+                <span>{openFolder.title}</span>
+              </h2>
+              <button
+                type="button"
+                className="pg-pen"
+                aria-haspopup="dialog"
+                aria-label={`Edit ${openFolder.title}`}
+                title="Edit folder"
+                onClick={() => onEditFolder(openFolder.id)}
+              >
+                <Icon name="pencil" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Portrait Grid */}
         {visible.length === 0 && q ? (
@@ -321,37 +396,54 @@ export function HomeView({
               </div>
             )}
 
-            {mounted.map(({ tile, cell }) => (
-              <GridTile
-                key={tile.id}
-                tile={tile}
-                videoIds={tile.characterIds.map((id) => videoIds.get(id))}
-                cell={cell}
-                isHeld={drag?.cell === cell}
-                isOverTab={drag?.cell === cell && drag.tab !== null}
-                style={
-                  (drag?.cell === cell
-                    ? {
-                        transformOrigin: `${drag.hold.x}px ${drag.hold.y}px`,
-                        '--hold-y': `${drag.hold.y}px`,
-                        ...(isAway && {
-                          position: 'absolute',
-                          left: drag.x0 + (cell % cols) * drag.pitchX,
-                          top: Math.floor(cell / cols) * pitch,
-                          width: drag.width,
-                          height: drag.height,
-                        }),
-                      }
-                    : { translate: shiftOf(cell, indexAt(cell)) }) as CSSProperties
-                }
-                isHero={cell === lead}
-                eager={cell < lead + 6 || topRow > 0}
-                onOpenChat={onOpenTileChat}
-                onEditChat={onEditChat}
-                onTogglePin={handleTogglePin}
-                onRemoveChat={onRemoveChat}
-              />
-            ))}
+            {mounted.map(({ card, cell }) => {
+              const isHeld = drag?.cell === cell;
+              const placed = {
+                cell,
+                isHeld,
+                isOverTab: isHeld && drag.tab !== null,
+                style: (isHeld
+                  ? {
+                      transformOrigin: `${drag.hold.x}px ${drag.hold.y}px`,
+                      '--hold-y': `${drag.hold.y}px`,
+                      ...(isAway && {
+                        position: 'absolute',
+                        left: drag.x0 + (cell % cols) * drag.pitchX,
+                        top: Math.floor(cell / cols) * pitch,
+                        width: drag.width,
+                        height: drag.height,
+                      }),
+                    }
+                  : { translate: shiftOf(cell, indexAt(cell)) }) as CSSProperties,
+                eager: cell < lead + 6 || topRow > 0,
+              };
+              return card.folder ? (
+                <FolderTile
+                  key={card.id}
+                  folder={card.folder}
+                  {...placed}
+                  isDrop={drag?.into === card.id}
+                  onOpen={onOpenFolder}
+                  onEdit={onEditFolder}
+                  onTogglePin={handleTogglePin}
+                  onRemove={onRemoveFolder}
+                />
+              ) : (
+                <GridTile
+                  key={card.id}
+                  tile={card.tile}
+                  videoIds={card.tile.characterIds.map((id) => videoIds.get(id))}
+                  {...placed}
+                  isOverFolder={isHeld && drag.into !== null}
+                  isHero={cell === lead}
+                  onOpenChat={onOpenTileChat}
+                  onFolder={onFolder}
+                  onEditChat={onEditChat}
+                  onTogglePin={handleTogglePin}
+                  onRemoveChat={onRemoveChat}
+                />
+              );
+            })}
           </div>
         )}
       </div>

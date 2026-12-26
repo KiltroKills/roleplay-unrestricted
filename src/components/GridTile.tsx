@@ -16,10 +16,12 @@ interface GridTileProps {
   /** In hand, and whether it is over a page's tab. */
   isHeld: boolean;
   isOverTab: boolean;
+  isOverFolder?: boolean;
   style: CSSProperties;
   isHero: boolean;
   eager: boolean;
   onOpenChat: (chatId: string) => void;
+  onFolder?: (tileId: string) => void;
   onEditChat: (chatId: string) => void;
   onTogglePin: (tileId: string) => void;
   onRemoveChat: (chatId: string) => void;
@@ -31,10 +33,12 @@ export function GridTile({
   cell,
   isHeld,
   isOverTab,
+  isOverFolder,
   style,
   isHero,
   eager,
   onOpenChat,
+  onFolder,
   onEditChat,
   onTogglePin,
   onRemoveChat,
@@ -43,7 +47,7 @@ export function GridTile({
   const isCovered = useContext(LookContext).front !== 'home';
   return (
     <div
-      className={cn('tile', tile.pinned && 'pinned', isHeld && 'held', isOverTab && 'over-tab')}
+      className={cn('tile', tile.pinned && 'pinned', isHeld && 'held', isOverTab && 'over-tab', isOverFolder && 'over-folder')}
       style={style}
       data-tile={tile.id}
       data-own={tile.id}
@@ -98,6 +102,8 @@ export function GridTile({
         label={tile.label}
         what="chat"
         isPinned={!!tile.pinned}
+        isInFolder={!!tile.folderId}
+        onFolder={onFolder && (() => onFolder(tile.id))}
         onEdit={() => onEditChat(tile.chatId)}
         onTogglePin={() => onTogglePin(tile.id)}
         onRemove={() => onRemoveChat(tile.chatId)}
