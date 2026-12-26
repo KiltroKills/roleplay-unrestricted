@@ -5767,6 +5767,35 @@ svg.gem {
   border-left: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
 }
 
+/* Under each other, where there are more than two or their words are long. */
+.al-btns.stack,
+.al-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.al-list {
+  display: grid;
+  max-height: min(264px, 40dvh);
+  overflow-y: auto;
+}
+
+.al-btns.stack button {
+  padding: 0 16px;
+}
+
+.al-btns.stack button + button,
+.al-list + button {
+  border-left: 0;
+  border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.al-btns.stack button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .al-btns .red {
   color: var(--danger);
   font-weight: 600;

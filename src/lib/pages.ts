@@ -135,9 +135,9 @@ export const forgetChatPicks = (state: AppState, chat: ChatThread, isGone: boole
     [...(isGone ? [chat.id, chat.homeTileId ?? ''] : []), ...chat.messages.map((m) => m.id)].map((id) => `one:${id}` as const),
   );
 
-/** Its tiles go to another page, or wait for one, so no chat is lost with it. */
-export function removePage(state: AppState, pageId: string): AppState {
-  const next = otherPage(state.pages, pageId);
+/** Its tiles go to the page `toId`, or else to the first that is left. Without any they wait for one, so no chat is lost with it. */
+export function removePage(state: AppState, pageId: string, toId?: string): AppState {
+  const next = state.pages.find((p) => p.id === toId && p.id !== pageId) ?? otherPage(state.pages, pageId);
   return {
     ...state,
     openPageId: next?.id,
@@ -146,6 +146,22 @@ export function removePage(state: AppState, pageId: string): AppState {
     tiles: next ? state.tiles.map((t) => (t.pageId === pageId ? { ...t, pageId: next.id } : t)) : state.tiles,
     folders: next ? state.folders?.map((f) => (f.pageId === pageId ? { ...f, pageId: next.id } : f)) : state.folders,
   };
+}
+
+/** The page goes, and the chats on it with it. Who is in them stays. */
+export function removePageAndChats(state: AppState, pageId: string): AppState {
+  const on = new Set(state.tiles.filter((t) => t.pageId === pageId).map((t) => t.chatId));
+  const gone = state.chats.filter((c) => on.has(c.id));
+  const cleared = gone.reduce((now, chat) => ({ ...now, ...forgetChatPicks(now, chat, true) }), state);
+  return removePage(
+    {
+      ...cleared,
+      chats: state.chats.filter((c) => !on.has(c.id)),
+      tiles: state.tiles.filter((t) => t.pageId !== pageId),
+      folders: state.folders?.filter((f) => f.pageId !== pageId),
+    },
+    pageId,
+  );
 }
 
 /** Puts the pages in this order. */

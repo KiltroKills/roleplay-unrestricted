@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react';
 import type { AuthProvider, Character, ChatThread, HomePage, MediaItem, Persona } from '../types';
 import { Icon } from './Icons';
+import { RemovePageAlert } from './RemovePageAlert';
 import { LANGUAGES } from '../data/seed';
 import { AUTH_PROVIDER_NAMES } from '../lib/format';
 import { cn } from '../lib/cn';
@@ -21,8 +22,9 @@ interface AppDialogsProps {
   messageAsk: 'remove' | 'rewind' | null;
   rewindCount: number;
   removePage: HomePage | null;
-  /** The page its characters go to. Missing when it is the last one. */
-  removePageTo?: string;
+  /** How many chats are on it, and the pages that are left without it. */
+  removePageChats: number;
+  removePageOthers: HomePage[];
   settingsModal: 'account' | 'language' | 'privacy' | 'help' | 'signout' | null;
   accountProvider: AuthProvider;
   currentLanguage: string;
@@ -40,7 +42,10 @@ interface AppDialogsProps {
   onCloseMessageAsk: () => void;
   onConfirmMessageAsk: () => void;
   onCloseRemovePage: () => void;
+  /** With its chats. */
   onConfirmRemovePage: (pageId: string) => void;
+  /** Its chats go to that page. */
+  onTransferPage: (pageId: string, toId?: string) => void;
   onCloseSettingsModal: () => void;
   onSelectLanguage: (lang: string) => void;
   onResetDemoData: () => void;
@@ -107,7 +112,8 @@ export function AppDialogs({
   messageAsk,
   rewindCount,
   removePage,
-  removePageTo,
+  removePageChats,
+  removePageOthers,
   settingsModal,
   accountProvider,
   currentLanguage,
@@ -126,6 +132,7 @@ export function AppDialogs({
   onConfirmMessageAsk,
   onCloseRemovePage,
   onConfirmRemovePage,
+  onTransferPage,
   onCloseSettingsModal,
   onSelectLanguage,
   onResetDemoData,
@@ -245,43 +252,14 @@ export function AppDialogs({
         onConfirm={onConfirmMessageAsk}
       />
 
-      {/* Remove Page Confirmation Alert */}
-      <div
-        className={cn('scrim', !!removePage && 'on')}
-        style={{ zIndex: 50 }}
-        aria-hidden="true"
-        onClick={onCloseRemovePage}
+      <RemovePageAlert
+        page={removePage}
+        chats={removePageChats}
+        others={removePageOthers}
+        onClose={onCloseRemovePage}
+        onRemove={onConfirmRemovePage}
+        onTransfer={onTransferPage}
       />
-      <div
-        className={cn('alert-dialog', !!removePage && 'on')}
-        style={{ zIndex: 51 }}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="rm-page-alert-title"
-        aria-describedby="rm-page-alert-text"
-        aria-hidden={!removePage}
-        inert={!removePage}
-        data-slot="remove-page-alert"
-      >
-        <h3 id="rm-page-alert-title">{removePage ? `Remove ${removePage.name}?` : 'Remove page?'}</h3>
-        <p id="rm-page-alert-text">
-          {removePageTo
-            ? `Its characters move to ${removePageTo}. The page and its background are removed.`
-            : 'It is your last page, so Home will be blank. Your chats stay in the chat list, and go on the next page you make.'}
-        </p>
-        <div className="al-btns">
-          <button type="button" onClick={onCloseRemovePage}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="red"
-            onClick={() => removePage && onConfirmRemovePage(removePage.id)}
-          >
-            Remove
-          </button>
-        </div>
-      </div>
 
       {/* Reset Chat Confirmation Alert */}
       <div

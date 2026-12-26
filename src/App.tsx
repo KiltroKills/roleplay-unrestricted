@@ -54,9 +54,9 @@ import {
   forgetChatPicks,
   isPageChanged,
   isSameBackground,
-  otherPage,
   pageOf,
   removePage,
+  removePageAndChats,
   saveLook,
   savePage,
   tabSpot,
@@ -1380,11 +1380,28 @@ export function App() {
     showBanner(draft.isNew ? `${draft.name} is ready.` : draft.isBackgroundOnly ? 'Background saved.' : 'Page saved.');
   };
 
-  const handleRemovePage = (pageId: string) => {
-    setState((prev) => removePage(prev, pageId));
+  const chatsOnPage = (pageId: string | null) => state.tiles.filter((t) => t.pageId === pageId).length;
+  /** The page goes, and its chats to another. */
+  const handleTransferPage = (pageId: string, toId?: string) => {
+    const [moved, to] = [chatsOnPage(pageId), pages.find((p) => p.id === toId)];
+    setState((prev) => removePage(prev, pageId, toId));
     setRemovePageId(null);
     setPageDraft(null);
-    showBanner('Page removed.');
+    showBanner(`Page removed.${to ? ` ${moved === 1 ? '1 chat is' : `${moved} chats are`} on ${to.name} now.` : ''}`);
+  };
+  /** The page goes, and its chats with it. */
+  const handleRemovePage = (pageId: string) => {
+    const before = stateRef.current;
+    const { chats: left } = removePageAndChats(before, pageId);
+    const gone = before.chats.filter((c) => !left.includes(c));
+    const isGone = (id: string | null) => gone.some((c) => c.id === id);
+    setState((prev) => removePageAndChats(prev, pageId));
+    gone.forEach((c) => forgetFiles(c.places, left));
+    if (isGone(activeChatId)) setActiveChatId(null);
+    if (isGone(editChatId)) setEditChatId(null);
+    setRemovePageId(null);
+    setPageDraft(null);
+    showBanner(gone.length > 0 ? `Page and ${gone.length === 1 ? '1 chat' : `${gone.length} chats`} removed.` : 'Page removed.');
   };
 
   const handleReorderPages = (order: string[], movedId: string) => {
@@ -2412,7 +2429,8 @@ export function App() {
         messageAsk={messageAsk && messageAsk.what !== 'report' ? messageAsk.what : null}
         rewindCount={rewindCount}
         removePage={pages.find((p) => p.id === removePageId) ?? null}
-        removePageTo={otherPage(pages, removePageId)?.name}
+        removePageChats={chatsOnPage(removePageId)}
+        removePageOthers={pages.filter((p) => p.id !== removePageId)}
         settingsModal={settingsModal}
         accountProvider={state.account.provider}
         currentLanguage={state.settings.language}
@@ -2431,6 +2449,7 @@ export function App() {
         onConfirmMessageAsk={handleConfirmMessageAsk}
         onCloseRemovePage={() => setRemovePageId(null)}
         onConfirmRemovePage={handleRemovePage}
+        onTransferPage={handleTransferPage}
         onCloseSettingsModal={() => setSettingsModal(null)}
         onSelectLanguage={(lang) => {
           setState((prev) => ({
