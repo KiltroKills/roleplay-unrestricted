@@ -69,3 +69,6 @@ export function useSheetOnTop(open: boolean, sheet: RefObject<HTMLElement | null
     };
   }, [open, sheet]);
 }
+
+/** This Enter picks a word on a Japanese or Chinese keyboard, and is not for the box. Safari says so by the code alone. */
+export const isPickingWord = (e: ReactKeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229;

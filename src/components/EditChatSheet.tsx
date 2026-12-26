@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Character, ChatThread, HomePage, SilhouetteId } from '../types';
 import { GreetingList } from './GreetingList';
 import { Icon, SilhouetteSvg } from './Icons';
+import { Idea } from './Idea';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
@@ -137,19 +138,26 @@ export function EditChatSheet({
         </div>
 
         <div ref={bodyRef} className="ec-body">
-          <label className="label" htmlFor="edit-chat-name">
-            Chat name
-          </label>
-          <input
-            id="edit-chat-name"
-            type="text"
-            className="field-input"
-            placeholder={nameByCast(characters)}
-            autoComplete="off"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={onEnter(submit)}
-          />
+          <Idea
+            idea={!name && characters.length > 0 ? nameByCast(characters) : undefined}
+            onUse={() => setName(nameByCast(characters))}
+            title={
+              <label className="label" htmlFor="edit-chat-name">
+                Chat name
+              </label>
+            }
+          >
+            <input
+              id="edit-chat-name"
+              type="text"
+              className="field-input"
+              placeholder={nameByCast(characters)}
+              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={onEnter(submit)}
+            />
+          </Idea>
 
           <label className="label" htmlFor="edit-chat-tagline">
             Tagline

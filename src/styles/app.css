@@ -1103,7 +1103,7 @@ svg.gem {
   cursor: default;
 }
 
-/* Has the place of a card that is being rolled, in the look of Get some ideas: an outline, and bars for
+/* Has the place of a card that is being rolled, in the look of Generate characters: an outline, and bars for
    what will be told. It is gone as the card is there, with nothing in between. */
 .tile.coming {
   display: flex;
@@ -3880,7 +3880,7 @@ svg.gem {
 }
 
 /* New chat: the name is over Advanced, and as high. */
-[data-slot="create-chat-sheet"] .form-body > .field-input {
+[data-slot="create-chat-sheet"] .form-body > .cf-field > .field-input {
   height: 48px;
   padding-block: 13px;
 }
@@ -4917,6 +4917,70 @@ svg.gem {
   text-wrap: pretty;
 }
 
+/* ---------- Something suggested in a field, in grey until it is used ---------- */
+
+.cf-field {
+  flex: none;
+  min-width: 0;
+}
+
+.cf-field.suggested :is(input, textarea)::placeholder {
+  color: color-mix(in srgb, var(--text) 58%, transparent);
+}
+
+.cf-field.suggested input {
+  text-overflow: ellipsis;
+}
+
+.cf-use {
+  position: relative;
+  flex: none;
+  height: 22px;
+  margin: -2px 0 -2px auto;
+  padding: 0 8px;
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease-standard);
+}
+
+.cf-use:hover {
+  background: color-mix(in srgb, var(--text) 26%, transparent);
+}
+
+/* It says Tab where that key works right now: in the field the caret is in, with a keyboard at hand. */
+.cf-use kbd {
+  display: none;
+  font: inherit;
+}
+
+@media (pointer: fine) {
+  .cf-field:focus-within .cf-use kbd {
+    display: inline;
+  }
+
+  .cf-field:focus-within .cf-use span {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .cf-use {
+    height: 26px;
+    margin-block: -4px;
+    padding: 0 12px;
+  }
+
+  /* As large as a finger, without looking it. */
+  .cf-use::after {
+    content: "";
+    position: absolute;
+    inset: -9px -8px;
+  }
+}
+
 .cf-tags {
   flex: none;
   display: flex;
@@ -5485,7 +5549,20 @@ svg.gem {
   margin: 2px 0 6px;
 }
 
-.ec-body .field-input + .label {
+/* The name of a chat stands as the fields around it do. */
+.cf-head:has(> .label) {
+  margin: 14px 0 8px 4px;
+}
+
+.ec-body .cf-head:has(> .label) {
+  margin: 2px 0 6px;
+}
+
+.cf-head > .label {
+  margin: 0;
+}
+
+.ec-body :is(.field-input, .cf-field) + .label {
   margin-top: 10px;
 }
 

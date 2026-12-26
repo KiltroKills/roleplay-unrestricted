@@ -36,7 +36,7 @@ import {
   type ChatEdit,
 } from './lib/cast';
 import { copyText } from './lib/copy';
-import { formatPreview, formatTileLabel, moreGems, sceneTitle } from './lib/format';
+import { formatPreview, formatTileLabel, moreGems, nameByCast, sceneTitle } from './lib/format';
 import { nextId } from './lib/id';
 import { cardToCome, chatsWith, keepIdeas, PULL_COUNT, pullCharacters, ROLL_EVERY, withCharacters } from './lib/ideas';
 import { memoriesWith, rememberFrom, togglePin } from './lib/memories';
@@ -919,7 +919,8 @@ export function App() {
 
       const id = `chat-${Date.now()}`;
       const tileId = `tl-${Date.now()}`;
-      const label = name ? typedName(name) : formatTileLabel(chars.map((c) => c.name));
+      // The suggested name goes on changing with who is in the chat, also when it was said yes to.
+      const label = name && name !== nameByCast(chars) ? typedName(name) : formatTileLabel(chars.map((c) => c.name));
       const fromScene = name ? '' : sceneTitle(sceneText);
       const title = fromScene || label;
       const isNameTitle = !fromScene;
@@ -1863,7 +1864,7 @@ export function App() {
       setCreateChars((prev) => [...prev, ...chars].slice(0, MAX_CHAT_CHARACTERS));
     }
   };
-  /** The ones that were picked under Get some ideas join that chat, which is not made before Next. */
+  /** The ones that were picked under Generate characters join that chat, which is not made before Next. */
   const handleAddIdeas = async (picked: Character[]) => {
     setAddCharMode('closed');
     const chars = await keepIdeas(picked);
@@ -1993,7 +1994,7 @@ export function App() {
         <HomeView
           tiles={state.tiles}
           rolling={rolling}
-          // One of those in Get some ideas, another one each time.
+          // One of those in Generate characters, another one each time.
           silhouette={SILHOUETTES[(state.silIndex % PULL_COUNT) * 2]}
           folders={state.folders}
           pages={pages}

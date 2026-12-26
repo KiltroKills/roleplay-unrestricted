@@ -167,7 +167,7 @@ export function editChat(state: AppState, chatId: string, edit: ChatEdit): AppSt
   const nameFor = (label: string) => {
     if (!isRenamed) return relabel(label, before, after);
     // Without a name a chat goes by its characters again.
-    if (!typed) return formatTileLabel(after);
+    if (!typed || typed === plainName(formatTileLabel(after))) return formatTileLabel(after);
     return typedName(typed);
   };
 

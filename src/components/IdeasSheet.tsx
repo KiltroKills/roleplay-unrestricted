@@ -25,7 +25,7 @@ interface IdeasSheetProps {
 /** How long after one another the cards turn over, in ms. */
 const DEAL = 260;
 
-/** Get some ideas: three characters are dealt, and the ones that are picked go into the chat. */
+/** Generate characters: three characters are dealt, and the ones that are picked go into the chat. */
 export function IdeasSheet({ open, names, isNewChat, room, onBack, onClose, onAdd }: IdeasSheetProps) {
   const [ideas, setIdeas] = useState<Character[]>([]);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
@@ -83,7 +83,7 @@ export function IdeasSheet({ open, names, isNewChat, room, onBack, onClose, onAd
           <button type="button" className="nav-btn" onClick={onBack}>
             Back
           </button>
-          <h2 id="ideas-title">Get some ideas</h2>
+          <h2 id="ideas-title">Generate characters</h2>
           <span />
         </div>
 

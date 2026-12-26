@@ -3,6 +3,7 @@ import type { Character, SilhouetteId } from '../types';
 import { Advanced } from './Advanced';
 import { GreetingList } from './GreetingList';
 import { Icon, SilhouetteSvg } from './Icons';
+import { Idea } from './Idea';
 import { PlaceRow } from './PlaceRow';
 import { Portrait } from './Portrait';
 import { MAX_CHAT_CHARACTERS, MAX_CHAT_TAGLINE } from '../data/seed';
@@ -128,19 +129,26 @@ export function CreateChatSheet({
             )}
           </div>
 
-          <label className="label" htmlFor="create-name-input">
-            Chat name
-          </label>
-          <input
-            id="create-name-input"
-            type="text"
-            className="field-input"
-            // What it will be called when nothing is typed.
-            placeholder={nameByCast(selectedCharacters)}
-            autoComplete="off"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
+          <Idea
+            idea={!name && selectedCharacters.length > 0 ? nameByCast(selectedCharacters) : undefined}
+            onUse={() => setName(nameByCast(selectedCharacters))}
+            title={
+              <label className="label" htmlFor="create-name-input">
+                Chat name
+              </label>
+            }
+          >
+            <input
+              id="create-name-input"
+              type="text"
+              className="field-input"
+              // What it will be called when nothing is typed.
+              placeholder={nameByCast(selectedCharacters)}
+              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Idea>
 
           <Advanced isOpen={isWhole} onToggle={() => setIsAdvanced((is) => !is)}>
             <label className="label" htmlFor="create-tagline-input">

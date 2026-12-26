@@ -22,7 +22,7 @@ import { characterMatches } from '../lib/search';
 
 /**
  * `choose` offers a new or an existing character and a few ideas, `existing`
- * lists the ones there are, `ideas` is Get some ideas (`IdeasSheet`), and `form`
+ * lists the ones there are, `ideas` is Generate characters (`IdeasSheet`), and `form`
  * makes a new one. `source` and `generate` open on top of the form to give it a
  * photo or a video.
  */
@@ -252,7 +252,7 @@ export function AddCharacterFlow({
                 <Icon name="wand" className="wand" />
               </span>
               <span className="src-tx">
-                <b>Get some ideas</b>
+                <b>Generate characters</b>
               </span>
               <Icon name="chev" />
             </button>

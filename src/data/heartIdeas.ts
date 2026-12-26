@@ -21,7 +21,7 @@ const look = (id: string, alt: string, preset: HeartPreset): HeartLook => ({
   preset,
 });
 
-/** The app's own characters, for Get some ideas: each a photo, and who that could be. All of them are grown up. */
+/** The app's own characters, for Generate characters: each a photo, and who that could be. All of them are grown up. */
 export const HEART_LOOKS: HeartLook[] = [
   look('gianna', 'Bedroom mirror selfie of a woman in a white tank top and grey cardigan', {
     name: 'College Roommate',
